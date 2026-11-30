@@ -1943,21 +1943,21 @@ body.fp-open{ overflow:hidden !important; }
                     <span class="pc-cta">فتح الصفحة ←</span>
                 </button>
 
-                <button type="button" class="pro-card pc-stats" onclick="openAdminSheet('sheet-stats'); setTimeout(function(){ try{ loadSuccessStats(); }catch(e){} }, 60);">
+                <button type="button" class="pro-card pc-stats pc-admin-only" onclick="openAdminSheet('sheet-stats'); setTimeout(function(){ try{ loadSuccessStats(); }catch(e){} }, 60);">
                     <span class="pc-icon">📊</span>
                     <div class="pc-title">إحصائيات النجاح</div>
                     <div class="pc-desc">نسب النجاح لكل التخصصات والمستويات والفصول التي تم رفعها.</div>
                     <span class="pc-cta">فتح الصفحة ←</span>
                 </button>
 
-                <button type="button" class="pro-card pc-delete" onclick="openAdminSheet('sheet-bulk-delete')">
+                <button type="button" class="pro-card pc-delete pc-admin-only" onclick="openAdminSheet('sheet-bulk-delete')">
                     <span class="pc-icon">🧹</span>
                     <div class="pc-title">حذف فصل كامل</div>
                     <div class="pc-desc">حذف نتائج فصل (S1…S6 أو Annuel) لكل التخصصات والمستويات دفعة واحدة.</div>
                     <span class="pc-cta">فتح الصفحة ←</span>
                 </button>
 
-                <button type="button" class="pro-card pc-display" onclick="openAdminSheet('sheet-display-settings'); populateDisplaySettingsForm();">
+                <button type="button" class="pro-card pc-display pc-admin-only" onclick="openAdminSheet('sheet-display-settings'); populateDisplaySettingsForm();">
                     <span class="pc-icon">⚙️</span>
                     <div class="pc-title">إعدادات العرض</div>
                     <div class="pc-desc">تحكم بعرض النتائج: سنوي / فصلي / كلاهما، سنة واحدة أو كل السنوات، وأي نتيجة تظهر أولاً عند البحث.</div>
@@ -1999,7 +1999,7 @@ body.fp-open{ overflow:hidden !important; }
                             <div class="pc-desc">رفع نتائج فصل واحد (S1…S6) أو نتائج سنوية (Annuel) بشكل يدوي مع اختيار التخصص والمستوى.</div>
                             <span class="pc-cta">فتح الصفحة ←</span>
                         </button>
-                        <button type="button" class="pro-card pc-display" onclick="closeAdminSheet('sheet-upload-hub'); openAdminSheet('sheet-auto-sync');">
+                        <button type="button" class="pro-card pc-display pc-admin-only" onclick="closeAdminSheet('sheet-upload-hub'); openAdminSheet('sheet-auto-sync');">
                             <span class="pc-icon">🤖</span>
                             <div class="pc-title">الرفع التلقائي من ISCAE</div>
                             <div class="pc-desc">مراقبة iscae.mr/resultats كل دقيقة، ورفع نتائج أي Semestre أو Résultat Annuel تلقائياً مع إشعار بالإيميل.</div>
@@ -2434,7 +2434,7 @@ body.fp-open{ overflow:hidden !important; }
                 // Close any open sheet with Escape
                 document.addEventListener('keydown', function(e){
                     if (e.key === 'Escape') {
-                        ['sheet-upload-hub','sheet-individual-upload','sheet-bulk-upload','sheet-stats','sheet-bulk-delete','sheet-display-settings'].forEach(function(id){
+                        ['sheet-upload-hub','sheet-individual-upload','sheet-bulk-upload','sheet-auto-sync','sheet-stats','sheet-bulk-delete','sheet-display-settings'].forEach(function(id){
                             var el = document.getElementById(id);
                             if (el && el.style.display === 'block') closeAdminSheet(id);
                         });
@@ -4084,7 +4084,7 @@ body.fp-open{ overflow:hidden !important; }
     function applyResultsRoleUI() {
         // pc-grad (Classement des Étudiants sortants) متاح لمشرفي الرفع أيضاً،
         // بينما بقية الأدوات (إحصائيات، حذف فصل، إعدادات العرض) تبقى للمشرف الرئيسي فقط.
-        const adminOnly = document.querySelectorAll('.pc-stats, .pc-delete, .pc-display');
+        const adminOnly = document.querySelectorAll('.pc-admin-only');
         adminOnly.forEach(el => { el.style.display = isResultsAdmin() ? '' : 'none'; });
         // داخل بطاقة الكلاسمان: الرفع والنشر وحفظ الإعدادات متاحان لمشرف الرفع،
         // أما زر "حذف الكلاسمان المنشور" فيبقى حصرياً للمشرف الرئيسي.
