@@ -721,19 +721,33 @@ function exSharedScope(){
 function exScopeSessions(scope,specialization,level,sessionId){
   if(scope==='invalid')return [];
   if(scope==='all')return EXC.filter(x=>!sessionId||String(x.id)===String(sessionId));
+  if(!['level','specialization','specialization-level'].includes(scope))return [];
   return EXC.map(x=>{
     const groups=(x.groups||[]).filter(g=>{
-      const target=exGroupTarget(g);return !!target&&target.level===level&&(!specialization||target.specialization===specialization);
+      const target=exGroupTarget(g);return !!target&&(!level||target.level===level)&&(!specialization||target.specialization===specialization);
     });
     return groups.length?Object.assign({},x,{groups,image_url:null}):null;
   }).filter(Boolean).filter(x=>!sessionId||String(x.id)===String(sessionId));
+}
+let _excFiltersInitialized=false;
+function excApplySharedScopeToFilters(scope){
+  if(_excFiltersInitialized)return;
+  if(scope.scope==='level')$('exLevel').value=scope.level;
+  else if(scope.scope==='specialization-level'){$('exSpec').value=scope.specialization;$('exLevel').value=scope.level}
+  _excFiltersInitialized=true;
+}
+function excSelectedScope(){
+  const specialization=$('exSpec').value||'',level=$('exLevel').value||'';
+  return {scope:specialization?(level?'specialization-level':'specialization'):level?'level':'all',specialization,level};
 }
 function excRender(){
   const sec=$('excSection');if(!sec)return;
   if(!EXC.length){sec.style.display='none';$('frLinkEx').style.display='none';return}
   sec.style.display='';$('frLinkEx').style.display='';$('frLinkExN').textContent=String(EXC.length);
   if(location.hash==='#excSection')setTimeout(()=>sec.scrollIntoView({behavior:'smooth',block:'start'}),0);
-  const scope=exSharedScope(),sessions=exScopeSessions(scope.scope,scope.specialization,scope.level,scope.sessionId);
+  const sharedScope=exSharedScope();excApplySharedScopeToFilters(sharedScope);
+  const scope=sharedScope.scope==='invalid'?sharedScope:Object.assign(excSelectedScope(),{sessionId:sharedScope.sessionId});
+  const sessions=exScopeSessions(scope.scope,scope.specialization,scope.level,scope.sessionId);
   $('exBadge').textContent=String(sessions.length);
   if(!sessions.length){$('exList').innerHTML=`<div class="hint" role="status">${esc(t('ex_scope_empty'))}</div>`;return}
   $('exList').innerHTML=sessions.map(x=>{
@@ -788,6 +802,8 @@ window.shareExcellenceDay=async(sessionId,specialization,level)=>{
 $('exShareAllBtn').onclick=()=>shareExcellenceScope('all');
 $('exShareLevelBtn').onclick=()=>shareExcellenceScope('level');
 $('exShareSpecLevelBtn').onclick=()=>shareExcellenceScope('specialization-level');
+$('exSpec').onchange=()=>excRender();
+$('exLevel').onchange=()=>excRender();
 let _excellenceImageBusy=false;
 window.downloadExcellenceGroupImage=async(sessionId,groupIndex)=>{
   const session=EXC.find(x=>String(x.id)===String(sessionId)),group=session&&session.groups&&session.groups[groupIndex];
