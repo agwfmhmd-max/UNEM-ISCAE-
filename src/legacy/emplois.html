@@ -108,6 +108,17 @@ html[dir="ltr"] .field label,html[dir="ltr"] .hint{text-align:left}
   <div class="hero-links"><a href="#excSection" class="hero-link exc" id="frLinkEx" style="display:none"><span data-i18n="ex_link">📚 التفوق الدراسي</span><b class="n" id="frLinkExN"></b></a><a href="#freeRooms" class="hero-link rooms" id="frLink" style="display:none"><span data-i18n="fr_link">🏫 القاعات الفارغة</span></a></div>
 </section>
 
+<section class="card" id="excSection" style="display:none">
+  <div class="admin-title"><h2 data-i18n="ex_h">📚 جدول التفوق الدراسي</h2><span id="exBadge" class="badge"></span></div>
+  <p class="hint" data-i18n="ex_hint">جلسات المراجعة والتفوق الدراسي بتواريخها.</p>
+  <div class="filters" style="margin-top:10px">
+    <div class="field"><label data-i18n="ex_spec_label">التخصص</label><select id="exSpec"><option value="" data-i18n="ex_all_specs">كل التخصصات</option><option value="BA">BA</option><option value="FC">FC</option><option value="TCM">TCM</option><option value="GRH">GRH</option><option value="SAE">SAE</option><option value="IG">IG</option><option value="DI">DI</option><option value="RIT">RIT</option></select></div>
+    <div class="field"><label data-i18n="ex_level_label">المستوى</label><select id="exLevel"><option value="" data-i18n="ex_all_levels">كل المستويات</option><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option><option value="M1">M1</option><option value="M2">M2</option></select></div>
+  </div>
+  <div class="actions" aria-label="مشاركة حصص التفوق الدراسي"><button class="btn blue" id="exShareAllBtn" type="button" data-i18n="ex_share_all">🔗 مشاركة كل حصص التفوق</button><button class="btn ghost" id="exShareLevelBtn" type="button" data-i18n="ex_share_level">🔗 مشاركة حسب المستوى</button><button class="btn gold" id="exShareSpecLevelBtn" type="button" data-i18n="ex_share_spec_level">🔗 مشاركة حسب التخصص والمستوى</button></div>
+  <div id="exList"></div>
+</section>
+
 <section class="card">
   <div class="filters">
     <div class="field"><label data-i18n="f_spec">التخصص</label><select id="spec"><option value="" data-i18n="all_specs">كل التخصصات</option><option value="BA">BA — Banques et Assurances</option><option value="FC">FC — Finance et Comptabilité</option><option value="TCM">TCM — Techniques Commerciales et Marketing</option><option value="GRH">GRH — Gestion des Ressources Humaines</option><option value="SAE">SAE — Statistique Appliquée à l'Economie</option><option value="IG">IG — Informatique de Gestion</option><option value="DI">DI — Développement Informatique</option><option value="RIT">RIT — Réseaux Informatiques et Télécommunications</option></select></div>
@@ -124,16 +135,7 @@ html[dir="ltr"] .field label,html[dir="ltr"] .hint{text-align:left}
   <div id="results" class="results" style="margin-top:14px"></div>
 </section>
 
-<section class="card" id="excSection" style="display:none">
-  <div class="admin-title"><h2 data-i18n="ex_h">📚 جدول التفوق الدراسي</h2><span id="exBadge" class="badge"></span></div>
-  <p class="hint" data-i18n="ex_hint">جلسات المراجعة والتفوق الدراسي بتواريخها. تُحذف كل جلسة تلقائياً بعد انتهاء تاريخها.</p>
-  <div class="filters" style="margin-top:10px">
-    <div class="field"><label data-i18n="ex_spec_label">التخصص</label><select id="exSpec"><option value="" data-i18n="ex_all_specs">كل التخصصات</option><option value="BA">BA</option><option value="FC">FC</option><option value="TCM">TCM</option><option value="GRH">GRH</option><option value="SAE">SAE</option><option value="IG">IG</option><option value="DI">DI</option><option value="RIT">RIT</option></select></div>
-    <div class="field"><label data-i18n="ex_level_label">المستوى</label><select id="exLevel"><option value="" data-i18n="ex_all_levels">كل المستويات</option><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option><option value="M1">M1</option><option value="M2">M2</option></select></div>
-  </div>
-  <div class="actions" aria-label="مشاركة حصص التفوق الدراسي"><button class="btn blue" id="exShareAllBtn" type="button" data-i18n="ex_share_all">🔗 مشاركة كل حصص التفوق</button><button class="btn ghost" id="exShareLevelBtn" type="button" data-i18n="ex_share_level">🔗 مشاركة حسب المستوى</button><button class="btn gold" id="exShareSpecLevelBtn" type="button" data-i18n="ex_share_spec_level">🔗 مشاركة حسب التخصص والمستوى</button></div>
-  <div id="exList"></div>
-</section>
+
 
 <section class="card" id="freeRooms" style="display:none">
   <div class="admin-title"><h2 data-i18n="fr_h">🏫 القاعات الفارغة</h2><span id="frBadge" class="badge"></span><button class="btn ghost" id="frLogout" type="button" style="display:none">تسجيل الخروج</button></div>
@@ -172,7 +174,7 @@ html[dir="ltr"] .field label,html[dir="ltr"] .hint{text-align:left}
 <div id="toast"></div>
 <div class="viewer" id="viewer">
   <div class="viewer-box">
-    <div class="viewer-head"><b id="viewerTitle" data-i18n="viewer_default">الجدول الدراسي</b><div class="vh-actions"><button class="btn primary" id="dlViewer" style="display:none" data-i18n="btn_download">⬇️ تنزيل</button><button class="btn ghost" id="dlViewerImage" style="display:none" data-i18n="btn_download_image">🖼️ تنزيل صورة</button><button class="btn blue" id="shareViewer" style="display:none" data-i18n="btn_share">🔗 مشاركة</button><button class="btn fav" id="favViewer" style="display:none" aria-label="المفضلة" title="المفضلة" data-i18n-aria="fav" data-i18n-title="fav">♡</button><button class="btn ghost" id="closeViewer" data-i18n="btn_close">✕ إغلاق</button></div></div>
+    <div class="viewer-head"><b id="viewerTitle" data-i18n="viewer_default">الجدول الدراسي</b><div class="vh-actions"><button class="btn primary" id="dlViewer" style="display:none" data-i18n="btn_download">⬇️ تنزيل</button><button class="btn blue" id="shareViewer" style="display:none" data-i18n="btn_share">🔗 مشاركة</button><button class="btn fav" id="favViewer" style="display:none" aria-label="المفضلة" title="المفضلة" data-i18n-aria="fav" data-i18n-title="fav">♡</button><button class="btn ghost" id="closeViewer" data-i18n="btn_close">✕ إغلاق</button></div></div>
     <iframe id="frame" title="Study schedule PDF"></iframe>
   </div>
 </div>
@@ -224,7 +226,7 @@ function renderResults(){
     <div class="schedule-head"><span class="badge">${esc(x.specialization)} · ${esc(x.level)}${x.group_name?' · '+esc(x.group_name):''}</span><span style="font-size:.7rem;color:#94a3b8">${esc(x.academic_year||'')}</span></div>
     <h3>${esc(x.title||t('default_title'))}</h3>
     <div class="meta">${x.rows&&x.rows.length?t('manual_n',{n:x.rows.length}):(isImg(x)?t('meta_img'):t('meta_pdf'))}${x.updated_at?t('updated')+new Date(x.updated_at).toLocaleDateString('fr-FR'):''}</div>
-    <div class="actions"><button class="btn gold" onclick="viewSchedule('${esc(x.id)}')">${t('btn_view')}</button><button class="btn primary" onclick="downloadSchedule('${esc(x.id)}')">${t('btn_download')}</button><button class="btn ghost" onclick="downloadScheduleImage('${esc(x.id)}')">${t('btn_download_image')}</button><button class="btn blue" onclick="shareSchedule('${esc(x.id)}')">${t('btn_share')}</button><button class="btn fav${isFavSchedule(x.id)?' on':''}" data-fav-id="${esc(x.id)}" onclick="toggleFavSchedule('${esc(x.id)}')" aria-pressed="${isFavSchedule(x.id)}" aria-label="${t('fav')}" title="${isFavSchedule(x.id)?t('fav_remove'):t('fav_add')}">${isFavSchedule(x.id)?'♥':'♡'}</button></div>
+    <div class="actions"><button class="btn gold" onclick="viewSchedule('${esc(x.id)}')">${t('btn_view')}</button><button class="btn primary" onclick="downloadSchedule('${esc(x.id)}')">${t('btn_download')}</button><button class="btn blue" onclick="shareSchedule('${esc(x.id)}')">${t('btn_share')}</button><button class="btn fav${isFavSchedule(x.id)?' on':''}" data-fav-id="${esc(x.id)}" onclick="toggleFavSchedule('${esc(x.id)}')" aria-pressed="${isFavSchedule(x.id)}" aria-label="${t('fav')}" title="${isFavSchedule(x.id)?t('fav_remove'):t('fav_add')}">${isFavSchedule(x.id)?'♥':'♡'}</button></div>
   </article>`).join('');
 }
 const sp=v=>String(v??'').replace(/\s+/g,' ').trim();
@@ -235,7 +237,7 @@ const SITE='unem-iscae.vercel.app';
 const I18N={
 ar:{title:'الجداول الدراسية | UNEM ISCAE',h1:'الجداول الدراسية',back:'← الرئيسية',hero_h:'اعثر على جدولك الدراسي بسهولة',hero_p:'اختر التخصص والمستوى والمجموعة، ثم افتح الجدول الرسمي المنشور من الإدارة.',
 f_spec:'التخصص',f_level:'المستوى',f_group:'المجموعة',f_year:'السنة الجامعية',all_specs:'كل التخصصات',all_levels:'كل المستويات',all_groups:'كل المجموعات',all_years:'كل السنوات',
-btn_search:'🔎 عرض الجداول',btn_reset:'إعادة التعيين',published:'الجداول المنشورة',viewer_default:'الجدول الدراسي',btn_download:'⬇️ تنزيل',btn_download_image:'🖼️ تنزيل صورة',dl_image_prep:'⏳ جاري تجهيز صورة الجدول...',dl_image_ok:'✅ تم تنزيل صورة الجدول بنجاح.',btn_share:'🔗 مشاركة',btn_close:'✕ إغلاق',btn_view:'📋 عرض الجدول',
+btn_search:'🔎 عرض الجداول',btn_reset:'إعادة التعيين',published:'الجداول المنشورة',viewer_default:'الجدول الدراسي',btn_download:'⬇️ تنزيل',btn_share:'🔗 مشاركة',btn_close:'✕ إغلاق',btn_view:'📋 عرض الجدول',
 
 fav:'المفضلة',fav_add:'إضافة إلى المفضلة',fav_remove:'إزالة من المفضلة',count:'{n} جدول',loading:'⏳ جاري تحميل الجداول...',load_err:'تعذر تحميل الجداول: ',empty:'لا يوجد جدول منشور يطابق الاختيارات الحالية.',
 manual_n:'✏️ {n} حصة مدخلة يدوياً',meta_img:'🖼️ جدول (صورة)',meta_pdf:'📄 جدول PDF رسمي',updated:' · آخر تحديث ',default_title:'جدول دراسي',
@@ -244,10 +246,10 @@ dl_prep:'⏳ جاري تحضير الملف للتنزيل...',dl_img_open:'تم
 fetch_pdf:'تعذر جلب ملف PDF',fetch_img:'تعذر جلب الصورة',bad_img:'صورة غير صالحة',
 fav_save_err:'❌ تعذر الحفظ على هذا الجهاز.',fav_removed:'تمت الإزالة من المفضلة',fav_added:'تمت الإضافة إلى المفضلة ❤️',gone:'هذا الجدول لم يعد متاحاً.',
 share_btn:'🔗 مشاركة',share_text:'الجدول الدراسي',share_copied:'✅ تم نسخ رابط الجدول.',share_fail:'تعذر نسخ الرابط. انسخه يدوياً:',
-exp_footer:'الاتحاد الوطني لطلبة موريتانيا — UNEM',exp_title:'جدول دراسي',img_alt:'الجدول الدراسي',rotate_hint:'💡 أدِر الهاتف أفقياً لعرض أوضح للجدول',adm_login_h:'🛡️ دخول المشرف',adm_login_p:'سجّل دخولك بحساب المشرف لإدارة الجداول (رفع، تعديل، حذف).',adm_email:'البريد الإلكتروني',adm_pass:'كلمة المرور',adm_login_btn:'دخول',fr_link:'🏫 القاعات الفارغة',fr_h:'🏫 القاعات الفارغة',fr_hint:'تُحسب القاعات الفارغة تلقائياً من الجداول الدراسية المنشورة: القاعة تُعتبر فارغة إن لم تكن مذكورة في أي حصة في اليوم والفترة المختارين. القائمة تشمل القاعات الواردة في الجداول فقط.',fr_day:'اليوم',fr_slot:'الفترة',fr_type:'نوع القاعة',fr_period:'الفصل',fr_now:'⏱ الآن',fr_t_all:'كل القاعات',fr_t_regular:'قاعات عادية',fr_t_amphi:'مدرجات',fr_t_lab:'قاعات معلوماتية',fr_odd:'الفصول الفردية',fr_even:'الفصول الزوجية',fr_year:'السنة {y}',fr_sum:'القاعات الفارغة: {f} من أصل {n}',fr_none:'لا توجد قاعة فارغة في هذه الفترة',fr_outside:'لا توجد حصص في هذا الوقت، فكل القاعات فارغة',fr_busy_h:'القاعات المشغولة ({n})',fr_matrix:'📋 جدول القاعات لهذا اليوم',fr_room:'القاعة',fr_nodata:'لا توجد بيانات قاعات في الجداول المنشورة بعد.',fr_at:'عند الساعة',ex_link:'📚 التفوق الدراسي',ex_h:'📚 جدول التفوق الدراسي',ex_hint:'جلسات المراجعة والتفوق الدراسي بتواريخها. تُحذف كل جلسة تلقائياً بعد انتهاء تاريخها.',ex_today:'اليوم',ex_tomorrow:'غداً',ex_in:'بعد {n} أيام',ex_img:'🖼️ عرض الصورة الأصلية',ex_close:'✕ إغلاق',ex_dl:'⬇️ تنزيل',ex_spec_label:'التخصص',ex_level_label:'المستوى',ex_all_specs:'كل التخصصات',ex_all_levels:'كل المستويات',ex_share_all:'🔗 مشاركة كل حصص التفوق',ex_share_level:'🔗 مشاركة حسب المستوى',ex_share_spec_level:'🔗 مشاركة حسب التخصص والمستوى',ex_share_day:'🔗 مشاركة هذا اليوم لهذا النطاق',ex_need_level:'اختر المستوى أولاً لمشاركة حصصه.',ex_need_spec_level:'اختر التخصص والمستوى أولاً.',ex_no_matching_groups:'لا توجد مجموعات مطابقة لهذا النطاق لمشاركتها.',ex_scope_empty:'لا توجد حصص تفوق منشورة ضمن هذا النطاق.',ex_share_copied:'✅ تم نسخ رابط مشاركة حصص التفوق.',ex_share_text:'حصص التفوق الدراسي',ex_share_all_title:'كل حصص التفوق الدراسي',ex_share_level_title:'حصص التفوق للمستوى',ex_share_spec_level_title:'حصص التفوق للتخصص والمستوى',fr_exc_note:'يشمل حصص التفوق الدراسي بتاريخ {d}'},
+exp_footer:'الاتحاد الوطني لطلبة موريتانيا — UNEM',exp_title:'جدول دراسي',img_alt:'الجدول الدراسي',rotate_hint:'💡 أدِر الهاتف أفقياً لعرض أوضح للجدول',adm_login_h:'🛡️ دخول المشرف',adm_login_p:'سجّل دخولك بحساب المشرف لإدارة الجداول (رفع، تعديل، حذف).',adm_email:'البريد الإلكتروني',adm_pass:'كلمة المرور',adm_login_btn:'دخول',fr_link:'🏫 القاعات الفارغة',fr_h:'🏫 القاعات الفارغة',fr_hint:'تُحسب القاعات الفارغة تلقائياً من الجداول الدراسية المنشورة: القاعة تُعتبر فارغة إن لم تكن مذكورة في أي حصة في اليوم والفترة المختارين. القائمة تشمل القاعات الواردة في الجداول فقط.',fr_day:'اليوم',fr_slot:'الفترة',fr_type:'نوع القاعة',fr_period:'الفصل',fr_now:'⏱ الآن',fr_t_all:'كل القاعات',fr_t_regular:'قاعات عادية',fr_t_amphi:'مدرجات',fr_t_lab:'قاعات معلوماتية',fr_odd:'الفصول الفردية',fr_even:'الفصول الزوجية',fr_year:'السنة {y}',fr_sum:'القاعات الفارغة: {f} من أصل {n}',fr_none:'لا توجد قاعة فارغة في هذه الفترة',fr_outside:'لا توجد حصص في هذا الوقت، فكل القاعات فارغة',fr_busy_h:'القاعات المشغولة ({n})',fr_matrix:'📋 جدول القاعات لهذا اليوم',fr_room:'القاعة',fr_nodata:'لا توجد بيانات قاعات في الجداول المنشورة بعد.',fr_at:'عند الساعة',ex_link:'📚 التفوق الدراسي',ex_h:'📚 جدول التفوق الدراسي',ex_hint:'جلسات المراجعة والتفوق الدراسي بتواريخها.',ex_today:'اليوم',ex_tomorrow:'غداً',ex_in:'بعد {n} أيام',ex_img:'🖼️ عرض الصورة الأصلية',ex_close:'✕ إغلاق',ex_dl:'⬇️ تنزيل',ex_spec_label:'التخصص',ex_level_label:'المستوى',ex_all_specs:'كل التخصصات',ex_all_levels:'كل المستويات',ex_share_all:'🔗 مشاركة كل حصص التفوق',ex_share_level:'🔗 مشاركة حسب المستوى',ex_share_spec_level:'🔗 مشاركة حسب التخصص والمستوى',ex_share_day:'🔗 مشاركة هذا اليوم لهذا النطاق',ex_download_group:'🖼️ تنزيل جدول المجموعة كصورة',ex_image_prep:'⏳ جاري تجهيز صورة جدول التفوق...',ex_image_ok:'✅ تم تنزيل صورة جدول التفوق.',ex_image_fail:'تعذر إنشاء صورة جدول التفوق.',ex_need_level:'اختر المستوى أولاً لمشاركة حصصه.',ex_need_spec_level:'اختر التخصص والمستوى أولاً.',ex_no_matching_groups:'لا توجد مجموعات مطابقة لهذا النطاق لمشاركتها.',ex_scope_empty:'لا توجد حصص تفوق منشورة ضمن هذا النطاق.',ex_share_copied:'✅ تم نسخ رابط مشاركة حصص التفوق.',ex_share_text:'حصص التفوق الدراسي',ex_share_all_title:'كل حصص التفوق الدراسي',ex_share_level_title:'حصص التفوق للمستوى',ex_share_spec_level_title:'حصص التفوق للتخصص والمستوى',fr_exc_note:'يشمل حصص التفوق الدراسي بتاريخ {d}'},
 fr:{title:'Emplois du temps | UNEM ISCAE',h1:'Emplois du temps',back:'← Accueil',hero_h:'Trouvez facilement votre emploi du temps',hero_p:"Choisissez la filière, le niveau et le groupe, puis ouvrez l'emploi du temps officiel publié par l'administration.",
 f_spec:'Filière',f_level:'Niveau',f_group:'Groupe',f_year:'Année universitaire',all_specs:'Toutes les filières',all_levels:'Tous les niveaux',all_groups:'Tous les groupes',all_years:'Toutes les années',
-btn_search:'🔎 Afficher les emplois du temps',btn_reset:'Réinitialiser',published:'Emplois du temps publiés',viewer_default:'Emploi du temps',btn_download:'⬇️ Télécharger',btn_download_image:'🖼️ Télécharger l’image',dl_image_prep:'⏳ Préparation de l’image...',dl_image_ok:'✅ Image téléchargée avec succès.',btn_share:'🔗 Partager',btn_close:'✕ Fermer',btn_view:"📋 Voir l'emploi du temps",
+btn_search:'🔎 Afficher les emplois du temps',btn_reset:'Réinitialiser',published:'Emplois du temps publiés',viewer_default:'Emploi du temps',btn_download:'⬇️ Télécharger',btn_share:'🔗 Partager',btn_close:'✕ Fermer',btn_view:"📋 Voir l'emploi du temps",
 
 fav:'Favoris',fav_add:'Ajouter aux favoris',fav_remove:'Retirer des favoris',count:'{n} emploi(s) du temps',loading:'⏳ Chargement des emplois du temps...',load_err:'Impossible de charger les emplois du temps : ',empty:"Aucun emploi du temps publié ne correspond à la sélection actuelle.",
 manual_n:'✏️ {n} séance(s) saisie(s) manuellement',meta_img:'🖼️ Emploi du temps (image)',meta_pdf:'📄 Emploi du temps PDF officiel',updated:' · Dernière mise à jour ',default_title:'Emploi du temps',
@@ -256,7 +258,7 @@ dl_prep:'⏳ Préparation du fichier à télécharger...',dl_img_open:"Image d'o
 fetch_pdf:'Impossible de récupérer le fichier PDF',fetch_img:"Impossible de récupérer l'image",bad_img:'Image invalide',
 fav_save_err:"❌ Impossible d'enregistrer sur cet appareil.",fav_removed:'Retiré des favoris',fav_added:'Ajouté aux favoris ❤️',gone:"Cet emploi du temps n'est plus disponible.",
 share_btn:'🔗 Partager',share_text:'Emploi du temps',share_copied:"✅ Lien de l'emploi du temps copié.",share_fail:'Impossible de copier le lien. Copiez-le manuellement :',
-exp_footer:'Union Nationale des Étudiants de Mauritanie — UNEM',exp_title:'Emploi du temps',img_alt:'Emploi du temps',rotate_hint:'💡 Tournez le téléphone en mode paysage pour un affichage plus lisible',adm_login_h:'🛡️ Connexion administrateur',adm_login_p:"Connectez-vous avec le compte administrateur pour gérer les emplois du temps (ajout, modification, suppression).",adm_email:'E-mail',adm_pass:'Mot de passe',adm_login_btn:'Se connecter',fr_link:'🏫 Salles libres',fr_h:'🏫 Salles libres',fr_hint:"Les salles libres sont calculées automatiquement à partir des emplois du temps publiés : une salle est libre si elle n'apparaît dans aucun cours au jour et à la plage choisis. La liste ne contient que les salles citées dans les emplois du temps.",fr_day:'Jour',fr_slot:'Plage horaire',fr_type:'Type de salle',fr_period:'Semestre',fr_now:'⏱ Maintenant',fr_t_all:'Toutes les salles',fr_t_regular:'Salles ordinaires',fr_t_amphi:'Amphithéâtres',fr_t_lab:'Salles informatiques',fr_odd:'Semestres impairs',fr_even:'Semestres pairs',fr_year:'Année {y}',fr_sum:'{f} salle(s) libre(s) sur {n}',fr_none:'Aucune salle libre sur cette plage',fr_outside:"Aucun cours à cette heure : toutes les salles sont libres",fr_busy_h:'Salles occupées ({n})',fr_matrix:'📋 Tableau des salles pour ce jour',fr_room:'Salle',fr_nodata:'Aucune donnée de salle dans les emplois du temps publiés pour le moment.',fr_at:'à',ex_link:'📚 Excellence académique',ex_h:'📚 Séances d’excellence académique',ex_hint:'Séances de révision avec leur date. Chaque séance est supprimée automatiquement après sa date.',ex_today:'Aujourd’hui',ex_tomorrow:'Demain',ex_in:'Dans {n} jours',ex_img:'🖼️ Voir l’affiche originale',ex_close:'✕ Fermer',ex_dl:'⬇️ Télécharger',ex_spec_label:'Filière',ex_level_label:'Niveau',ex_all_specs:'Toutes les filières',ex_all_levels:'Tous les niveaux',ex_share_all:'🔗 Partager toutes les séances d’excellence',ex_share_level:'🔗 Partager par niveau',ex_share_spec_level:'🔗 Partager par filière et niveau',ex_share_day:'🔗 Partager ce jour pour ce groupe',ex_need_level:'Choisissez d’abord le niveau à partager.',ex_need_spec_level:'Choisissez d’abord la filière et le niveau.',ex_no_matching_groups:'Aucun groupe correspondant à ce périmètre.',ex_scope_empty:'Aucune séance d’excellence publiée pour ce périmètre.',ex_share_copied:'✅ Lien de partage des séances d’excellence copié.',ex_share_text:'Séances d’excellence académique',ex_share_all_title:'Toutes les séances d’excellence académique',ex_share_level_title:'Séances d’excellence du niveau',ex_share_spec_level_title:'Séances d’excellence de la filière et du niveau',fr_exc_note:'Inclut les séances d’excellence académique du {d}'}
+exp_footer:'Union Nationale des Étudiants de Mauritanie — UNEM',exp_title:'Emploi du temps',img_alt:'Emploi du temps',rotate_hint:'💡 Tournez le téléphone en mode paysage pour un affichage plus lisible',adm_login_h:'🛡️ Connexion administrateur',adm_login_p:"Connectez-vous avec le compte administrateur pour gérer les emplois du temps (ajout, modification, suppression).",adm_email:'E-mail',adm_pass:'Mot de passe',adm_login_btn:'Se connecter',fr_link:'🏫 Salles libres',fr_h:'🏫 Salles libres',fr_hint:"Les salles libres sont calculées automatiquement à partir des emplois du temps publiés : une salle est libre si elle n'apparaît dans aucun cours au jour et à la plage choisis. La liste ne contient que les salles citées dans les emplois du temps.",fr_day:'Jour',fr_slot:'Plage horaire',fr_type:'Type de salle',fr_period:'Semestre',fr_now:'⏱ Maintenant',fr_t_all:'Toutes les salles',fr_t_regular:'Salles ordinaires',fr_t_amphi:'Amphithéâtres',fr_t_lab:'Salles informatiques',fr_odd:'Semestres impairs',fr_even:'Semestres pairs',fr_year:'Année {y}',fr_sum:'{f} salle(s) libre(s) sur {n}',fr_none:'Aucune salle libre sur cette plage',fr_outside:"Aucun cours à cette heure : toutes les salles sont libres",fr_busy_h:'Salles occupées ({n})',fr_matrix:'📋 Tableau des salles pour ce jour',fr_room:'Salle',fr_nodata:'Aucune donnée de salle dans les emplois du temps publiés pour le moment.',fr_at:'à',ex_link:'📚 Excellence académique',ex_h:'📚 Séances d’excellence académique',ex_hint:'Séances de révision et d’excellence académique avec leur date.',ex_today:'Aujourd’hui',ex_tomorrow:'Demain',ex_in:'Dans {n} jours',ex_img:'🖼️ Voir l’affiche originale',ex_close:'✕ Fermer',ex_dl:'⬇️ Télécharger',ex_spec_label:'Filière',ex_level_label:'Niveau',ex_all_specs:'Toutes les filières',ex_all_levels:'Tous les niveaux',ex_share_all:'🔗 Partager toutes les séances d’excellence',ex_share_level:'🔗 Partager par niveau',ex_share_spec_level:'🔗 Partager par filière et niveau',ex_share_day:'🔗 Partager ce jour pour ce groupe',ex_download_group:'🖼️ Télécharger le tableau du groupe',ex_image_prep:'⏳ Préparation de l’image...',ex_image_ok:'✅ Image du tableau téléchargée.',ex_image_fail:'Impossible de créer l’image du tableau.',ex_need_level:'Choisissez d’abord le niveau à partager.',ex_need_spec_level:'Choisissez d’abord la filière et le niveau.',ex_no_matching_groups:'Aucun groupe correspondant à ce périmètre.',ex_scope_empty:'Aucune séance d’excellence publiée pour ce périmètre.',ex_share_copied:'✅ Lien de partage des séances d’excellence copié.',ex_share_text:'Séances d’excellence académique',ex_share_all_title:'Toutes les séances d’excellence académique',ex_share_level_title:'Séances d’excellence du niveau',ex_share_spec_level_title:'Séances d’excellence de la filière et du niveau',fr_exc_note:'Inclut les séances d’excellence académique du {d}'}
 };
 let LANG=(function(){try{return localStorage.getItem('unem_lang')==='fr'?'fr':'ar'}catch(_){return 'ar'}})();
 const t=(k,v)=>{let r=(I18N[LANG]&&I18N[LANG][k])||I18N.ar[k]||k;if(v)for(const a in v)r=r.replace('{'+a+'}',v[a]);return r};
@@ -291,11 +293,11 @@ function resetViewer(){
   const mv=$('manualView');if(mv)mv.remove();
   $('frame').style.display='';
 }
-function setViewerDl(id){currentId=id||null;$('dlViewer').style.display=id?'':'none';$('dlViewerImage').style.display=id?'':'none';const sv=$('shareViewer');if(sv)sv.style.display=id?'':'none';paintViewerFav()}
-window.openPdf=(url,title,id)=>{
+function setViewerDl(id){currentId=id||null;$('dlViewer').style.display=id?'':'none';const sv=$('shareViewer');if(sv)sv.style.display=id?'':'none';paintViewerFav()}
+window.openPdf=(url,title)=>{
   if(!url)return alert(t('no_pdf'));
   resetViewer();$('viewerTitle').textContent=title;$('frame').src=url;$('viewer').classList.add('open');
-  const m=id?schedules.find(a=>String(a.id)===String(id)):schedules.find(a=>a.file_url===url);setViewerDl(m?m.id:null);
+  const m=schedules.find(a=>a.file_url===url);setViewerDl(m?m.id:null);
 };
 const DAY_ORDER={'السبت':0,'الأحد':1,'الاحد':1,'الاثنين':2,'الإثنين':2,'الثلاثاء':3,'الأربعاء':4,'الاربعاء':4,'الخميس':5,'الجمعة':6,
   'samedi':0,'dimanche':1,'lundi':2,'mardi':3,'mercredi':4,'jeudi':5,'vendredi':6};
@@ -362,7 +364,7 @@ window.viewSchedule=id=>{
   const x=schedules.find(a=>String(a.id)===String(id));if(!x)return;
   if(x.rows&&x.rows.length)showManual(id);
   else if(x.file_url&&isImg(x))showImage(x);
-  else if(x.file_url)openPdf(x.file_url,x.title||t('default_title'),x.id);
+  else if(x.file_url)openPdf(x.file_url,x.title||t('default_title'));
   else alert(t('no_view'));
 };
 window.addEventListener('resize',()=>{if($('viewer').classList.contains('open'))layoutManual()});
@@ -486,10 +488,7 @@ async function exportManual(x,opt){
       if(i)pdf.addPage();
       pdf.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,PW,h*PW/canvas.width);
     }
-    if(opt.image){
-      const image=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error(t('dl_fail'))),'image/png'));
-      saveBlob(image,fileBase(x)+'.png');
-    }else saveBlob(pdf.output('blob'),fileBase(x)+'.pdf');
+    saveBlob(pdf.output('blob'),fileBase(x)+'.pdf');
   }finally{root.remove()}
 }
 async function stampImage(x){
@@ -533,42 +532,7 @@ window.downloadSchedule=async id=>{
   }catch(e){toast('❌ '+(e.message||t('dl_fail')),'err')}
   finally{_dlBusy=false}
 };
-window.downloadScheduleImage=async id=>{
-  const x=schedules.find(a=>String(a.id)===String(id));if(!x)return;
-  if(_dlBusy)return;_dlBusy=true;
-  try{
-    toast(t('dl_image_prep'),'info');
-    if(x.rows&&x.rows.length){await exportManual(x,{image:true});}
-    else if(x.file_url&&isImg(x)){
-      const response=await fetch(x.file_url);if(!response.ok)throw new Error(t('fetch_img'));
-      const blob=await response.blob();
-      if(!blob.type.startsWith('image/'))throw new Error(t('bad_img'));
-      saveBlob(blob,fileBase(x)+'.'+((blob.type.split('/')[1]||'jpeg').replace('jpeg','jpg')));
-    }else if(x.file_url){
-      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const response=await fetch(x.file_url);if(!response.ok)throw new Error(t('fetch_pdf'));
-      const bytes=await response.arrayBuffer();
-      const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
-      const canvases=[];let width=0,height=0;
-      for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
-        const page=await pdf.getPage(pageNumber),viewport=page.getViewport({scale:1.5});
-        const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-        await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-        canvases.push(canvas);width=Math.max(width,canvas.width);height+=canvas.height;
-      }
-      const combined=document.createElement('canvas');combined.width=width;combined.height=height;
-      const context=combined.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,width,height);
-      let y=0;for(const pageCanvas of canvases){context.drawImage(pageCanvas,0,y);y+=pageCanvas.height;pageCanvas.width=pageCanvas.height=1;}
-      const image=await new Promise((resolve,reject)=>combined.toBlob(blob=>blob?resolve(blob):reject(new Error(t('dl_fail'))),'image/png'));
-      saveBlob(image,fileBase(x)+'.png');combined.width=combined.height=1;
-    }else throw new Error(t('dl_none'));
-    toast(t('dl_image_ok'),'ok');
-  }catch(e){toast('❌ '+(e.message||t('dl_fail')),'err')}
-  finally{_dlBusy=false}
-};
 $('dlViewer').onclick=()=>{if(currentId)downloadSchedule(currentId)};
-$('dlViewerImage').onclick=()=>{if(currentId)downloadScheduleImage(currentId)};
 
 /* ===== المفضلة — نفس مفتاح التخزين المستخدم في الصفحة الرئيسية ===== */
 const FAV_KEY='unem_favorites_v1';
@@ -737,7 +701,7 @@ const EXC_SPECS=['BA','FC','TCM','GRH','SAE','IG','DI','RIT'];
 const EXC_LEVELS=['L1','L2','L3','M1','M2'];
 function exGroupTarget(group){
   const compact=String(group&&group.label||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'');
-  const m=compact.match(/^(BA|FC|TCM|GRH|SAE|IG|DI|RIT)?(L[1-3]|M[12])$/);
+  const m=compact.match(/^(BA|FC|TCM|GRH|SAE|IG|DI|RIT)?(L[1-3]|M[12])(?:G(?:ROUPE)?[A-Z0-9]+)?$/);
   return m?{specialization:m[1]||'',level:m[2]}:null;
 }
 function exSharedScope(){
@@ -768,12 +732,13 @@ function excRender(){
   const sec=$('excSection');if(!sec)return;
   if(!EXC.length){sec.style.display='none';$('frLinkEx').style.display='none';return}
   sec.style.display='';$('frLinkEx').style.display='';$('frLinkExN').textContent=String(EXC.length);
+  if(location.hash==='#excSection')setTimeout(()=>sec.scrollIntoView({behavior:'smooth',block:'start'}),0);
   const scope=exSharedScope(),sessions=exScopeSessions(scope.scope,scope.specialization,scope.level,scope.sessionId);
   $('exBadge').textContent=String(sessions.length);
   if(!sessions.length){$('exList').innerHTML=`<div class="hint" role="status">${esc(t('ex_scope_empty'))}</div>`;return}
   $('exList').innerHTML=sessions.map(x=>{
     const left=exLeft(x.session_date),lab=left<=0?t('ex_today'):left===1?t('ex_tomorrow'):t('ex_in',{n:left});
-    const groups=(x.groups||[]).map(g=>{const target=exGroupTarget(g);const share=target?`<button type="button" class="btn ghost" onclick="shareExcellenceDay('${esc(x.id)}','${esc(target.specialization)}','${esc(target.level)}')">${esc(t('ex_share_day'))}</button>`:'';return `<div class="ex-group"><div class="ex-gl">${esc(g.label||'')}</div>${(g.items||[]).map(it=>`<div class="ex-row"><span class="ex-t" dir="ltr">${esc(normTime(sp(it.time))||it.time||'—')}</span><b>${esc(it.subject||'—')}</b>${it.room?`<span class="ex-r">📍 ${esc(it.room)}</span>`:'<span></span>'}</div>`).join('')}${share}</div>`}).join('');
+    const groups=(x.groups||[]).map(g=>{const target=exGroupTarget(g),original=(EXC.find(y=>String(y.id)===String(x.id))?.groups||[]).indexOf(g);const tools=`<div class="actions">${target?`<button type="button" class="btn ghost" onclick="shareExcellenceDay('${esc(x.id)}','${esc(target.specialization)}','${esc(target.level)}')">${esc(t('ex_share_day'))}</button>`:''}<button type="button" class="btn gold" onclick="downloadExcellenceGroupImage('${esc(x.id)}',${original})">${esc(t('ex_download_group'))}</button></div>`;return `<div class="ex-group"><div class="ex-gl">${esc(g.label||'')}</div>${(g.items||[]).map(it=>`<div class="ex-row"><span class="ex-t" dir="ltr">${esc(normTime(sp(it.time))||it.time||'—')}</span><b>${esc(it.subject||'—')}</b>${it.room?`<span class="ex-r">📍 ${esc(it.room)}</span>`:'<span></span>'}</div>`).join('')}${tools}</div>`}).join('');
     return `<article class="ex-card" id="excellence-${esc(x.id)}"><div class="ex-head"><div><h3>${esc(x.title)}</h3>${x.subtitle?`<div class="ex-sub">${esc(x.subtitle)}</div>`:''}</div><span class="ex-date${left<=1?' soon':''}">📅 ${esc(exDate(x.session_date))} · ${esc(lab)}</span></div><div class="ex-body">${groups}${x.image_url?`<button type="button" class="btn ghost ex-imgbtn" onclick="exOpenImg(this.dataset.u)" data-u="${esc(x.image_url)}">${esc(t('ex_img'))}</button>`:''}</div></article>`;
   }).join('');
   if(scope.sessionId){const day=document.getElementById('excellence-'+scope.sessionId);if(day)setTimeout(()=>day.scrollIntoView({behavior:'smooth',block:'center'}),0)}
@@ -823,6 +788,34 @@ window.shareExcellenceDay=async(sessionId,specialization,level)=>{
 $('exShareAllBtn').onclick=()=>shareExcellenceScope('all');
 $('exShareLevelBtn').onclick=()=>shareExcellenceScope('level');
 $('exShareSpecLevelBtn').onclick=()=>shareExcellenceScope('specialization-level');
+let _excellenceImageBusy=false;
+window.downloadExcellenceGroupImage=async(sessionId,groupIndex)=>{
+  const session=EXC.find(x=>String(x.id)===String(sessionId)),group=session&&session.groups&&session.groups[groupIndex];
+  if(!session||!group){toast(t('ex_image_fail'),'err');return}
+  if(_excellenceImageBusy)return;_excellenceImageBusy=true;
+  let root=null;
+  try{
+    toast(t('ex_image_prep'),'info');
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    const target=exGroupTarget(group),items=Array.isArray(group.items)?group.items:[];
+    root=document.createElement('div');
+    root.style.cssText='position:fixed;left:0;top:0;z-index:-9999;width:1200px;background:#fff;color:#0f172a;direction:'+(LANG==='ar'?'rtl':'ltr')+';font-family:Cairo,Inter,sans-serif;box-sizing:border-box;padding:38px 44px';
+    const headings=LANG==='ar'?{date:'تاريخ الجلسة',group:'التخصص والمستوى',time:'التوقيت',subject:'المادة',room:'القاعة'}:{date:'Session date',group:'Filière et niveau',time:'Horaire',subject:'Matière',room:'Salle'};
+    const rows=items.length?items.map(it=>`<tr><td dir="ltr" style="white-space:nowrap">${esc(normTime(sp(it.time))||it.time||'—')}</td><td style="font-weight:800">${esc(it.subject||'—')}</td><td dir="ltr">${esc(it.room||'—')}</td></tr>`).join(''):`<tr><td colspan="3">${esc(t('no_rows'))}</td></tr>`;
+    const detail=[target&&target.specialization,target&&target.level,group.label].filter(Boolean).join(' · ');
+    root.innerHTML=`<header style="display:flex;align-items:center;gap:22px;border-bottom:4px solid #0f5132;padding-bottom:18px"><img src="${ISCAE_LOGO}" style="width:82px;height:82px;object-fit:contain"><div style="flex:1"><div style="font-size:32px;font-weight:900;color:#0f5132">${esc(session.title||t('ex_h'))}</div><div style="font-size:21px;font-weight:800;margin-top:8px">${esc(headings.group)}: ${esc(detail)}</div><div style="font-size:18px;color:#475569;margin-top:6px">${esc(headings.date)}: ${esc(exDate(session.session_date))}${session.subtitle?' · '+esc(session.subtitle):''}</div></div><div dir="ltr" style="font-size:18px;font-weight:900;color:#64748b">UNEM ISCAE</div></header><table style="width:100%;margin-top:26px;border-collapse:collapse;font-size:22px"><thead><tr style="background:#0f5132;color:#fff"><th style="padding:16px;border:1px solid #d1d5db;text-align:start">${esc(headings.time)}</th><th style="padding:16px;border:1px solid #d1d5db;text-align:start">${esc(headings.subject)}</th><th style="padding:16px;border:1px solid #d1d5db;text-align:start">${esc(headings.room)}</th></tr></thead><tbody>${rows}</tbody></table><footer style="display:flex;align-items:center;justify-content:center;gap:12px;border-top:1px solid #e2e8f0;margin-top:28px;padding-top:16px;color:#475569;font-size:16px;font-weight:800"><img src="${LOGO}" style="width:42px;height:42px"><span>${esc(t('exp_footer'))}</span><span>•</span><span dir="ltr">${esc(SITE)}</span></footer>`;
+    document.body.appendChild(root);
+    try{await document.fonts.ready}catch(_){}
+    await Promise.all([...root.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
+    const canvas=await html2canvas(root,{scale:2,backgroundColor:'#fff',useCORS:true,windowWidth:1200});
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(image=>image?resolve(image):reject(new Error(t('ex_image_fail'))),'image/png'));
+    const safe=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_').replace(/^_+|_+$/g,'');
+    saveBlob(blob,'excellence_'+[target&&target.specialization,target&&target.level,safe(group.label),session.session_date].filter(Boolean).join('_')+'.png');
+    toast(t('ex_image_ok'),'ok');
+  }catch(error){toast('❌ '+((error&&error.message)||t('ex_image_fail')),'err')}
+  finally{if(root)root.remove();_excellenceImageBusy=false}
+};
+
 function exOpenImg(url){
   if(!/^https:\/\//i.test(url||''))return;
   const o=document.createElement('div');o.className='ex-lb';
@@ -839,7 +832,7 @@ function exaShrink(file){return new Promise((ok,bad)=>{const u=URL.createObjectU
 function excAdminMount(session){
   EXA.session=session;if(_excMounted)return;_excMounted=true;
   $('exc-host').innerHTML=`<div class="admin-title"><h2>📚 إدارة جدول التفوق الدراسي</h2><span class="badge" id="exaCount"></span></div>
-  <p class="hint">أضف جلسة بتاريخ محدد: ارفع صورة الملصق (كما في المنشورات) و/أو أدخل الجدول يدوياً. تُحذف الجلسة تلقائياً بعد انتهاء تاريخها.</p>
+  <p class="hint">أضف جلسة بتاريخ محدد: ارفع صورة الملصق (كما في المنشورات) و/أو أدخل الجدول يدوياً.</p>
   <div class="exa-box" id="exaForm">
     <div class="admin-grid" style="grid-template-columns:repeat(2,1fr);gap:10px">
       <div class="field"><label>عنوان الجلسة</label><input class="exa-in" id="exaTitle" maxlength="120" value="التفوق الدراسي"></div>
@@ -870,7 +863,7 @@ async function exaLoad(){
   const r=await sb.from('excellence_sessions').select('*').order('session_date').order('created_at');
   if(r.error){$('exaList').innerHTML=`<div class="status show err">❌ ${esc(r.error.message)}<br>تأكد من تنفيذ ملف الهجرة excellence_sessions في Supabase.</div>`;return}
   EXA.list=r.data||[];$('exaCount').textContent=EXA.list.length+' جلسة';
-  $('exaList').innerHTML=EXA.list.length?EXA.list.map(x=>`<div class="exa-item${x.is_active?'':' off'}"><div><b>${esc(x.title)}</b> · 📅 <span dir="ltr">${esc(x.session_date)}</span> ${x.image_url?'· 🖼️':''} · ${(x.groups||[]).length} مجموعة<div style="font-size:.74rem;color:#64748b;margin-top:3px">${x.is_active?'':'(مخفية) '}تُحذف تلقائياً بعد ${esc(x.session_date)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-a="edit" data-id="${esc(x.id)}">✏️ تعديل</button><button class="btn ghost" data-a="toggle" data-id="${esc(x.id)}">${x.is_active?'👁️ إخفاء':'👁️ إظهار'}</button><button class="btn ghost" data-a="del" data-id="${esc(x.id)}">🗑️ حذف</button></div></div>`).join(''):'<div class="hint" style="margin-top:10px">لا توجد جلسات حالياً.</div>';
+  $('exaList').innerHTML=EXA.list.length?EXA.list.map(x=>`<div class="exa-item${x.is_active?'':' off'}"><div><b>${esc(x.title)}</b> · 📅 <span dir="ltr">${esc(x.session_date)}</span> ${x.image_url?'· 🖼️':''} · ${(x.groups||[]).length} مجموعة<div style="font-size:.74rem;color:#64748b;margin-top:3px">${x.is_active?'':'(مخفية) '}تاريخ الجلسة: ${esc(x.session_date)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-a="edit" data-id="${esc(x.id)}">✏️ تعديل</button><button class="btn ghost" data-a="toggle" data-id="${esc(x.id)}">${x.is_active?'👁️ إخفاء':'👁️ إظهار'}</button><button class="btn ghost" data-a="del" data-id="${esc(x.id)}">🗑️ حذف</button></div></div>`).join(''):'<div class="hint" style="margin-top:10px">لا توجد جلسات حالياً.</div>';
 }
 async function exaListClick(e){
   const b=e.target.closest('[data-a]');if(!b)return;const x=EXA.list.find(z=>z.id===b.dataset.id);if(!x)return;
@@ -893,7 +886,7 @@ async function exaSave(){
   const title=$('exaTitle').value.trim(),sub=$('exaSub').value.trim(),date=$('exaDate').value;
   if(title.length<2)return exaSt('❌ أدخل عنوان الجلسة.','err');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return exaSt('❌ حدّد تاريخ الجلسة.','err');
-  if(date<frISO(new Date()))return exaSt('❌ هذا التاريخ منتهٍ؛ تُحذف الجلسات تلقائياً بعد انتهاء تاريخها.','err');
+  if(date<frISO(new Date()))return exaSt('❌ هذا التاريخ منتهٍ.','err');
   const groups=EXA.groups.map(g=>({label:(g.label||'').trim(),items:(g.items||[]).map(i=>({time:(i.time||'').trim(),subject:(i.subject||'').trim(),room:(i.room||'').trim()})).filter(i=>i.time||i.subject||i.room)})).filter(g=>g.label||g.items.length);
   if(!EXA.file&&!EXA.keep&&!groups.length)return exaSt('❌ ارفع صورة الملصق أو أضف جدولاً يدوياً واحداً على الأقل.','err');
   const btn=$('exaSave');btn.disabled=true;exaSt('⏳ جاري الحفظ...','info');
@@ -910,7 +903,7 @@ async function exaSave(){
     const res=EXA.edit?await sb.from('excellence_sessions').update(rec).eq('id',EXA.edit.id):await sb.from('excellence_sessions').insert(Object.assign(rec,{uploaded_by:EXA.session.user.id}));
     if(res.error)throw res.error;
     if(oldPath){try{await sb.storage.from('pdf-files').remove([oldPath])}catch(_){}}
-    const edited=!!EXA.edit;exaReset();exaSt(edited?'✅ تم حفظ التعديلات.':'✅ تم نشر الجلسة، وستُحذف تلقائياً بعد '+date+'.','ok');await exaLoad();excLoad();
+    const edited=!!EXA.edit;exaReset();exaSt(edited?'✅ تم حفظ التعديلات.':'✅ تم نشر الجلسة بتاريخ '+date+'.','ok');await exaLoad();excLoad();
   }catch(err){
     if(newPath){try{await sb.storage.from('pdf-files').remove([newPath])}catch(_){}}
     exaSt('❌ '+((err&&err.message)||err),'err');
