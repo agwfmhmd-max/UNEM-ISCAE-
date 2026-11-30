@@ -2114,7 +2114,7 @@ body.fp-open{ overflow:hidden !important; }
                 <div class="as-body">
                     <div class="as-card">
                         <p style="font-size:0.9rem; color:#475569; margin:0 0 12px 0; line-height:1.7;">
-                            يفحص <b>iscae.mr/resultats</b> كل دقيقة. عند ظهور نتائج Semestre أو Résultat Annuel جديدة (غير موجودة في النظام) يتم تنزيلها ومعالجتها ورفعها بنفس خط الرفع الجماعي، ثم يُرسل إشعار إلى <b dir="ltr">agwfmhmd@gmail.com</b>.
+                            يفحص <b>iscae.mr/resultats</b> كل دقيقة. عند ظهور نتائج Semestre أو Résultat Annuel جديدة (غير موجودة في النظام، ومنشورة خلال آخر 14 يوماً) يتم تنزيلها ومعالجتها ورفعها بنفس خط الرفع الجماعي، ثم يُرسل إشعار إلى <b dir="ltr">agwfmhmd@gmail.com</b>.
                             <br>⚠️ يعمل ما دامت هذه الصفحة مفتوحة وأنت مسجّل كمشرف.
                         </p>
                         <label style="display:flex; align-items:center; gap:8px; font-weight:800; margin-bottom:10px;">
@@ -9829,33 +9829,35 @@ body.fp-open{ overflow:hidden !important; }
 })();
 </script>
 <script>
-/* ===== UNEM AutoSync: مراقبة iscae.mr/resultats ورفع النتائج تلقائياً (إضافة مستقلة — لا تغيّر أي وظيفة قائمة) ===== */
+/* ===== UNEM AutoSync v2: مراقبة iscae.mr/resultats ورفع النتائج تلقائياً (إضافة مستقلة — لا تغيّر أي وظيفة قائمة) ===== */
 (function () {
   'use strict';
-  var BASE = 'https://www.iscae.mr', MAIL = 'agwfmhmd@gmail.com', EVERY = 60000, KEY = 'unem_autosync_v1';
-  var enabled = true, running = false, timer = null, seen = {}, fails = {};
-  try { var s0 = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s0.enabled === false) enabled = false; seen = s0.seen || {}; } catch (e) {}
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ enabled: enabled, seen: seen })); } catch (e) {} }
+  var BASE = 'https://www.iscae.mr', MAIL = 'agwfmhmd@gmail.com', EVERY = 60000, KEY = 'unem_autosync_v2', MAXPASS = 4;
+  var enabled = true, running = false, timer = null, fails = {};
+  try { var s0 = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s0.enabled === false) enabled = false; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ enabled: enabled })); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
+  function lookbackMs() { return (typeof window.__UNEM_LOOKBACK_DAYS === 'number' ? window.__UNEM_LOOKBACK_DAYS : 14) * 86400000; }
   function setSt(t) { var e = $('as-status'); if (e) e.textContent = t; }
   function log(m, c) {
-    var b = $('as-log'); if (!b) { console.log('[AutoSync]', m); return; }
+    console.log('[AutoSync]', m);
+    var b = $('as-log'); if (!b) return;
     var d = document.createElement('div'); d.style.color = c || '#0f172a';
     d.textContent = new Date().toLocaleTimeString() + ' — ' + m; b.insertBefore(d, b.firstChild);
     while (b.children.length > 150) b.removeChild(b.lastChild);
   }
+  /* الاتصال المباشر أولاً (يعمل في العامل لأنه يضيف رؤوس CORS)، ثم وسطاء احتياطيون للمتصفح العادي */
   var PROXIES = [
-    function (u) { return '/api/iscae-proxy?url=' + encodeURIComponent(u); },
+    function (u) { return u; },
     function (u) { return 'https://corsproxy.io/?' + encodeURIComponent(u); },
-    function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
-    function (u) { return u; }
+    function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); }
   ];
   async function fetchVia(url, binary) {
     var err;
     for (var i = 0; i < PROXIES.length; i++) {
       var t;
       try {
-        var ctl = new AbortController(); t = setTimeout(function () { ctl.abort(); }, 60000);
+        var ctl = new AbortController(); t = setTimeout(function () { ctl.abort(); }, 90000);
         var r = await fetch(PROXIES[i](url), { signal: ctl.signal, cache: 'no-store' }); clearTimeout(t);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         if (binary) {
@@ -9864,15 +9866,15 @@ body.fp-open{ overflow:hidden !important; }
           return b;
         }
         var tx = await r.text();
-        if (tx.indexOf('/resultats') < 0) throw new Error('unexpected html');
+        if (tx.indexOf('annee=') < 0 || tx.toLowerCase().indexOf('iscae') < 0) throw new Error('unexpected html');
         return tx;
       } catch (e) { clearTimeout(t); err = e; }
     }
     throw err || new Error('fetch failed');
   }
   async function mail(subject, msg) {
-    if (typeof window.__unemNotify === 'function') { /* وضع الخادم (worker): إيميل SMTP حقيقي */
-      try { await window.__unemNotify(subject, msg); log('✉️ تم إرسال الإيميل: ' + subject, 'green'); return true; }
+    if (typeof window.__unemNotify === 'function') {
+      try { await window.__unemNotify(subject, msg); log('✉️ إيميل: ' + subject, 'green'); return true; }
       catch (e) { log('⚠️ تعذر إرسال الإيميل: ' + (e.message || e), '#b45309'); return false; }
     }
     try {
@@ -9882,36 +9884,47 @@ body.fp-open{ overflow:hidden !important; }
       });
       var j = {}; try { j = await r.json(); } catch (e) {}
       if (!r.ok || j.success === 'false') throw new Error(j.message || ('HTTP ' + r.status));
-      log('✉️ تم إرسال الإيميل: ' + subject, 'green'); return true;
+      log('✉️ إيميل: ' + subject, 'green'); return true;
     } catch (e) { log('⚠️ تعذر إرسال الإيميل: ' + (e.message || e), '#b45309'); return false; }
   }
   function norm(t) { return String(t || '').replace(/FC[\s\-_]*FP/gi, 'FCFP').replace(/IG[\s\-_]*FP/gi, 'IGFP'); }
-  function complete(d) { return d.major && d.semester && d.year !== undefined && (d.semester === 'ANNUEL' || d.level); }
+  function mon(s) {
+    s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    var m = [['^ja', 0], ['^fe', 1], ['^mar', 2], ['^av', 3], ['^mai', 4], ['^juin', 5], ['^juil', 6], ['^ao', 7], ['^sep', 8], ['^oct', 9], ['^nov', 10], ['^de', 11]];
+    for (var i = 0; i < m.length; i++) if (new RegExp(m[i][0]).test(s)) return m[i][1];
+    return -1;
+  }
+  function pubTime(text) {
+    var m = /(\d{1,2})\s+([A-Za-zÀ-ÿ]{3,9})\.?\s+(\d{4})/.exec(text || '');
+    if (!m) return 0; var mo = mon(m[2]); if (mo < 0) return 0;
+    return Date.UTC(+m[3], mo, +m[1]);
+  }
+  /* بنية الموقع: بطاقة لكل نشر = تاريخ + عنوان (رابط /resultats/slug) + ملفات PDF تحت /sites/default/files/ */
   function parse(html, yearHint) {
     var doc = new DOMParser().parseFromString(html, 'text/html'), out = [];
-    doc.querySelectorAll('a[href*="/storage/resultats/"]').forEach(function (a) {
-      var href = a.getAttribute('href') || ''; if (!/\.pdf(\?|$)/i.test(href)) return;
+    doc.querySelectorAll('a[href]').forEach(function (a) {
+      var href = a.getAttribute('href') || ''; if (!/\.pdf(\?|#|$)/i.test(href)) return;
       var url; try { url = new URL(href, BASE).href; } catch (e) { return; }
-      var title = (a.textContent || '').replace(/^\s*PDF\s*/i, '').replace(/\s+/g, ' ').trim();
-      var pub = '', c = a;
-      for (var i = 0; i < 8 && c.parentElement && c.parentElement !== doc.body; i++) {
-        c = c.parentElement;
-        if (c.querySelector('h1,h2,h3,h4,a[href*="/resultats/"]:not([href*="/storage/"])')) { pub = (c.textContent || '').replace(/\s+/g, ' ').trim(); break; }
+      var title = (a.textContent || '').replace(/\s+/g, ' ').replace(/^\s*PDF\s*/i, '').trim();
+      var card = a, pubTitle = '', pubSlug = '', ts = 0;
+      for (var i = 0; i < 10 && card.parentElement && card.parentElement !== doc.body; i++) {
+        card = card.parentElement;
+        var h = card.querySelector('a[href*="/resultats/"]');
+        if (h && !/\.pdf/i.test(h.getAttribute('href') || '')) {
+          pubTitle = (h.textContent || '').replace(/\s+/g, ' ').trim(); pubSlug = h.getAttribute('href') || '';
+          ts = pubTime(card.textContent || ''); break;
+        }
       }
-      if (pub.length > 700) pub = '';
-      if (/class|s[ée]lection|master|M1|M2/i.test(title + ' ' + pub.slice(0, 200)) && !/L[1-3]/i.test(title)) return;
-      var d = detectFromFilename(norm(title));
-      if (!(d.major && d.semester && (d.semester === 'ANNUEL' || d.level))) {
-        var d2 = detectFromFilename(norm(title + ' ' + pub));
-        d = { major: d.major || d2.major, level: d.level || d2.level, semester: d.semester || d2.semester, year: d.year || d2.year };
-      }
-      if (!(d.major && d.semester && (d.semester === 'ANNUEL' || d.level))) { out.push({ url: url, title: title, skip: true }); return; }
-      if (d.semester === 'ANNUEL' && !d.level) { var lm = (title + ' ' + pub).match(/\bL\s*([1-3])\b/i); d.level = lm ? 'L' + lm[1] : 'L1'; }
-      out.push({ url: url, title: title, major: d.major, level: d.level, semester: d.semester, year: d.year || yearHint });
+      if (/class|s[eé]lection|master/i.test(pubTitle + ' ' + pubSlug)) return;
+      var fname = ''; try { fname = decodeURIComponent(url.split('/').pop().split('?')[0]); } catch (e) { fname = url.split('/').pop(); }
+      var d = detectFromFilename(norm(title)); if (!(d.major && d.level && d.semester)) d = detectFromFilename(norm(fname));
+      if (!(d.major && d.level && d.semester)) { out.push({ skip: true, url: url, title: title }); return; }
+      out.push({ url: url, title: title, fname: fname, major: d.major, level: d.level, semester: d.semester,
+        year: d.year || yearHint, pub: pubSlug || pubTitle, pubTitle: pubTitle, ts: ts });
     });
     return out;
   }
-  async function pass(manual) {
+  async function pass() {
     if (running) return; running = true;
     try {
       var sess = (await _supabase.auth.getSession()).data.session;
@@ -9924,57 +9937,72 @@ body.fp-open{ overflow:hidden !important; }
         try { items = items.concat(parse(await fetchVia(BASE + '/resultats?annee=' + years[yi] + '&_t=' + Date.now(), false), years[yi])); }
         catch (e) { log('تعذر فحص سنة ' + years[yi] + ': ' + e.message, '#b45309'); }
       }
-      var groups = {}, skipped = 0;
+      /* لكل (سنة|تخصص|مستوى|فصل) نبني المجموعة من أحدث نسخة لكل ملف (variant مثل L3BA / L32BA)،
+         فإذا تغيّر بعض الملفات فقط بعد التظلمات تُدمج الجديدة مع القديمة غير المتغيرة ولا يضيع شيء */
+      function variantOf(it) { var mm = /L[1-3]2?(?:FCFP|IGFP|GRH|TCM|SAE|BA|FC|IG|DI|RT)(?![A-Z])/.exec(norm(it.title).toUpperCase()); return mm ? mm[0] : it.fname; }
+      var groups = {}, order = [], pdfs = 0, now = Date.now(), only = null;
+      try { if (window.__UNEM_ONLY) only = new RegExp(window.__UNEM_ONLY, 'i'); } catch (e) {}
       items.forEach(function (it) {
-        if (it.skip) { skipped++; return; }
+        if (it.skip) return; pdfs++;
         var k = it.year + '|' + it.major + '|' + it.level + '|' + it.semester;
-        (groups[k] = groups[k] || { ctx: { academicYear: it.year, major: it.major, level: it.level, semester: it.semester }, items: [] });
-        if (!groups[k].items.some(function (x) { return x.url === it.url; })) groups[k].items.push(it);
+        if (!groups[k]) { groups[k] = { ctx: { academicYear: it.year, major: it.major, level: it.level, semester: it.semester }, v: {} }; order.push(k); }
+        var vv = variantOf(it); if (!groups[k].v[vv]) groups[k].v[vv] = it;   // الأول في الصفحة = الأحدث
       });
-      var keys = Object.keys(groups), did = 0;
-      for (var gi = 0; gi < keys.length; gi++) {
-        var g = groups[keys[gi]], c = g.ctx, label = c.major + ' ' + c.level + ' ' + c.semester + ' ' + c.academicYear;
-        var exists = false;
+      var did = 0, pending = 0;
+      for (var gi = 0; gi < order.length && did < MAXPASS; gi++) {
+        var k2 = order[gi], g2 = groups[k2], c = g2.ctx;
+        if (only && !only.test(k2)) continue;
+        g2.items = Object.keys(g2.v).map(function (x) { return g2.v[x]; });
+        g2.maxTs = Math.max.apply(null, g2.items.map(function (x) { return x.ts || 0; }));
+        g2.pubTitle = g2.items.slice().sort(function (p, q) { return (q.ts || 0) - (p.ts || 0); })[0].pubTitle;
+        if (g2.maxTs && now - g2.maxTs > lookbackMs()) continue;      // نشر قديم: خارج نافذة المراقبة
+        if ((fails[k2] || 0) >= 3) continue;
+        var row = null;
         try {
-          var q = await _supabase.from('results_metadata').select('id').match({ academic_year: c.academicYear, major: c.major, level: c.level, semester: c.semester }).limit(1);
-          exists = !q.error && q.data && q.data.length > 0;
-        } catch (e) {}
-        var newOnes = g.items.filter(function (x) { return !seen[x.url]; });
-        if (!newOnes.length) continue;
-        if (exists && newOnes.length === g.items.length) { g.items.forEach(function (x) { seen[x.url] = 1; }); save(); continue; } // خط أساس: موجود مسبقاً
-        if ((fails[keys[gi]] || 0) >= 3) continue;
-        log('🆕 نتائج جديدة: ' + label + ' (' + g.items.length + ' ملف)', '#0369a1');
+          var q = await _supabase.from('results_metadata').select('*').match({ academic_year: c.academicYear, major: c.major, level: c.level, semester: c.semester }).order('created_at', { ascending: false }).limit(1);
+          if (q.error) throw q.error; row = q.data && q.data[0];
+        } catch (e) { log('تعذر التحقق من قاعدة البيانات: ' + (e.message || e), '#b45309'); continue; }
+        var mode = '';
+        if (!row) mode = 'new';
+        else { var rt = row.created_at ? Date.parse(row.created_at) : 0; if (rt && g2.maxTs && g2.maxTs > rt) mode = 'update'; }  // نُشرت نسخة أحدث بعد آخر رفع
+        if (!mode) continue;
+        pending++;
+        var label = c.major + ' ' + c.level + ' ' + c.semester + ' ' + c.academicYear;
+        log((mode === 'update' ? '🔄 نسخة محدّثة: ' : '🆕 نتائج جديدة: ') + label + ' — ' + g2.pubTitle + ' (' + g2.items.length + ' ملف)', '#0369a1');
         try {
           var files = [];
-          for (var fi = 0; fi < g.items.length; fi++) {
-            setSt('⬇️ تنزيل ' + label + ' (' + (fi + 1) + '/' + g.items.length + ')');
-            var blob = await fetchVia(g.items[fi].url, true);
-            files.push(new File([blob], (g.items[fi].title || ('file' + fi)).replace(/[\\/:*?"<>|]+/g, '_') + '.pdf', { type: 'application/pdf' }));
+          for (var fi = 0; fi < g2.items.length; fi++) {
+            setSt('⬇️ تنزيل ' + label + ' (' + (fi + 1) + '/' + g2.items.length + ')');
+            var blob = await fetchVia(g2.items[fi].url, true);
+            var nm = (g2.items[fi].fname || ('file' + fi + '.pdf')).replace(/[\\/:*?"<>|]+/g, '_');
+            files.push(new File([blob], /\.pdf$/i.test(nm) ? nm : nm + '.pdf', { type: 'application/pdf' }));
           }
           var res = await processBulkGroup(files, c, function (t) { setSt('⚙️ ' + label + ' — ' + t); });
           if (!res || !res.ok) throw new Error((res && res.error) || 'فشل المعالجة');
-          g.items.forEach(function (x) { seen[x.url] = 1; }); save(); did++;
+          did++;
           try { globalFilesCache = null; applyDisplayMode(); } catch (e) {}
           log('✅ تم الرفع: ' + label + ' — ' + res.count + ' طالب', 'green');
-          await mail('✅ تم رفع نتائج ' + (c.semester === 'ANNUEL' ? 'Résultat Annuel' : 'Semestre ' + c.semester.replace('S', '')) + ' — ' + c.major + ' ' + c.level + ' — ' + c.academicYear,
-            'تم رفع النتائج تلقائياً.\nالتخصص: ' + c.major + '\nالمستوى: ' + c.level + '\nالنوع: ' + (c.semester === 'ANNUEL' ? 'Résultat Annuel' : c.semester) + '\nالسنة: ' + c.academicYear +
-            '\nعدد الطلاب: ' + res.count + '\nالملفات:\n' + g.items.map(function (x) { return '- ' + x.title + '\n  ' + x.url; }).join('\n') + '\nالوقت: ' + new Date().toLocaleString());
+          var kind = c.semester === 'ANNUEL' ? 'Résultat Annuel' : 'Semestre ' + c.semester.replace('S', '');
+          await mail((mode === 'update' ? '🔄 تم تحديث نتائج ' : '✅ تم رفع نتائج ') + kind + ' — ' + c.major + ' ' + c.level + ' — ' + c.academicYear,
+            (mode === 'update' ? 'تم تحديث النتائج تلقائياً بنسخة أحدث (مثلاً بعد التظلمات) واستُبدلت النسخة السابقة.' : 'تم رفع النتائج تلقائياً.') + '\nالتخصص: ' + c.major + '\nالمستوى: ' + c.level + '\nالنوع: ' + kind + '\nالسنة: ' + c.academicYear +
+            '\nالنشر على الموقع: ' + g2.pubTitle + '\nعدد الطلاب: ' + res.count + '\nالملفات:\n' +
+            g2.items.map(function (x) { return '- ' + x.title + ' [' + (x.pubTitle || '') + ']\n  ' + x.url; }).join('\n') + '\nالوقت: ' + new Date().toLocaleString());
         } catch (e) {
-          fails[keys[gi]] = (fails[keys[gi]] || 0) + 1;
-          log('❌ فشل ' + label + ' (' + fails[keys[gi]] + '/3): ' + (e.message || e), 'red');
-          if (fails[keys[gi]] === 3) await mail('❌ فشل الرفع التلقائي — ' + label, 'تعذر رفع هذه النتائج تلقائياً بعد 3 محاولات.\nالسبب: ' + (e.message || e) + '\nيرجى رفعها يدوياً.\n' + g.items.map(function (x) { return x.url; }).join('\n'));
+          fails[k2] = (fails[k2] || 0) + 1;
+          log('❌ فشل ' + label + ' (' + fails[k2] + '/3): ' + (e.message || e), 'red');
+          if (fails[k2] === 3) await mail('❌ فشل الرفع التلقائي — ' + label, 'تعذر رفع هذه النتائج تلقائياً بعد 3 محاولات.\nالسبب: ' + (e.message || e) + '\nيرجى رفعها يدوياً.\n' + g2.items.map(function (x) { return x.url; }).join('\n'));
         }
       }
-      setSt('✅ آخر فحص: ' + new Date().toLocaleTimeString() + ' — ' + items.length + ' ملف في الموقع' + (did ? ' — تم رفع ' + did + ' مجموعة' : ' — لا جديد'));
+      setSt('✅ آخر فحص: ' + new Date().toLocaleTimeString() + ' — ' + pdfs + ' ملف PDF مفهوم على الموقع' + (did ? ' — تم رفع ' + did + ' مجموعة' : (pending ? '' : ' — لا جديد')));
     } catch (e) {
       setSt('⚠️ تعذر الفحص: ' + (e.message || e)); log('⚠️ ' + (e.message || e), '#b45309');
     } finally { running = false; }
   }
-  function schedule() { if (timer) clearInterval(timer), timer = null; if (enabled) timer = setInterval(pass, EVERY); }
+  function schedule() { if (timer) { clearInterval(timer); timer = null; } if (enabled) timer = setInterval(pass, EVERY); }
   window.UnemAutoSync = {
     setEnabled: function (v) { enabled = !!v; save(); schedule(); log(enabled ? '▶️ تم تفعيل المراقبة' : '⏹ تم إيقاف المراقبة'); if (enabled) pass(); },
-    runNow: function () { pass(true); },
-    testMail: function () { mail('✉️ اختبار الرفع التلقائي — ISCAE', 'هذه رسالة تجريبية من نظام الرفع التلقائي. إن وصلتك فالإشعارات تعمل. (أول مرة: فعّل الرابط الذي يرسله FormSubmit إلى بريدك.)'); }
+    runNow: function () { pass(); },
+    testMail: function () { mail('✉️ اختبار الرفع التلقائي — ISCAE', 'هذه رسالة تجريبية من نظام الرفع التلقائي.'); }
   };
   function init() { var cb = $('as-enabled'); if (cb) cb.checked = enabled; schedule(); setTimeout(pass, 8000); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
