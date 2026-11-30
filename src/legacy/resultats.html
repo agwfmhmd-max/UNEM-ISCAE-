@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" dir="ltr">
 <head>
+<script src="/unem-gate.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ISCAE Résultats</title>
@@ -1998,6 +1999,12 @@ body.fp-open{ overflow:hidden !important; }
                             <div class="pc-desc">رفع نتائج فصل واحد (S1…S6) أو نتائج سنوية (Annuel) بشكل يدوي مع اختيار التخصص والمستوى.</div>
                             <span class="pc-cta">فتح الصفحة ←</span>
                         </button>
+                        <button type="button" class="pro-card pc-display" onclick="closeAdminSheet('sheet-upload-hub'); openAdminSheet('sheet-auto-sync');">
+                            <span class="pc-icon">🤖</span>
+                            <div class="pc-title">الرفع التلقائي من ISCAE</div>
+                            <div class="pc-desc">مراقبة iscae.mr/resultats كل دقيقة، ورفع نتائج أي Semestre أو Résultat Annuel تلقائياً مع إشعار بالإيميل.</div>
+                            <span class="pc-cta">فتح الصفحة ←</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2093,6 +2100,32 @@ body.fp-open{ overflow:hidden !important; }
                         <button class="admin-btn" style="margin-top:20px; background:#7c3aed; color:white;" onclick="uploadAnnualFiles()">دمج، استخراج البيانات والرفع (سنوي)</button>
                         <div id="upload-annual-status" style="margin-top:15px; font-weight:bold; font-size:0.9rem; text-align:center;"></div>
                         <div id="upload-annual-progress" class="upload-progress-panel" style="display:none;" aria-live="polite"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================== FULL-PAGE SHEET: AUTO SYNC (ISCAE) ===================== -->
+            <div id="sheet-auto-sync" class="admin-sheet">
+                <div class="as-header as-hdr-upload">
+                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-auto-sync'); openAdminSheet('sheet-upload-hub');">→ رجوع</button>
+                    <div class="as-title">🤖 الرفع التلقائي من ISCAE</div>
+                    <span style="width:60px;"></span>
+                </div>
+                <div class="as-body">
+                    <div class="as-card">
+                        <p style="font-size:0.9rem; color:#475569; margin:0 0 12px 0; line-height:1.7;">
+                            يفحص <b>iscae.mr/resultats</b> كل دقيقة. عند ظهور نتائج Semestre أو Résultat Annuel جديدة (غير موجودة في النظام) يتم تنزيلها ومعالجتها ورفعها بنفس خط الرفع الجماعي، ثم يُرسل إشعار إلى <b dir="ltr">agwfmhmd@gmail.com</b>.
+                            <br>⚠️ يعمل ما دامت هذه الصفحة مفتوحة وأنت مسجّل كمشرف.
+                        </p>
+                        <label style="display:flex; align-items:center; gap:8px; font-weight:800; margin-bottom:10px;">
+                            <input type="checkbox" id="as-enabled" onchange="UnemAutoSync.setEnabled(this.checked)"> تفعيل المراقبة التلقائية (كل 60 ثانية)
+                        </label>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="admin-btn" style="background:#0ea5e9; color:#fff;" onclick="UnemAutoSync.runNow()">🔎 فحص الآن</button>
+                            <button type="button" class="admin-btn" style="background:#64748b; color:#fff;" onclick="UnemAutoSync.testMail()">✉️ إيميل تجريبي</button>
+                        </div>
+                        <div id="as-status" style="margin-top:12px; font-weight:700; font-size:0.9rem;">—</div>
+                        <div id="as-log" style="margin-top:10px; font-size:0.8rem; max-height:300px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px;"></div>
                     </div>
                 </div>
             </div>
@@ -3992,7 +4025,7 @@ body.fp-open{ overflow:hidden !important; }
     }
     
     populateAcademicYears(); updateUploadSemesters(); updateT20Semesters();
-    loadSiteDisplaySettings().then(determineDisplayMode);
+    window.__unemResultsReady = loadSiteDisplaySettings().then(determineDisplayMode).catch(function () {});
 
     let tapCount = 0;
     document.getElementById('main-header').addEventListener('click', async () => {
@@ -9748,5 +9781,204 @@ body.fp-open{ overflow:hidden !important; }
 .pro-card, .admin-sheet, .modal-overlay.fullpage .modal-content { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 </style>
 
+<script id="unem-auto-results">
+/* UNEM ISCAE — الطالب المسجَّل في المجتمع: يُملأ رقم تسجيله ويُنفَّذ البحث عن نتائجه مباشرة عند دخول القسم. */
+(function () {
+  'use strict';
+  var done = false, tries = 0;
+  function student() {
+    try {
+      var s = JSON.parse(localStorage.getItem('unem_student') || 'null');
+      if (s && s.status === 'approved' && s.reg && String(s.reg).trim()) return s;
+    } catch (e) {}
+    return null;
+  }
+  function note(reg) {
+    var form = document.getElementById('searchForm');
+    if (!form || document.getElementById('unem-auto-note')) return;
+    var n = document.createElement('div');
+    n.id = 'unem-auto-note';
+    n.style.cssText = 'margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:.82rem;font-weight:700;text-align:center';
+    n.textContent = '✅ تم البحث تلقائياً برقم تسجيلك: ' + reg;
+    form.appendChild(n);
+  }
+  function run() {
+    if (done) return;
+    var s = student();
+    if (!s) return;
+    var input = document.getElementById('matricule');
+    if (!input || typeof window.searchAllSemesters !== 'function') {
+      if (++tries < 60) setTimeout(run, 250);
+      return;
+    }
+    done = true;
+    var reg = String(s.reg).trim().toUpperCase();
+    input.value = reg;
+    var ready = window.__unemResultsReady && typeof window.__unemResultsReady.then === 'function'
+      ? Promise.race([window.__unemResultsReady, new Promise(function (r) { setTimeout(r, 4000); })])
+      : Promise.resolve();
+    ready.then(function () {
+      note(reg);
+      try { window.searchAllSemesters(); } catch (e) {}
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+  window.addEventListener('load', run);
+  window.addEventListener('unem:student', run);
+})();
+</script>
+<script>
+/* ===== UNEM AutoSync: مراقبة iscae.mr/resultats ورفع النتائج تلقائياً (إضافة مستقلة — لا تغيّر أي وظيفة قائمة) ===== */
+(function () {
+  'use strict';
+  var BASE = 'https://www.iscae.mr', MAIL = 'agwfmhmd@gmail.com', EVERY = 60000, KEY = 'unem_autosync_v1';
+  var enabled = true, running = false, timer = null, seen = {}, fails = {};
+  try { var s0 = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s0.enabled === false) enabled = false; seen = s0.seen || {}; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ enabled: enabled, seen: seen })); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  function setSt(t) { var e = $('as-status'); if (e) e.textContent = t; }
+  function log(m, c) {
+    var b = $('as-log'); if (!b) { console.log('[AutoSync]', m); return; }
+    var d = document.createElement('div'); d.style.color = c || '#0f172a';
+    d.textContent = new Date().toLocaleTimeString() + ' — ' + m; b.insertBefore(d, b.firstChild);
+    while (b.children.length > 150) b.removeChild(b.lastChild);
+  }
+  var PROXIES = [
+    function (u) { return '/api/iscae-proxy?url=' + encodeURIComponent(u); },
+    function (u) { return 'https://corsproxy.io/?' + encodeURIComponent(u); },
+    function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+    function (u) { return u; }
+  ];
+  async function fetchVia(url, binary) {
+    var err;
+    for (var i = 0; i < PROXIES.length; i++) {
+      var t;
+      try {
+        var ctl = new AbortController(); t = setTimeout(function () { ctl.abort(); }, 60000);
+        var r = await fetch(PROXIES[i](url), { signal: ctl.signal, cache: 'no-store' }); clearTimeout(t);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (binary) {
+          var b = await r.blob(), h = new Uint8Array(await b.slice(0, 5).arrayBuffer());
+          if (String.fromCharCode.apply(null, h).indexOf('%PDF') !== 0) throw new Error('not a PDF');
+          return b;
+        }
+        var tx = await r.text();
+        if (tx.indexOf('/resultats') < 0) throw new Error('unexpected html');
+        return tx;
+      } catch (e) { clearTimeout(t); err = e; }
+    }
+    throw err || new Error('fetch failed');
+  }
+  async function mail(subject, msg) {
+    if (typeof window.__unemNotify === 'function') { /* وضع الخادم (worker): إيميل SMTP حقيقي */
+      try { await window.__unemNotify(subject, msg); log('✉️ تم إرسال الإيميل: ' + subject, 'green'); return true; }
+      catch (e) { log('⚠️ تعذر إرسال الإيميل: ' + (e.message || e), '#b45309'); return false; }
+    }
+    try {
+      var r = await fetch('https://formsubmit.co/ajax/' + MAIL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ _subject: subject, message: msg, _captcha: 'false', _template: 'table' })
+      });
+      var j = {}; try { j = await r.json(); } catch (e) {}
+      if (!r.ok || j.success === 'false') throw new Error(j.message || ('HTTP ' + r.status));
+      log('✉️ تم إرسال الإيميل: ' + subject, 'green'); return true;
+    } catch (e) { log('⚠️ تعذر إرسال الإيميل: ' + (e.message || e), '#b45309'); return false; }
+  }
+  function norm(t) { return String(t || '').replace(/FC[\s\-_]*FP/gi, 'FCFP').replace(/IG[\s\-_]*FP/gi, 'IGFP'); }
+  function complete(d) { return d.major && d.semester && d.year !== undefined && (d.semester === 'ANNUEL' || d.level); }
+  function parse(html, yearHint) {
+    var doc = new DOMParser().parseFromString(html, 'text/html'), out = [];
+    doc.querySelectorAll('a[href*="/storage/resultats/"]').forEach(function (a) {
+      var href = a.getAttribute('href') || ''; if (!/\.pdf(\?|$)/i.test(href)) return;
+      var url; try { url = new URL(href, BASE).href; } catch (e) { return; }
+      var title = (a.textContent || '').replace(/^\s*PDF\s*/i, '').replace(/\s+/g, ' ').trim();
+      var pub = '', c = a;
+      for (var i = 0; i < 8 && c.parentElement && c.parentElement !== doc.body; i++) {
+        c = c.parentElement;
+        if (c.querySelector('h1,h2,h3,h4,a[href*="/resultats/"]:not([href*="/storage/"])')) { pub = (c.textContent || '').replace(/\s+/g, ' ').trim(); break; }
+      }
+      if (pub.length > 700) pub = '';
+      if (/class|s[ée]lection|master|M1|M2/i.test(title + ' ' + pub.slice(0, 200)) && !/L[1-3]/i.test(title)) return;
+      var d = detectFromFilename(norm(title));
+      if (!(d.major && d.semester && (d.semester === 'ANNUEL' || d.level))) {
+        var d2 = detectFromFilename(norm(title + ' ' + pub));
+        d = { major: d.major || d2.major, level: d.level || d2.level, semester: d.semester || d2.semester, year: d.year || d2.year };
+      }
+      if (!(d.major && d.semester && (d.semester === 'ANNUEL' || d.level))) { out.push({ url: url, title: title, skip: true }); return; }
+      if (d.semester === 'ANNUEL' && !d.level) { var lm = (title + ' ' + pub).match(/\bL\s*([1-3])\b/i); d.level = lm ? 'L' + lm[1] : 'L1'; }
+      out.push({ url: url, title: title, major: d.major, level: d.level, semester: d.semester, year: d.year || yearHint });
+    });
+    return out;
+  }
+  async function pass(manual) {
+    if (running) return; running = true;
+    try {
+      var sess = (await _supabase.auth.getSession()).data.session;
+      if (!sess) { setSt('⏸ سجّل الدخول كمشرف لتبدأ المراقبة'); return; }
+      setSt('🔎 جاري فحص iscae.mr ...');
+      var home = await fetchVia(BASE + '/resultats?_t=' + Date.now(), false), ys = {}, m, re = /annee=(\d{4}-\d{4})/g;
+      while ((m = re.exec(home))) ys[m[1]] = 1;
+      var years = Object.keys(ys).sort().reverse().slice(0, 2), items = parse(home, years[0] || '');
+      for (var yi = 1; yi < years.length; yi++) {
+        try { items = items.concat(parse(await fetchVia(BASE + '/resultats?annee=' + years[yi] + '&_t=' + Date.now(), false), years[yi])); }
+        catch (e) { log('تعذر فحص سنة ' + years[yi] + ': ' + e.message, '#b45309'); }
+      }
+      var groups = {}, skipped = 0;
+      items.forEach(function (it) {
+        if (it.skip) { skipped++; return; }
+        var k = it.year + '|' + it.major + '|' + it.level + '|' + it.semester;
+        (groups[k] = groups[k] || { ctx: { academicYear: it.year, major: it.major, level: it.level, semester: it.semester }, items: [] });
+        if (!groups[k].items.some(function (x) { return x.url === it.url; })) groups[k].items.push(it);
+      });
+      var keys = Object.keys(groups), did = 0;
+      for (var gi = 0; gi < keys.length; gi++) {
+        var g = groups[keys[gi]], c = g.ctx, label = c.major + ' ' + c.level + ' ' + c.semester + ' ' + c.academicYear;
+        var exists = false;
+        try {
+          var q = await _supabase.from('results_metadata').select('id').match({ academic_year: c.academicYear, major: c.major, level: c.level, semester: c.semester }).limit(1);
+          exists = !q.error && q.data && q.data.length > 0;
+        } catch (e) {}
+        var newOnes = g.items.filter(function (x) { return !seen[x.url]; });
+        if (!newOnes.length) continue;
+        if (exists && newOnes.length === g.items.length) { g.items.forEach(function (x) { seen[x.url] = 1; }); save(); continue; } // خط أساس: موجود مسبقاً
+        if ((fails[keys[gi]] || 0) >= 3) continue;
+        log('🆕 نتائج جديدة: ' + label + ' (' + g.items.length + ' ملف)', '#0369a1');
+        try {
+          var files = [];
+          for (var fi = 0; fi < g.items.length; fi++) {
+            setSt('⬇️ تنزيل ' + label + ' (' + (fi + 1) + '/' + g.items.length + ')');
+            var blob = await fetchVia(g.items[fi].url, true);
+            files.push(new File([blob], (g.items[fi].title || ('file' + fi)).replace(/[\\/:*?"<>|]+/g, '_') + '.pdf', { type: 'application/pdf' }));
+          }
+          var res = await processBulkGroup(files, c, function (t) { setSt('⚙️ ' + label + ' — ' + t); });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'فشل المعالجة');
+          g.items.forEach(function (x) { seen[x.url] = 1; }); save(); did++;
+          try { globalFilesCache = null; applyDisplayMode(); } catch (e) {}
+          log('✅ تم الرفع: ' + label + ' — ' + res.count + ' طالب', 'green');
+          await mail('✅ تم رفع نتائج ' + (c.semester === 'ANNUEL' ? 'Résultat Annuel' : 'Semestre ' + c.semester.replace('S', '')) + ' — ' + c.major + ' ' + c.level + ' — ' + c.academicYear,
+            'تم رفع النتائج تلقائياً.\nالتخصص: ' + c.major + '\nالمستوى: ' + c.level + '\nالنوع: ' + (c.semester === 'ANNUEL' ? 'Résultat Annuel' : c.semester) + '\nالسنة: ' + c.academicYear +
+            '\nعدد الطلاب: ' + res.count + '\nالملفات:\n' + g.items.map(function (x) { return '- ' + x.title + '\n  ' + x.url; }).join('\n') + '\nالوقت: ' + new Date().toLocaleString());
+        } catch (e) {
+          fails[keys[gi]] = (fails[keys[gi]] || 0) + 1;
+          log('❌ فشل ' + label + ' (' + fails[keys[gi]] + '/3): ' + (e.message || e), 'red');
+          if (fails[keys[gi]] === 3) await mail('❌ فشل الرفع التلقائي — ' + label, 'تعذر رفع هذه النتائج تلقائياً بعد 3 محاولات.\nالسبب: ' + (e.message || e) + '\nيرجى رفعها يدوياً.\n' + g.items.map(function (x) { return x.url; }).join('\n'));
+        }
+      }
+      setSt('✅ آخر فحص: ' + new Date().toLocaleTimeString() + ' — ' + items.length + ' ملف في الموقع' + (did ? ' — تم رفع ' + did + ' مجموعة' : ' — لا جديد'));
+    } catch (e) {
+      setSt('⚠️ تعذر الفحص: ' + (e.message || e)); log('⚠️ ' + (e.message || e), '#b45309');
+    } finally { running = false; }
+  }
+  function schedule() { if (timer) clearInterval(timer), timer = null; if (enabled) timer = setInterval(pass, EVERY); }
+  window.UnemAutoSync = {
+    setEnabled: function (v) { enabled = !!v; save(); schedule(); log(enabled ? '▶️ تم تفعيل المراقبة' : '⏹ تم إيقاف المراقبة'); if (enabled) pass(); },
+    runNow: function () { pass(true); },
+    testMail: function () { mail('✉️ اختبار الرفع التلقائي — ISCAE', 'هذه رسالة تجريبية من نظام الرفع التلقائي. إن وصلتك فالإشعارات تعمل. (أول مرة: فعّل الرابط الذي يرسله FormSubmit إلى بريدك.)'); }
+  };
+  function init() { var cb = $('as-enabled'); if (cb) cb.checked = enabled; schedule(); setTimeout(pass, 8000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 </html>
