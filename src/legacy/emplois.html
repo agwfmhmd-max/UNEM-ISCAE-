@@ -116,6 +116,7 @@ html[dir="ltr"] .field label,html[dir="ltr"] .hint{text-align:left}
     <div class="field"><label data-i18n="f_year">السنة الجامعية</label><select id="year"><option value="" data-i18n="all_years">كل السنوات</option></select></div>
   </div>
   <div class="actions"><button class="btn primary" id="searchBtn" data-i18n="btn_search">🔎 عرض الجداول</button><button class="btn ghost" id="resetBtn" data-i18n="btn_reset">إعادة التعيين</button></div>
+  <div class="actions" aria-label="مشاركة الجداول"><button class="btn blue" id="shareAllBtn" type="button" data-i18n="share_all">🔗 مشاركة كل الجداول</button><button class="btn ghost" id="shareLevelBtn" type="button" data-i18n="share_level">🔗 مشاركة حسب المستوى</button><button class="btn gold" id="shareSpecLevelBtn" type="button" data-i18n="share_spec_level">🔗 مشاركة حسب التخصص والمستوى</button></div>
   <div id="status" class="status"></div>
 </section>
 
@@ -188,7 +189,7 @@ async function loadSchedules(){
   showStatus('status',t('loading'),'info');
   const {data,error}=await sb.from('study_schedules').select('*').eq('is_active',true).order('academic_year',{ascending:false}).order('specialization').order('level').order('group_name');
   if(error){showStatus('status',t('load_err')+error.message,'err');return}
-  schedules=data||[]; populateFilters(); renderResults(); frRender(); clearStatus('status'); excLoad(); try{cfhRefresh()}catch(_){} openFromParam();
+  schedules=data||[]; populateFilters(); applySharedScopeFromParam(); renderResults(); frRender(); clearStatus('status'); excLoad(); try{cfhRefresh()}catch(_){} openFromParam();
 }
 function populateGroups(){
   const sSel=$('spec').value,lSel=$('level').value,old=$('group').value;
@@ -202,6 +203,24 @@ function populateFilters(){
   $('year').innerHTML='<option value="">'+t('all_years')+'</option>'+years.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');
   if(years.includes(oldY))$('year').value=oldY;
   populateGroups();
+}
+function applySharedScopeFromParam(){
+  let params;try{params=new URLSearchParams(location.search)}catch(_){return}
+  const scope=params.get('scope');if(!scope)return;
+  const hasOption=(id,value)=>Array.from($(id).options).some(o=>o.value===value);
+  $('group').value='';$('year').value='';
+  if(scope==='all'){$('spec').value='';$('level').value='';populateGroups();return}
+  const level=params.get('level')||'';
+  if(!level||!hasOption('level',level))return;
+  if(scope==='level'){
+    if(!schedules.some(x=>x.is_active!==false&&norm(x.level)===norm(level)))return;
+    $('spec').value='';$('level').value=level;populateGroups();return;
+  }
+  if(scope==='specialization-level'){
+    const specialization=params.get('specialization')||'';
+    if(!specialization||!hasOption('spec',specialization)||!schedules.some(x=>x.is_active!==false&&norm(x.specialization)===norm(specialization)&&norm(x.level)===norm(level)))return;
+    $('spec').value=specialization;$('level').value=level;populateGroups();
+  }
 }
 const norm=v=>String(v??'').trim().toUpperCase();
 function filtered(){
@@ -231,6 +250,7 @@ const I18N={
 ar:{title:'الجداول الدراسية | UNEM ISCAE',h1:'الجداول الدراسية',back:'← الرئيسية',hero_h:'اعثر على جدولك الدراسي بسهولة',hero_p:'اختر التخصص والمستوى والمجموعة، ثم افتح الجدول الرسمي المنشور من الإدارة.',
 f_spec:'التخصص',f_level:'المستوى',f_group:'المجموعة',f_year:'السنة الجامعية',all_specs:'كل التخصصات',all_levels:'كل المستويات',all_groups:'كل المجموعات',all_years:'كل السنوات',
 btn_search:'🔎 عرض الجداول',btn_reset:'إعادة التعيين',published:'الجداول المنشورة',viewer_default:'الجدول الدراسي',btn_download:'⬇️ تنزيل',btn_share:'🔗 مشاركة',btn_close:'✕ إغلاق',btn_view:'📋 عرض الجدول',
+share_all:'🔗 مشاركة كل الجداول',share_level:'🔗 مشاركة حسب المستوى',share_spec_level:'🔗 مشاركة حسب التخصص والمستوى',share_need_level:'اختر المستوى أولاً لمشاركة جداول هذا المستوى.',share_need_spec_level:'اختر التخصص والمستوى أولاً لمشاركة الجداول بدقة.',share_no_schedules:'لا توجد جداول منشورة ضمن هذا النطاق لمشاركتها.',share_all_title:'كل الجداول الدراسية',share_level_title:'جداول المستوى',share_spec_level_title:'جداول التخصص والمستوى',share_scope_copied:'✅ تم نسخ رابط مشاركة الجداول.',
 fav:'المفضلة',fav_add:'إضافة إلى المفضلة',fav_remove:'إزالة من المفضلة',count:'{n} جدول',loading:'⏳ جاري تحميل الجداول...',load_err:'تعذر تحميل الجداول: ',empty:'لا يوجد جدول منشور يطابق الاختيارات الحالية.',
 manual_n:'✏️ {n} حصة مدخلة يدوياً',meta_img:'🖼️ جدول (صورة)',meta_pdf:'📄 جدول PDF رسمي',updated:' · آخر تحديث ',default_title:'جدول دراسي',
 no_pdf:'لا يوجد ملف PDF لهذا الجدول.',no_view:'لا يوجد جدول متاح للعرض.',no_rows:'لا توجد حصص مدخلة لهذا الجدول.',day_time:'اليوم / الوقت',
@@ -242,6 +262,7 @@ exp_footer:'الاتحاد الوطني لطلبة موريتانيا — UNEM',
 fr:{title:'Emplois du temps | UNEM ISCAE',h1:'Emplois du temps',back:'← Accueil',hero_h:'Trouvez facilement votre emploi du temps',hero_p:"Choisissez la filière, le niveau et le groupe, puis ouvrez l'emploi du temps officiel publié par l'administration.",
 f_spec:'Filière',f_level:'Niveau',f_group:'Groupe',f_year:'Année universitaire',all_specs:'Toutes les filières',all_levels:'Tous les niveaux',all_groups:'Tous les groupes',all_years:'Toutes les années',
 btn_search:'🔎 Afficher les emplois du temps',btn_reset:'Réinitialiser',published:'Emplois du temps publiés',viewer_default:'Emploi du temps',btn_download:'⬇️ Télécharger',btn_share:'🔗 Partager',btn_close:'✕ Fermer',btn_view:"📋 Voir l'emploi du temps",
+share_all:'🔗 Partager tous les emplois du temps',share_level:'🔗 Partager par niveau',share_spec_level:'🔗 Partager par filière et niveau',share_need_level:'Choisissez d’abord un niveau à partager.',share_need_spec_level:'Choisissez d’abord une filière et un niveau.',share_no_schedules:'Aucun emploi du temps publié dans ce périmètre.',share_all_title:'Tous les emplois du temps',share_level_title:'Emplois du temps du niveau',share_spec_level_title:'Emplois du temps de la filière et du niveau',share_scope_copied:'✅ Lien de partage des emplois du temps copié.',
 fav:'Favoris',fav_add:'Ajouter aux favoris',fav_remove:'Retirer des favoris',count:'{n} emploi(s) du temps',loading:'⏳ Chargement des emplois du temps...',load_err:'Impossible de charger les emplois du temps : ',empty:"Aucun emploi du temps publié ne correspond à la sélection actuelle.",
 manual_n:'✏️ {n} séance(s) saisie(s) manuellement',meta_img:'🖼️ Emploi du temps (image)',meta_pdf:'📄 Emploi du temps PDF officiel',updated:' · Dernière mise à jour ',default_title:'Emploi du temps',
 no_pdf:"Aucun fichier PDF pour cet emploi du temps.",no_view:"Aucun emploi du temps disponible à afficher.",no_rows:"Aucune séance saisie pour cet emploi du temps.",day_time:'Jour / Horaire',
@@ -365,6 +386,9 @@ $('searchBtn').onclick=renderResults;
 $('resetBtn').onclick=()=>{['spec','level','group','year'].forEach(id=>$(id).value='');populateGroups();renderResults()}
 ['spec','level'].forEach(id=>$(id).addEventListener('change',()=>{populateGroups();renderResults()}));
 ['group','year'].forEach(id=>$(id).addEventListener('change',renderResults));
+$('shareAllBtn').onclick=()=>shareScheduleScope('all');
+$('shareLevelBtn').onclick=()=>shareScheduleScope('level');
+$('shareSpecLevelBtn').onclick=()=>shareScheduleScope('specialization-level');
 
 /* ===== دخول المشرف وإدارة الجداول (الوحدة المشتركة /unem-schedules-admin.js) ===== */
 async function getRole(){
@@ -589,6 +613,43 @@ window.shareSchedule=async id=>{
   }
 };
 $('shareViewer').onclick=()=>{if(currentId)shareSchedule(currentId)};
+function scheduleScopeLink(scope,specialization,level){
+  let base;try{base=location.origin+'/emplois'}catch(_){base='https://'+SITE+'/emplois'}
+  const params=new URLSearchParams();params.set('scope',scope);
+  if(specialization)params.set('specialization',specialization);
+  if(level)params.set('level',level);
+  return base+'?'+params.toString();
+}
+window.shareScheduleScope=async scope=>{
+  let specialization='',level='',matches=schedules.filter(x=>x.is_active!==false),title=t('share_all_title');
+  if(scope==='level'){
+    level=$('level').value;
+    if(!level){toast(t('share_need_level'),'err');return}
+    matches=matches.filter(x=>norm(x.level)===norm(level));title=t('share_level_title')+' '+level;
+  }else if(scope==='specialization-level'){
+    specialization=$('spec').value;level=$('level').value;
+    if(!specialization||!level){toast(t('share_need_spec_level'),'err');return}
+    matches=matches.filter(x=>norm(x.specialization)===norm(specialization)&&norm(x.level)===norm(level));
+    title=specialization+' · '+level;
+  }else if(scope!=='all')return;
+  if(!matches.length){toast(t('share_no_schedules'),'err');return}
+  const url=scheduleScopeLink(scope,specialization,level),text=title+' — '+t('share_text');
+  if(navigator.share){
+    try{await navigator.share({title,text,url});return}
+    catch(e){if(e&&e.name==='AbortError')return}
+  }
+  try{
+    if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url);toast(t('share_scope_copied'),'ok');return}
+    throw new Error('noclip');
+  }catch(_){
+    try{
+      const ta=document.createElement('textarea');ta.value=url;ta.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(ta);ta.focus();ta.select();
+      const ok=document.execCommand('copy');ta.remove();
+      if(ok){toast(t('share_scope_copied'),'ok');return}
+    }catch(__){}
+    window.prompt(t('share_fail'),url);
+  }
+};
 /* ===== القاعات الفارغة / Salles libres — محسوبة من الجداول المنشورة (اليوم + الفترة + نوع القاعة) ===== */
 const FR_DAYS=['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'];
 const FR_DN={ar:{LUNDI:'الاثنين',MARDI:'الثلاثاء',MERCREDI:'الأربعاء',JEUDI:'الخميس',VENDREDI:'الجمعة',SAMEDI:'السبت',DIMANCHE:'الأحد'},fr:{LUNDI:'Lundi',MARDI:'Mardi',MERCREDI:'Mercredi',JEUDI:'Jeudi',VENDREDI:'Vendredi',SAMEDI:'Samedi',DIMANCHE:'Dimanche'}};
