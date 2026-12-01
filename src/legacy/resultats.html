@@ -9988,11 +9988,17 @@ body.fp-open{ overflow:hidden !important; }
             var nm = (it.fname || ('file' + fi + '.pdf')).replace(/[\\/:*?"<>|]+/g, '_');
             return new File([blob], /\.pdf$/i.test(nm) ? nm : nm + '.pdf', { type: 'application/pdf' });
           }));
-          var res = await processBulkGroup(files, c, function (t) { setSt('⚙️ ' + label + ' — ' + t); });
+          var ph = {}, lastN = '', lastT = Date.now();
+          function mark(n) { var nw = Date.now(); if (lastN) ph[lastN] = (ph[lastN] || 0) + (nw - lastT); lastN = n; lastT = nw; }
+          var dlSec = secs(tg);
+          var res = await processBulkGroup(files, c, function (t) { setSt('⚙️ ' + label + ' — ' + t); var n = String(t).split('...')[0].split('(')[0].trim(); if (n !== lastN) mark(n); });
+          mark('');
           if (!res || !res.ok) throw new Error((res && res.error) || 'فشل المعالجة');
           try { globalFilesCache = null; } catch (e) {}
           log('✅ تم الرفع: ' + label + ' — ' + res.count + ' طالب (' + secs(tg) + ')', 'green');
-          okList.push({ g: g2, label: label, count: res.count, sec: secs(tg) });
+          var brk = 'تنزيل ' + dlSec + ' | ' + Object.keys(ph).map(function (n) { return n + ' ' + Math.round(ph[n] / 1000) + 'ث'; }).join(' | ');
+          log('⏱ ' + label + ': ' + brk, '#475569');
+          okList.push({ g: g2, label: label, count: res.count, sec: secs(tg), brk: brk });
         } catch (e) {
           fails[g2.key] = (fails[g2.key] || 0) + 1;
           log('❌ فشل ' + label + ' (' + fails[g2.key] + '/3): ' + (e.message || e), 'red');
@@ -10006,7 +10012,7 @@ body.fp-open{ overflow:hidden !important; }
       /* إيميل واحد مُلخِّص لكل دفعة (أسرع وأنظف من إيميل لكل تخصص) */
       var kindOf = function (c) { return c.semester === 'ANNUEL' ? 'Résultat Annuel' : 'Semestre ' + c.semester.replace('S', ''); };
       var lines = [];
-      okList.forEach(function (o) { lines.push((o.g.mode === 'update' ? '🔄 تحديث: ' : '✅ رفع: ') + o.label + ' — ' + kindOf(o.g.ctx) + ' — ' + o.count + ' طالب [' + o.g.pubTitle + '] (' + o.sec + ')'); });
+      okList.forEach(function (o) { lines.push((o.g.mode === 'update' ? '🔄 تحديث: ' : '✅ رفع: ') + o.label + ' — ' + kindOf(o.g.ctx) + ' — ' + o.count + ' طالب [' + o.g.pubTitle + '] (' + o.sec + ')\n   ⏱ ' + o.brk); });
       badList.forEach(function (o) { lines.push('❌ فشل (' + o.n + '/3): ' + o.label + ' — ' + o.err); });
       var sub = (badList.length ? '⚠️ ' : '✅ ') + 'الرفع التلقائي ISCAE — نجح ' + okList.length + (badList.length ? ' / فشل ' + badList.length : '') + ' (' + secs(t0) + ')';
       var body = lines.join('\n') + '\n\nمدة الدفعة: ' + secs(t0) + '\nالوقت: ' + new Date().toLocaleString();
