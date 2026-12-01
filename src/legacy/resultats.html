@@ -9991,12 +9991,12 @@ body.fp-open{ overflow:hidden !important; }
           var ph = {}, lastN = '', lastT = Date.now();
           function mark(n) { var nw = Date.now(); if (lastN) ph[lastN] = (ph[lastN] || 0) + (nw - lastT); lastN = n; lastT = nw; }
           var dlSec = secs(tg);
-          var res = await processBulkGroup(files, c, function (t) { setSt('⚙️ ' + label + ' — ' + t); var n = String(t).split('...')[0].split('(')[0].trim(); if (n !== lastN) mark(n); });
+          var res = await processBulkGroup(files, c, function (t) { setSt('⚙️ ' + label + ' — ' + t); var n = String(t).split('...')[0].split('(')[0].replace(/[\d\-–]+/g, '').replace(/\s+من\s*/g, ' ').replace(/\s+/g, ' ').trim(); if (n !== lastN) mark(n); });
           mark('');
           if (!res || !res.ok) throw new Error((res && res.error) || 'فشل المعالجة');
           try { globalFilesCache = null; } catch (e) {}
           log('✅ تم الرفع: ' + label + ' — ' + res.count + ' طالب (' + secs(tg) + ')', 'green');
-          var brk = 'تنزيل ' + dlSec + ' | ' + Object.keys(ph).map(function (n) { return n + ' ' + Math.round(ph[n] / 1000) + 'ث'; }).join(' | ');
+          var brk = 'تنزيل ' + dlSec + ' | ' + Object.keys(ph).filter(function (n) { return ph[n] >= 1000; }).map(function (n) { return n + ' ' + Math.round(ph[n] / 1000) + 'ث'; }).join(' | ');
           log('⏱ ' + label + ': ' + brk, '#475569');
           okList.push({ g: g2, label: label, count: res.count, sec: secs(tg), brk: brk });
         } catch (e) {
