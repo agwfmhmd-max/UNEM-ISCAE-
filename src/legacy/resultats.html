@@ -1943,21 +1943,21 @@ body.fp-open{ overflow:hidden !important; }
                     <span class="pc-cta">فتح الصفحة ←</span>
                 </button>
 
-                <button type="button" class="pro-card pc-stats pc-admin-only" onclick="openAdminSheet('sheet-stats'); setTimeout(function(){ try{ loadSuccessStats(); }catch(e){} }, 60);">
+                <button type="button" class="pro-card pc-stats" onclick="openAdminSheet('sheet-stats'); setTimeout(function(){ try{ loadSuccessStats(); }catch(e){} }, 60);">
                     <span class="pc-icon">📊</span>
                     <div class="pc-title">إحصائيات النجاح</div>
                     <div class="pc-desc">نسب النجاح لكل التخصصات والمستويات والفصول التي تم رفعها.</div>
                     <span class="pc-cta">فتح الصفحة ←</span>
                 </button>
 
-                <button type="button" class="pro-card pc-delete pc-admin-only" onclick="openAdminSheet('sheet-bulk-delete')">
+                <button type="button" class="pro-card pc-delete" onclick="openAdminSheet('sheet-bulk-delete')">
                     <span class="pc-icon">🧹</span>
                     <div class="pc-title">حذف فصل كامل</div>
                     <div class="pc-desc">حذف نتائج فصل (S1…S6 أو Annuel) لكل التخصصات والمستويات دفعة واحدة.</div>
                     <span class="pc-cta">فتح الصفحة ←</span>
                 </button>
 
-                <button type="button" class="pro-card pc-display pc-admin-only" onclick="openAdminSheet('sheet-display-settings'); populateDisplaySettingsForm();">
+                <button type="button" class="pro-card pc-display" onclick="openAdminSheet('sheet-display-settings'); populateDisplaySettingsForm();">
                     <span class="pc-icon">⚙️</span>
                     <div class="pc-title">إعدادات العرض</div>
                     <div class="pc-desc">تحكم بعرض النتائج: سنوي / فصلي / كلاهما، سنة واحدة أو كل السنوات، وأي نتيجة تظهر أولاً عند البحث.</div>
@@ -1999,7 +1999,7 @@ body.fp-open{ overflow:hidden !important; }
                             <div class="pc-desc">رفع نتائج فصل واحد (S1…S6) أو نتائج سنوية (Annuel) بشكل يدوي مع اختيار التخصص والمستوى.</div>
                             <span class="pc-cta">فتح الصفحة ←</span>
                         </button>
-                        <button type="button" class="pro-card pc-display pc-admin-only" onclick="closeAdminSheet('sheet-upload-hub'); openAdminSheet('sheet-auto-sync');">
+                        <button type="button" class="pro-card pc-display" onclick="closeAdminSheet('sheet-upload-hub'); openAdminSheet('sheet-auto-sync');">
                             <span class="pc-icon">🤖</span>
                             <div class="pc-title">الرفع التلقائي من ISCAE</div>
                             <div class="pc-desc">مراقبة iscae.mr/resultats كل دقيقة، ورفع نتائج أي Semestre أو Résultat Annuel تلقائياً مع إشعار بالإيميل.</div>
@@ -2114,11 +2114,11 @@ body.fp-open{ overflow:hidden !important; }
                 <div class="as-body">
                     <div class="as-card">
                         <p style="font-size:0.9rem; color:#475569; margin:0 0 12px 0; line-height:1.7;">
-                            يفحص <b>iscae.mr/resultats</b> كل دقيقة. عند ظهور نتائج Semestre أو Résultat Annuel جديدة (غير موجودة في النظام، ومنشورة خلال آخر 14 يوماً) يتم تنزيلها ومعالجتها ورفعها بنفس خط الرفع الجماعي، ثم يُرسل إشعار إلى <b dir="ltr">agwfmhmd@gmail.com</b>.
+                            يفحص <b>iscae.mr/resultats</b> كل 20 ثانية. عند ظهور نتائج Semestre أو Résultat Annuel جديدة (غير موجودة في النظام، ومنشورة خلال آخر 14 يوماً) يتم تنزيلها ومعالجتها ورفعها بنفس خط الرفع الجماعي، ثم يُرسل إشعار إلى <b dir="ltr">agwfmhmd@gmail.com</b>.
                             <br>⚠️ يعمل ما دامت هذه الصفحة مفتوحة وأنت مسجّل كمشرف.
                         </p>
                         <label style="display:flex; align-items:center; gap:8px; font-weight:800; margin-bottom:10px;">
-                            <input type="checkbox" id="as-enabled" onchange="UnemAutoSync.setEnabled(this.checked)"> تفعيل المراقبة التلقائية (كل 60 ثانية)
+                            <input type="checkbox" id="as-enabled" onchange="UnemAutoSync.setEnabled(this.checked)"> تفعيل المراقبة التلقائية (كل 20 ثانية)
                         </label>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                             <button type="button" class="admin-btn" style="background:#0ea5e9; color:#fff;" onclick="UnemAutoSync.runNow()">🔎 فحص الآن</button>
@@ -2434,7 +2434,7 @@ body.fp-open{ overflow:hidden !important; }
                 // Close any open sheet with Escape
                 document.addEventListener('keydown', function(e){
                     if (e.key === 'Escape') {
-                        ['sheet-upload-hub','sheet-individual-upload','sheet-bulk-upload','sheet-auto-sync','sheet-stats','sheet-bulk-delete','sheet-display-settings'].forEach(function(id){
+                        ['sheet-upload-hub','sheet-individual-upload','sheet-bulk-upload','sheet-stats','sheet-bulk-delete','sheet-display-settings'].forEach(function(id){
                             var el = document.getElementById(id);
                             if (el && el.style.display === 'block') closeAdminSheet(id);
                         });
@@ -4084,7 +4084,7 @@ body.fp-open{ overflow:hidden !important; }
     function applyResultsRoleUI() {
         // pc-grad (Classement des Étudiants sortants) متاح لمشرفي الرفع أيضاً،
         // بينما بقية الأدوات (إحصائيات، حذف فصل، إعدادات العرض) تبقى للمشرف الرئيسي فقط.
-        const adminOnly = document.querySelectorAll('.pc-admin-only');
+        const adminOnly = document.querySelectorAll('.pc-stats, .pc-delete, .pc-display');
         adminOnly.forEach(el => { el.style.display = isResultsAdmin() ? '' : 'none'; });
         // داخل بطاقة الكلاسمان: الرفع والنشر وحفظ الإعدادات متاحان لمشرف الرفع،
         // أما زر "حذف الكلاسمان المنشور" فيبقى حصرياً للمشرف الرئيسي.
@@ -9832,7 +9832,7 @@ body.fp-open{ overflow:hidden !important; }
 /* ===== UNEM AutoSync v2: مراقبة iscae.mr/resultats ورفع النتائج تلقائياً (إضافة مستقلة — لا تغيّر أي وظيفة قائمة) ===== */
 (function () {
   'use strict';
-  var BASE = 'https://www.iscae.mr', MAIL = 'agwfmhmd@gmail.com', EVERY = 60000, KEY = 'unem_autosync_v2', MAXPASS = 4;
+  var BASE = 'https://www.iscae.mr', MAIL = 'agwfmhmd@gmail.com', EVERY = 20000, KEY = 'unem_autosync_v2';
   var enabled = true, running = false, timer = null, fails = {};
   try { var s0 = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s0.enabled === false) enabled = false; } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ enabled: enabled })); } catch (e) {} }
@@ -9924,8 +9924,11 @@ body.fp-open{ overflow:hidden !important; }
     });
     return out;
   }
+  function shardOk(idx) { var sh = window.__UNEM_SHARD; return !sh || (idx % sh[1]) === sh[0]; }
+  function secs(t0) { return Math.round((Date.now() - t0) / 1000) + 'ث'; }
   async function pass() {
     if (running) return; running = true;
+    var t0 = Date.now();
     try {
       var sess = (await _supabase.auth.getSession()).data.session;
       if (!sess) { setSt('⏸ سجّل الدخول كمشرف لتبدأ المراقبة'); return; }
@@ -9940,60 +9943,75 @@ body.fp-open{ overflow:hidden !important; }
       /* لكل (سنة|تخصص|مستوى|فصل) نبني المجموعة من أحدث نسخة لكل ملف (variant مثل L3BA / L32BA)،
          فإذا تغيّر بعض الملفات فقط بعد التظلمات تُدمج الجديدة مع القديمة غير المتغيرة ولا يضيع شيء */
       function variantOf(it) { var mm = /L[1-3]2?(?:FCFP|IGFP|GRH|TCM|SAE|BA|FC|IG|DI|RT)(?![A-Z])/.exec(norm(it.title).toUpperCase()); return mm ? mm[0] : it.fname; }
-      var groups = {}, order = [], pdfs = 0, now = Date.now(), only = null;
+      var groups = {}, pdfs = 0, now = Date.now(), only = null;
       try { if (window.__UNEM_ONLY) only = new RegExp(window.__UNEM_ONLY, 'i'); } catch (e) {}
       items.forEach(function (it) {
         if (it.skip) return; pdfs++;
         var k = it.year + '|' + it.major + '|' + it.level + '|' + it.semester;
-        if (!groups[k]) { groups[k] = { ctx: { academicYear: it.year, major: it.major, level: it.level, semester: it.semester }, v: {} }; order.push(k); }
+        if (!groups[k]) groups[k] = { key: k, ctx: { academicYear: it.year, major: it.major, level: it.level, semester: it.semester }, v: {} };
         var vv = variantOf(it); if (!groups[k].v[vv]) groups[k].v[vv] = it;   // الأول في الصفحة = الأحدث
       });
-      var did = 0, pending = 0;
-      for (var gi = 0; gi < order.length && did < MAXPASS; gi++) {
-        var k2 = order[gi], g2 = groups[k2], c = g2.ctx;
-        if (only && !only.test(k2)) continue;
+      var allKeys = Object.keys(groups).sort(), cand = [];
+      allKeys.forEach(function (k2, idx) {
+        var g2 = groups[k2];
+        if (only && !only.test(k2)) return;
+        if (!shardOk(idx)) return;                                    // توزيع المجموعات على عدة متصفحات
+        if ((fails[k2] || 0) >= 3) return;
         g2.items = Object.keys(g2.v).map(function (x) { return g2.v[x]; });
         g2.maxTs = Math.max.apply(null, g2.items.map(function (x) { return x.ts || 0; }));
         g2.pubTitle = g2.items.slice().sort(function (p, q) { return (q.ts || 0) - (p.ts || 0); })[0].pubTitle;
-        if (g2.maxTs && now - g2.maxTs > lookbackMs()) continue;      // نشر قديم: خارج نافذة المراقبة
-        if ((fails[k2] || 0) >= 3) continue;
-        var row = null;
+        if (g2.maxTs && now - g2.maxTs > lookbackMs()) return;        // نشر قديم: خارج نافذة المراقبة
+        cand.push(g2);
+      });
+      /* فحص قاعدة البيانات لكل المجموعات بالتوازي */
+      var todo = [];
+      await Promise.all(cand.map(async function (g2) {
+        var c = g2.ctx, row = null;
         try {
           var q = await _supabase.from('results_metadata').select('*').match({ academic_year: c.academicYear, major: c.major, level: c.level, semester: c.semester }).order('created_at', { ascending: false }).limit(1);
           if (q.error) throw q.error; row = q.data && q.data[0];
-        } catch (e) { log('تعذر التحقق من قاعدة البيانات: ' + (e.message || e), '#b45309'); continue; }
-        var mode = '';
-        if (!row) mode = 'new';
-        else { var rt = row.created_at ? Date.parse(row.created_at) : 0; if (rt && g2.maxTs && g2.maxTs > rt) mode = 'update'; }  // نُشرت نسخة أحدث بعد آخر رفع
-        if (!mode) continue;
-        pending++;
-        var label = c.major + ' ' + c.level + ' ' + c.semester + ' ' + c.academicYear;
-        log((mode === 'update' ? '🔄 نسخة محدّثة: ' : '🆕 نتائج جديدة: ') + label + ' — ' + g2.pubTitle + ' (' + g2.items.length + ' ملف)', '#0369a1');
+        } catch (e) { log('تعذر التحقق من قاعدة البيانات: ' + (e.message || e), '#b45309'); return; }
+        if (!row) g2.mode = 'new';
+        else { var rt = row.created_at ? Date.parse(row.created_at) : 0; if (rt && g2.maxTs && g2.maxTs > rt) g2.mode = 'update'; }  // نُشرت نسخة أحدث بعد آخر رفع
+        if (g2.mode) todo.push(g2);
+      }));
+      if (!todo.length) { setSt('✅ آخر فحص: ' + new Date().toLocaleTimeString() + ' — ' + pdfs + ' ملف PDF مفهوم على الموقع — لا جديد'); return; }
+      /* المعالجة بالتوازي (CONC مجموعات في آن واحد) */
+      var CONC = Math.max(1, +window.__UNEM_CONC || 3), cursor = 0, okList = [], badList = [];
+      log('🚀 بدء رفع ' + todo.length + ' مجموعة (توازي ' + Math.min(CONC, todo.length) + ')', '#0369a1');
+      async function handle(g2) {
+        var c = g2.ctx, label = c.major + ' ' + c.level + ' ' + c.semester + ' ' + c.academicYear, tg = Date.now();
+        log((g2.mode === 'update' ? '🔄 نسخة محدّثة: ' : '🆕 نتائج جديدة: ') + label + ' — ' + g2.pubTitle + ' (' + g2.items.length + ' ملف)', '#0369a1');
         try {
-          var files = [];
-          for (var fi = 0; fi < g2.items.length; fi++) {
-            setSt('⬇️ تنزيل ' + label + ' (' + (fi + 1) + '/' + g2.items.length + ')');
-            var blob = await fetchVia(g2.items[fi].url, true);
-            var nm = (g2.items[fi].fname || ('file' + fi + '.pdf')).replace(/[\\/:*?"<>|]+/g, '_');
-            files.push(new File([blob], /\.pdf$/i.test(nm) ? nm : nm + '.pdf', { type: 'application/pdf' }));
-          }
+          var files = await Promise.all(g2.items.map(async function (it, fi) {
+            var blob = await fetchVia(it.url, true);
+            var nm = (it.fname || ('file' + fi + '.pdf')).replace(/[\\/:*?"<>|]+/g, '_');
+            return new File([blob], /\.pdf$/i.test(nm) ? nm : nm + '.pdf', { type: 'application/pdf' });
+          }));
           var res = await processBulkGroup(files, c, function (t) { setSt('⚙️ ' + label + ' — ' + t); });
           if (!res || !res.ok) throw new Error((res && res.error) || 'فشل المعالجة');
-          did++;
-          try { globalFilesCache = null; applyDisplayMode(); } catch (e) {}
-          log('✅ تم الرفع: ' + label + ' — ' + res.count + ' طالب', 'green');
-          var kind = c.semester === 'ANNUEL' ? 'Résultat Annuel' : 'Semestre ' + c.semester.replace('S', '');
-          await mail((mode === 'update' ? '🔄 تم تحديث نتائج ' : '✅ تم رفع نتائج ') + kind + ' — ' + c.major + ' ' + c.level + ' — ' + c.academicYear,
-            (mode === 'update' ? 'تم تحديث النتائج تلقائياً بنسخة أحدث (مثلاً بعد التظلمات) واستُبدلت النسخة السابقة.' : 'تم رفع النتائج تلقائياً.') + '\nالتخصص: ' + c.major + '\nالمستوى: ' + c.level + '\nالنوع: ' + kind + '\nالسنة: ' + c.academicYear +
-            '\nالنشر على الموقع: ' + g2.pubTitle + '\nعدد الطلاب: ' + res.count + '\nالملفات:\n' +
-            g2.items.map(function (x) { return '- ' + x.title + ' [' + (x.pubTitle || '') + ']\n  ' + x.url; }).join('\n') + '\nالوقت: ' + new Date().toLocaleString());
+          try { globalFilesCache = null; } catch (e) {}
+          log('✅ تم الرفع: ' + label + ' — ' + res.count + ' طالب (' + secs(tg) + ')', 'green');
+          okList.push({ g: g2, label: label, count: res.count, sec: secs(tg) });
         } catch (e) {
-          fails[k2] = (fails[k2] || 0) + 1;
-          log('❌ فشل ' + label + ' (' + fails[k2] + '/3): ' + (e.message || e), 'red');
-          if (fails[k2] === 3) await mail('❌ فشل الرفع التلقائي — ' + label, 'تعذر رفع هذه النتائج تلقائياً بعد 3 محاولات.\nالسبب: ' + (e.message || e) + '\nيرجى رفعها يدوياً.\n' + g2.items.map(function (x) { return x.url; }).join('\n'));
+          fails[g2.key] = (fails[g2.key] || 0) + 1;
+          log('❌ فشل ' + label + ' (' + fails[g2.key] + '/3): ' + (e.message || e), 'red');
+          badList.push({ g: g2, label: label, err: (e.message || String(e)), n: fails[g2.key] });
         }
       }
-      setSt('✅ آخر فحص: ' + new Date().toLocaleTimeString() + ' — ' + pdfs + ' ملف PDF مفهوم على الموقع' + (did ? ' — تم رفع ' + did + ' مجموعة' : (pending ? '' : ' — لا جديد')));
+      async function lane() { while (cursor < todo.length) { await handle(todo[cursor++]); } }
+      await Promise.all(Array.from({ length: Math.min(CONC, todo.length) }, lane));
+      try { applyDisplayMode(); } catch (e) {}
+      setSt('✅ اكتمل: ' + okList.length + ' نجاح / ' + badList.length + ' فشل في ' + secs(t0));
+      /* إيميل واحد مُلخِّص لكل دفعة (أسرع وأنظف من إيميل لكل تخصص) */
+      var kindOf = function (c) { return c.semester === 'ANNUEL' ? 'Résultat Annuel' : 'Semestre ' + c.semester.replace('S', ''); };
+      var lines = [];
+      okList.forEach(function (o) { lines.push((o.g.mode === 'update' ? '🔄 تحديث: ' : '✅ رفع: ') + o.label + ' — ' + kindOf(o.g.ctx) + ' — ' + o.count + ' طالب [' + o.g.pubTitle + '] (' + o.sec + ')'); });
+      badList.forEach(function (o) { lines.push('❌ فشل (' + o.n + '/3): ' + o.label + ' — ' + o.err); });
+      var sub = (badList.length ? '⚠️ ' : '✅ ') + 'الرفع التلقائي ISCAE — نجح ' + okList.length + (badList.length ? ' / فشل ' + badList.length : '') + ' (' + secs(t0) + ')';
+      var body = lines.join('\n') + '\n\nمدة الدفعة: ' + secs(t0) + '\nالوقت: ' + new Date().toLocaleString();
+      if (badList.some(function (o) { return o.n >= 3; })) body += '\n\nالتخصصات التي فشلت 3 مرات تحتاج رفعاً يدوياً:\n' + badList.filter(function (o) { return o.n >= 3; }).map(function (o) { return o.g.items.map(function (x) { return x.url; }).join('\n'); }).join('\n');
+      await mail(sub, body);
     } catch (e) {
       setSt('⚠️ تعذر الفحص: ' + (e.message || e)); log('⚠️ ' + (e.message || e), '#b45309');
     } finally { running = false; }
