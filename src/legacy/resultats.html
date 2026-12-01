@@ -10026,6 +10026,7 @@ body.fp-open{ overflow:hidden !important; }
   window.UnemAutoSync = {
     setEnabled: function (v) { enabled = !!v; save(); schedule(); log(enabled ? '▶️ تم تفعيل المراقبة' : '⏹ تم إيقاف المراقبة'); if (enabled) pass(); },
     runNow: function () { pass(); },
+    isBusy: function () { return running; },
     testMail: function () { mail('✉️ اختبار الرفع التلقائي — ISCAE', 'هذه رسالة تجريبية من نظام الرفع التلقائي.'); }
   };
   function init() { var cb = $('as-enabled'); if (cb) cb.checked = enabled; schedule(); setTimeout(pass, 8000); }
