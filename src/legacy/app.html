@@ -1010,8 +1010,16 @@
         .modal-content h2{ color: var(--primary-color); margin-top: 0; font-weight: 800; margin-bottom: 15px; font-size: 1.25rem;}
         .modal-content p{ color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; font-weight: 600;}
 
-        .viewer-header{ background: #0f172a; color: white; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
-        #pdf-render-area,.web-viewer-container{ flex: 1; width: 100%; height: 100%; background: #f8fafc; position: relative; }
+        .viewer-header{ background: #0f172a; color: white; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; gap:10px; flex:0 0 auto; min-height:58px; position:relative; z-index:20; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .viewer-header > button{ flex:0 0 auto; }
+        .viewer-close-btn{ min-width:96px; min-height:40px; display:inline-flex; align-items:center; justify-content:center; gap:7px; border-radius:999px!important; background:rgba(255,255,255,.14)!important; border:1px solid rgba(255,255,255,.28)!important; color:#fff!important; position:relative; z-index:30; }
+        .viewer-close-btn:focus-visible{ outline:3px solid #86efac; outline-offset:3px; }
+        .viewer-controls{ display:flex; align-items:center; gap:6px; margin-inline-start:auto; }
+        .viewer-zoom-btn{ width:36px; height:36px; border:1px solid rgba(255,255,255,.3); border-radius:50%; background:rgba(255,255,255,.14); color:#fff; cursor:pointer; font-size:1.1rem; font-weight:900; }
+        .viewer-zoom-btn:hover:not(:disabled){ background:rgba(255,255,255,.28); }
+        .viewer-zoom-btn:disabled{ opacity:.45; cursor:not-allowed; }
+        #pdf-render-area,.web-viewer-container{ flex:1 1 auto; min-height:0; width:100%; height:auto; background:#f8fafc; position:relative; overflow:hidden; }
+        #pdf-viewer-overlay, #web-viewer-overlay{ overflow:hidden; }
         .web-viewer-container iframe{ width: 100%; height: 100%; border: none; }
         .spinner{ border: 4px solid rgba(255,255,255,0.2); border-top: 4px solid var(--accent-color); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 25px auto; }
         @keyframes spin{ 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -2643,9 +2651,14 @@ html body header.main-header .hdr-actions .theme-btn[style*="display: none"],htm
 <div class="modal-overlay hidden" id="pdf-viewer-overlay">
 <div style="width: 100%; height: 100%; display: flex; flex-direction: column;">
 <div class="viewer-header">
-<button onclick="closePdfViewer()" style="background:none; border:none; color:white; font-size:1.1rem; font-weight:800; cursor:pointer;"><i class="fas fa-times"></i> <span data-i18n="btn_close">إغلاق</span></button>
+<button class="viewer-close-btn" type="button" onclick="closePdfViewer()" aria-label="إغلاق عارض الملف"><i class="fas fa-times"></i> <span data-i18n="btn_close">إغلاق</span></button>
 <span id="viewer-filename" style="max-width:180px; overflow:hidden; white-space:nowrap; color:#f8fafc; font-weight:800; font-size:0.95rem;">ملف</span>
-<button id="viewer-action-btn" style="background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.3); color:white; padding:8px 18px; border-radius:50px; cursor:pointer; font-weight: 800; font-size:0.9rem;"><i class="fas fa-external-link-alt"></i> <span data-i18n="btn_download">تحميل</span></button>
+<div class="viewer-controls" aria-label="أدوات عارض الملف">
+<button class="viewer-zoom-btn" id="viewer-zoom-out" type="button" aria-label="تصغير الملف" title="تصغير">−</button>
+<span id="viewer-zoom-label" style="min-width:42px;text-align:center;font-size:.78rem;font-weight:800;">100%</span>
+<button class="viewer-zoom-btn" id="viewer-zoom-in" type="button" aria-label="تكبير الملف" title="تكبير">+</button>
+<button id="viewer-action-btn" type="button" style="background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.3); color:white; padding:8px 18px; border-radius:50px; cursor:pointer; font-weight: 800; font-size:0.9rem;"><i class="fas fa-external-link-alt"></i> <span data-i18n="btn_download">تحميل</span></button>
+</div>
 </div>
 <div id="pdf-render-area"></div>
 <div id="rendering-msg"><div class="spinner"></div><p data-i18n="loading_file" style="color:white; text-align:center; margin-top:15px; font-weight:800; font-size:0.95rem;">جاري فتح الملف...<br/><span style="font-size:0.8rem; font-weight:normal;">إذا تأخر الفتح، اضغط على زر تحميل أعلاه</span></p></div>
@@ -2714,6 +2727,7 @@ html body header.main-header .hdr-actions .theme-btn[style*="display: none"],htm
 <button class="admin-dash-card" onclick="adminDashOpen('permissions')"><b>🔐 صلاحيات المشرفين</b><span>حدد ما يظهر لكل مشرف</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('analytics')"><b>📊 الإحصائيات</b><span>متابعة زوار المنصة</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('top-files')"><b>📁 أكثر الملفات تفاعلاً</b><span>التحميلات وعمليات فتح الملفات بالتفصيل</span></button>
+<button class="admin-dash-card" data-dash-key="missing-files" onclick="adminDashOpen('missing-files')"><b>🧩 الملفات الناقصة</b><span>المواد التي لا تحتوي اختباراً أو امتحاناً حسب السنة الدراسية</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('announcements')"><b>📢 الإعلانات</b><span>إدارة شريط الإعلانات</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('notifications')"><b>🔔 الإشعارات</b><span>إرسال ومراجعة الإشعارات</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('types')"><b>🗂️ أنواع الملفات</b><span>تنظيم أنواع ملفات المواد</span></button>
@@ -2806,6 +2820,7 @@ html body header.main-header .hdr-actions .theme-btn[style*="display: none"],htm
 <div class="form-group"><label data-i18n="lbl_level">المستوى</label><select disabled="" id="upload-level" onchange="onUploadLevelChange()" required=""><option value="">--- اختر المستوى ---</option><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option><option value="M1">M1</option><option value="M2">M2</option></select></div>
 <div class="form-group"><label data-i18n="lbl_sem">الفصل</label><select disabled="" id="upload-semester" onchange="onUploadSemesterChange()" required=""><option value="">--- اختر الفصل ---</option></select></div>
 <div class="form-group"><label data-i18n="lbl_sub">المادة</label><select disabled="" id="upload-subject" onchange="onUploadSubjectChange()" required=""><option value="">--- اختر المادة ---</option></select></div>
+<div class="form-group"><label for="upload-academic-year">السنة الدراسية</label><input id="upload-academic-year" inputmode="numeric" pattern="[0-9]{4}-[0-9]{4}" placeholder="2026-2027" required="" type="text"/></div>
 <div class="form-group"><label data-i18n="lbl_type">نوع الملف</label><select disabled="" id="upload-type" required=""><option value="">--- اختر النوع ---</option></select><div id="upload-type-empty">Aucun type de fichier n'est configuré pour cette matière.</div></div>
 <div class="form-group">
 <label data-i18n="lbl_file">اختر ملفات (PDF)</label>
@@ -6663,6 +6678,7 @@ function closeAnalyticsDashboard() {
                 source: source,
                 subject: row.subject || '',
                 subject_code: row.subject_code || '',
+                academic_year: row.academic_year || '',
                 specialization: row.specialization || '',
                 level: row.level || '',
                 semester: row.semester || '',
@@ -6733,7 +6749,7 @@ function closeAnalyticsDashboard() {
                 // نتسامح مع سجلات قديمة حُفظ فيها level خاطئ أو فارغ، دون كسر أي بيانات.
                 const { data, error } = await supabaseClient
                     .from('documents')
-                    .select('id,name,original_name,source,cloudinary_url,cloudinary_public_id,cloudinary_resource_type,mime_type,folder,storage_path,file_type,subject,subject_code,specialization,level,semester,status,sort_order,created_at')
+                        .select('id,name,original_name,source,cloudinary_url,cloudinary_public_id,cloudinary_resource_type,mime_type,folder,storage_path,file_type,subject,subject_code,academic_year,specialization,level,semester,status,sort_order,created_at')
                     .in('specialization', specVariants.concat(['COMMON', 'common']))
                     .in('semester', semVariants)
                     .order('sort_order', { ascending: true, nullsFirst: false })
@@ -7100,7 +7116,7 @@ function closeAnalyticsDashboard() {
                 try {
                     const { data } = await supabaseClient
                         .from('documents')
-                        .select('id,name,original_name,source,cloudinary_url,cloudinary_public_id,cloudinary_resource_type,mime_type,folder,storage_path,github_url,github_path,file_type,subject,subject_code,status,created_at')
+                        .select('id,name,original_name,source,cloudinary_url,cloudinary_public_id,cloudinary_resource_type,mime_type,folder,storage_path,github_url,github_path,file_type,subject,subject_code,academic_year,status,created_at')
                         .or(`name.ilike.%${query}%,original_name.ilike.%${query}%,subject.ilike.%${query}%`)
                         .limit(50);
                     docResults = (data || []).map(mapDocumentRow).filter(isSearchableDocument);
@@ -7114,7 +7130,8 @@ function closeAnalyticsDashboard() {
         }
         
         function closeSearch() { hideAll(); document.getElementById('main-menu').classList.remove('hidden'); }
-        function closePdfViewer() { if (viewerFallbackTimer) { clearTimeout(viewerFallbackTimer); viewerFallbackTimer = null; } document.getElementById('pdf-viewer-overlay').classList.add('hidden'); document.getElementById('pdf-render-area').innerHTML = ""; }
+        function closePdfViewer() { if (viewerFallbackTimer) { clearTimeout(viewerFallbackTimer); viewerFallbackTimer = null; } const area = document.getElementById('pdf-render-area'); if (area) area.dataset.unemTok = String(Date.now()); if (window.__UNEMPdfZoomApi) { window.__UNEMPdfZoomApi.destroy?.(); window.__UNEMPdfZoomApi = null; } document.getElementById('pdf-viewer-overlay').classList.add('hidden'); if (area) area.innerHTML = ""; }
+        document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !document.getElementById('pdf-viewer-overlay')?.classList.contains('hidden')) closePdfViewer(); });
         function openUnionModal() { document.getElementById('union-modal-overlay').classList.remove('hidden'); }
         
         function toggleAccordion(contentId, btn) {
@@ -7241,6 +7258,7 @@ function escapeHtml(value){
                 notifications:'send_notifications',
                 types:'manage_document_types',
                 'top-files':'__admin_only__',
+                'missing-files':'__admin_only__',
                 schedules:'__admin_only__'
             };
             document.querySelectorAll('#admin-dashboard-home .admin-dash-card').forEach(b=>{
@@ -7265,11 +7283,12 @@ function escapeHtml(value){
                 types:'manage_document_types',
                 analytics:'view_analytics'
             }[page];
-            if((page==='permissions'||page==='top-files')&&!isAdmin()) return alert('❌ هذه الصفحة للمشرف الرئيسي فقط.');
+            if((page==='permissions'||page==='top-files'||page==='missing-files')&&!isAdmin()) return alert('❌ هذه الصفحة للمشرف الرئيسي فقط.');
             if(required && !hasPermission(required)) return alert('❌ ليست لديك الصلاحية لهذا القسم.');
             currentAdminDashPage=page;
             if(page==='top-files'){ closeAdminDashboard(); openTopFilesPage(); return; }
             if(page==='analytics'){ closeAdminDashboard(); openAnalyticsDashboard(); return; }
+            if(page==='missing-files'){ document.getElementById('admin-dashboard-home').style.display='none'; document.getElementById('admin-dashboard-page').style.display='block'; renderMissingFilesAdmin(); return; }
             if(page==='upload'||page==='announcements'||page==='notifications'||page==='types'){
                 closeAdminDashboard();
                 openUploadModal(page);
@@ -7279,6 +7298,62 @@ function escapeHtml(value){
             const c=document.getElementById('admin-dashboard-page-content');
             if(page==='permissions'){renderPermissionsAdmin();return;}
             if(page==='whatsapp'){renderWhatsAppAdmin();return;}
+        }
+
+        async function renderMissingFilesAdmin() {
+            const c = document.getElementById('admin-dashboard-page-content');
+            if (!c || !isAdmin()) return;
+            c.innerHTML = '<div class="admin-page-box"><h3>🧩 الملفات الناقصة</h3><p>اختر السنة الدراسية لعرض المواد التي لا تحتوي على اختبار (Devoir) أو امتحان (Examen).</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0"><label for="missing-files-year" style="font-weight:800">السنة الدراسية</label><select id="missing-files-year" style="min-width:180px"><option value="">⏳ جاري تحميل السنوات...</option></select></div><div id="missing-files-status" class="status-msg">⏳ جاري تحميل البيانات...</div><div id="missing-files-results"></div></div>';
+            const yearSelect = document.getElementById('missing-files-year');
+            const status = document.getElementById('missing-files-status');
+            const results = document.getElementById('missing-files-results');
+            if (!supabaseClient) { status.textContent = '❌ تعذر الاتصال بقاعدة البيانات.'; status.className = 'status-msg error'; return; }
+            try {
+                const { data, error } = await supabaseClient.from('documents')
+                    .select('academic_year,specialization,level,semester,subject,subject_code,file_type,status,name,original_name')
+                    .limit(5000);
+                if (error) throw error;
+                const rows = (data || []).filter(r => (!r.status || r.status === 'active') && r.academic_year);
+                const years = Array.from(new Set(rows.map(r => String(r.academic_year).trim()).filter(y => /^\d{4}-\d{4}$/.test(y))))
+                    .sort((a, b) => b.localeCompare(a));
+                yearSelect.innerHTML = '<option value="">--- اختر السنة الدراسية ---</option>' + years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
+                const normalizeScope = (v) => String(v || '').toUpperCase();
+                const addSubject = (list, seen, spec, level, semester, subject, common) => {
+                    const name = String(subject || '').trim(); if (!name || isArchiveLikeSubject(name)) return;
+                    const key = `${spec}|${level}|${semester}|${getSafeSubjectCode(name)}`;
+                    if (seen.has(key)) return; seen.add(key); list.push({ spec, level, semester, subject: name, common: !!common });
+                };
+                const catalogue = [];
+                const seen = new Set();
+                Object.keys(subjectsData || {}).forEach(specKey => {
+                    const spec = normalizeScope(specKey); if (spec === 'COMMON') return;
+                    Object.keys(subjectsData[specKey] || {}).forEach(semKey => {
+                        const semester = normalizeScope(semKey);
+                        const level = levelForSemester(semester);
+                        (subjectsFor(specKey, semester) || []).forEach(subject => addSubject(catalogue, seen, spec, level, semester, subject, false));
+                    });
+                });
+                (masterSubjects || []).forEach(m => addSubject(catalogue, seen, 'MASTER_' + normalizeScope(m.specialization), normalizeScope(m.level) === 'M1' ? 'L1' : 'L2', normalizeScope(m.semester), m.name, false));
+                (commonSubjects || []).forEach(m => addSubject(catalogue, seen, 'COMMON', normalizeScope(m.level), normalizeScope(m.semester), m.name, true));
+                const category = value => normalizeFileCategory(value) || getFileCategory(String(value || ''));
+                function renderYear(year) {
+                    const selected = rows.filter(r => String(r.academic_year) === year);
+                    const present = new Set(selected.filter(r => category(r.file_type || r.name) === 'devoir' || category(r.file_type || r.name) === 'examen').flatMap(r => {
+                        const rawSpec = normalizeScope(r.specialization);
+                        const isMasterRow = String(r.subject_code || '').toLowerCase().startsWith('m_');
+                        const spec = rawSpec === 'COMMON' ? 'COMMON' : (isMasterRow ? 'MASTER_' + rawSpec : rawSpec);
+                        const level = normalizeScope(r.level) || levelForSemester(r.semester);
+                        return [`${spec}|${level}|${normalizeScope(r.semester)}|${getSafeSubjectCode(r.subject || r.subject_code)}`, `${spec}|${level}|${normalizeScope(r.semester)}|${getSafeSubjectCode(r.subject)}`];
+                    }));
+                    const missing = catalogue.filter(item => !present.has(`${item.spec}|${item.level}|${item.semester}|${getSafeSubjectCode(item.subject)}`));
+                    status.textContent = `السنة ${year}: ${missing.length} مادة ناقصة من أصل ${catalogue.length}.`;
+                    status.className = missing.length ? 'status-msg error' : 'status-msg success';
+                    results.innerHTML = missing.length ? `<div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:8px">التخصص</th><th style="text-align:right;padding:8px">المستوى</th><th style="text-align:right;padding:8px">الفصل</th><th style="text-align:right;padding:8px">المادة</th></tr></thead><tbody>${missing.map(x => `<tr><td style="padding:8px;border-top:1px solid var(--border-color)">${escapeHtml(x.spec)}</td><td style="padding:8px;border-top:1px solid var(--border-color)">${escapeHtml(x.level)}</td><td style="padding:8px;border-top:1px solid var(--border-color)">${escapeHtml(x.semester)}</td><td style="padding:8px;border-top:1px solid var(--border-color);font-weight:800">${escapeHtml(x.subject)}</td></tr>`).join('')}</tbody></table></div>` : '<div style="padding:18px;text-align:center;font-weight:800;color:#15803d">✅ كل المواد لها اختبار أو امتحان في هذه السنة.</div>';
+                }
+                yearSelect.onchange = () => yearSelect.value ? renderYear(yearSelect.value) : (results.innerHTML = '', status.textContent = 'اختر سنة دراسية لعرض التقرير.', status.className = 'status-msg');
+                status.textContent = years.length ? 'اختر سنة دراسية لعرض التقرير.' : '⚠️ لا توجد ملفات مرتبطة بسنة دراسية بعد.';
+                status.className = years.length ? 'status-msg' : 'status-msg error';
+            } catch (err) { console.error('missing files report', err); status.textContent = '❌ تعذر تحميل تقرير الملفات الناقصة: ' + (err.message || err); status.className = 'status-msg error'; }
         }
 
         // توافق مع أزرار HTML المباشرة: ضمان توفر دوال الإدارة عالمياً حتى داخل WebView/PWA.
@@ -7710,6 +7785,8 @@ function escapeHtml(value){
         function resetUploadSelectors() {
             const specSel = document.getElementById('upload-spec');
             if (specSel) specSel.value = '';
+            const year = document.getElementById('upload-academic-year');
+            if (year) { const start = new Date().getFullYear(); year.value = `${start}-${start + 1}`; }
             setSelectOptions(document.getElementById('upload-level'), '--- اختر المستوى ---', ['L1', 'L2', 'L3'], false);
             setSelectOptions(document.getElementById('upload-semester'), '--- اختر الفصل ---', [], false);
             resetUploadSubject();
@@ -8225,6 +8302,7 @@ function escapeHtml(value){
             const semester = document.getElementById('upload-semester').value;
             const subject = document.getElementById('upload-subject').value;
             const type = document.getElementById('upload-type').value;
+            const academicYear = document.getElementById('upload-academic-year').value.trim();
 
             const fail = (msg) => { statusDiv.textContent = msg; statusDiv.className = 'status-msg error'; };
             if (!spec) { fail('⚠️ يرجى اختيار التخصص.'); return; }
@@ -8234,6 +8312,7 @@ function escapeHtml(value){
                 fail(`⚠️ الفصل ${semester} لا ينتمي إلى المستوى ${level}. المسموح: ${semestersForLevel(level).join(' / ')}.`); return;
             }
             if (!subject) { fail('⚠️ يرجى اختيار المادة.'); return; }
+            if (!/^\d{4}-\d{4}$/.test(academicYear) || Number(academicYear.slice(5)) !== Number(academicYear.slice(0, 4)) + 1) { fail('⚠️ أدخل السنة الدراسية بصيغة صحيحة مثل 2026-2027.'); return; }
             if (!isMasterUploadContext(spec, level, subject) && !subjectsForUpload(spec, level, semester).includes(subject) && !isCommonSubjectName(subject)) {
                 fail(`⚠️ المادة «${subject}» غير موجودة في ${spec} / ${semester}.`); return;
             }
@@ -8284,6 +8363,7 @@ function escapeHtml(value){
                         cycle: isMasterCycle(spec, level) ? 'master' : 'licence',
                         fileType: type,
                         fileTypeSlug: type,
+                        academicYear,
                         fileName: uploadName,
                         fileSize: prepared.size
                     }, token);
@@ -8315,6 +8395,7 @@ function escapeHtml(value){
                         semester: semester,
                         subject: subject,
                         subject_code: storageSubjectCode(spec, level, subject),
+                        academic_year: academicYear,
                         file_type: signature.fileTypeName || type,
                         mime_type: prepared.mime,
                         file_size: prepared.size,
@@ -10260,20 +10341,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     bar.style.cssText = 'position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:6px;background:rgba(15,23,42,.9);color:#fff;border-radius:999px;padding:6px 10px;font-weight:800;font-size:.8rem;direction:ltr;box-shadow:0 6px 18px rgba(0,0,0,.35)';
     function mk(txt, label, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', label); b.style.cssText = 'background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:50%;width:32px;height:32px;font-size:1.05rem;font-weight:900;cursor:pointer;line-height:1'; b.onclick = function (e) { e.stopPropagation(); fn(); }; return b; }
     var label = document.createElement('span'); label.style.cssText = 'min-width:56px;text-align:center'; label.textContent = '1 / ' + N;
+    var zoomOutBtn = document.getElementById('viewer-zoom-out'), zoomInBtn = document.getElementById('viewer-zoom-in'), zoomHeadLabel = document.getElementById('viewer-zoom-label');
+    function syncZoomControls() {
+      var idx = ZOOMS.indexOf(zoom);
+      if (zoomHeadLabel) zoomHeadLabel.textContent = Math.round(zoom * 100) + '%';
+      if (zoomOutBtn) { zoomOutBtn.disabled = idx <= 0; zoomOutBtn.setAttribute('aria-disabled', idx <= 0 ? 'true' : 'false'); }
+      if (zoomInBtn) { zoomInBtn.disabled = idx >= ZOOMS.length - 1; zoomInBtn.setAttribute('aria-disabled', idx >= ZOOMS.length - 1 ? 'true' : 'false'); }
+    }
     function applyZoom(z) {
       zoom = z; pages.style.width = (zoom * 100) + '%'; pages.style.margin = zoom > 1 ? '0' : '0 auto';
       for (var k = 1; k <= N; k++) { if (state[k] === true) { els[k].innerHTML = ''; state[k] = false; } }
       setHeights();
       if (io) { for (var m = 1; m <= N; m++) { io.unobserve(els[m]); io.observe(els[m]); } } else { for (var r = 1; r <= N; r++) renderPage(r); }
+      syncZoomControls();
     }
     bar.appendChild(mk('−', 'zoom out', function () { var i0 = ZOOMS.indexOf(zoom); if (i0 > 0) applyZoom(ZOOMS[i0 - 1]); }));
     bar.appendChild(label);
     bar.appendChild(mk('+', 'zoom in', function () { var i0 = ZOOMS.indexOf(zoom); if (i0 < ZOOMS.length - 1) applyZoom(ZOOMS[i0 + 1]); }));
     area.appendChild(bar);
+    if (zoomOutBtn) zoomOutBtn.onclick = function (e) { e.stopPropagation(); var i0 = ZOOMS.indexOf(zoom); if (i0 > 0) applyZoom(ZOOMS[i0 - 1]); };
+    if (zoomInBtn) zoomInBtn.onclick = function (e) { e.stopPropagation(); var i0 = ZOOMS.indexOf(zoom); if (i0 < ZOOMS.length - 1) applyZoom(ZOOMS[i0 + 1]); };
+    syncZoomControls();
     wrap.addEventListener('scroll', function () {
       var h = (els[1].offsetHeight || 1) + 8;
       label.textContent = Math.min(N, Math.max(1, Math.floor(wrap.scrollTop / h) + 1)) + ' / ' + N;
     }, { passive: true });
+    window.__UNEMPdfZoomApi = { destroy: function () { try { if (io) io.disconnect(); } catch (_) {} try { if (currentPdf === pdf) currentPdf.destroy(); } catch (_) {} currentPdf = null; if (zoomOutBtn) zoomOutBtn.onclick = null; if (zoomInBtn) zoomInBtn.onclick = null; } };
     return true;
   }
 

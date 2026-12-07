@@ -59,6 +59,7 @@ export const Route = createFileRoute("/api/public/cloudinary/sign")({
         const fileName = String(body["fileName"] ?? "");
         const fileSize = Number(body["fileSize"] ?? 0);
         const section = String(body["section"] ?? "documents").toLowerCase();
+        const academicYear = String(body["academicYear"] ?? "").trim();
 
         // نوع الملف الفعلي (PDF / Word / PowerPoint / Excel / صورة)
         const typeInfo = fileTypeInfo(fileName);
@@ -70,6 +71,13 @@ export const Route = createFileRoute("/api/public/cloudinary/sign")({
         }
         if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > MAX_SIZE) {
           return json({ error: "❌ حجم الملف غير صالح (الحد الأقصى 60 ميغابايت)." }, 400);
+        }
+        if (
+          section === "documents" &&
+          (!/^\d{4}-\d{4}$/.test(academicYear) ||
+            Number(academicYear.slice(5)) !== Number(academicYear.slice(0, 4)) + 1)
+        ) {
+          return json({ error: "❌ السنة الدراسية غير صالحة (مثال: 2026-2027)." }, 400);
         }
 
         const baseFileName =
@@ -315,6 +323,7 @@ export const Route = createFileRoute("/api/public/cloudinary/sign")({
           fileTypeId: type.id,
           fileTypeName: type.name,
           fileTypeSlug: type.slug,
+          academicYear,
         });
 
       },
