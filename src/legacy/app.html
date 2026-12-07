@@ -3622,6 +3622,16 @@ html body header.main-header .hdr-actions .theme-btn[style*="display: none"],htm
         function masterStorageCode(name) { return ('m_' + getSafeSubjectCode(name)).slice(0, 60); }
         function storageSubjectCode(spec, level, name) { return isMasterCycle(spec, level) ? masterStorageCode(name) : getSafeSubjectCode(name); }
         function isArchiveLikeSubject(name) { return /^archive\s*s\d/i.test(String(name || '').trim()); }
+        function uniqueSubjectNames(names) {
+            const seen = new Set();
+            return (Array.isArray(names) ? names : []).filter(name => {
+                const value = String(name || '').trim();
+                if (!value) return false;
+                const key = getSafeSubjectCode(value) || normalizeText(value);
+                if (seen.has(key)) return false;
+                seen.add(key); return true;
+            });
+        }
         /** رموز البحث عن ملفات مادة: للماستر الرمز الجديد + (توافقاً مع الملفات القديمة) الرمز القديم لمواد FC الثابتة غير الأرشيف فقط */
         function documentCodeVariants(spec, level, name) {
             if (!isMasterCycle(spec, level)) return subjectCodeVariants(name);
@@ -4638,7 +4648,7 @@ function closeAnalyticsDashboard() {
                 try { reg = await navigator.serviceWorker.getRegistration('/'); } catch (_) {}
                 if (!reg) { try { reg = await navigator.serviceWorker.getRegistration(); } catch (_) {} }
                 if (!reg) {
-                    try { reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' }); }
+                    try { reg = await navigator.serviceWorker.register('/sw.js?rev=20261207-2000', { scope: '/' }); }
                     catch (e) { console.warn('SW register (push) failed:', e); }
                 }
                 if (reg && reg.active) return reg;
@@ -6114,8 +6124,9 @@ function closeAnalyticsDashboard() {
                 const code = getSafeSubjectCode(c.name);
                 if (!seen.has(code) && !seen.has(typeSlug(c.subject_code))) { baseSubjects.push(c.name); seen.add(code); }
             });
-            if (baseSubjects.length) {
-                baseSubjects.forEach(sub => {
+            const uniqueBaseSubjects = uniqueSubjectNames(baseSubjects);
+            if (uniqueBaseSubjects.length) {
+                uniqueBaseSubjects.forEach(sub => {
                     const btn = document.createElement('button');
                     if(sub.toLowerCase().includes('archive')) { btn.className = 'archive-btn'; btn.innerHTML = `<i class="fas fa-archive"></i> ${sub}`; } 
                     else { btn.textContent = sub; }
@@ -7237,6 +7248,7 @@ function escapeHtml(value){
                 const home=document.getElementById('admin-dashboard-home');
                 if(home) home.querySelectorAll('.admin-dash-card').forEach(b=>b.style.display='none');
                 overlay.classList.remove('hidden');
+                ensureMissingFilesAdminCard();
                 adminDashHome();
                 updateAdminDashboardCards();
                 const title=overlay.querySelector('.admin-dashboard-title');
@@ -7270,6 +7282,16 @@ function escapeHtml(value){
                 b.style.visibility=allowed?'visible':'hidden';
                 b.style.pointerEvents=allowed?'auto':'none';
             });
+        }
+        function ensureMissingFilesAdminCard() {
+            if (!isAdmin()) return;
+            const home = document.getElementById('admin-dashboard-home');
+            if (!home || home.querySelector('[data-dash-key="missing-files"]')) return;
+            const card = document.createElement('button');
+            card.type = 'button'; card.className = 'admin-dash-card'; card.dataset.dashKey = 'missing-files';
+            card.innerHTML = '<b>🧩 الملفات الناقصة</b><span>المواد التي لا تحتوي اختباراً أو امتحاناً حسب السنة الدراسية</span>';
+            card.addEventListener('click', () => adminDashOpen('missing-files'));
+            home.appendChild(card);
         }
 
         function closeAdminDashboard(){document.getElementById('admin-dashboard-overlay')?.classList.add('hidden');}
@@ -7715,9 +7737,9 @@ function escapeHtml(value){
         function subjectsFor(spec, semester) {
             const s = String(spec || '').toUpperCase(), sem = String(semester || '').toUpperCase();
             const base = (subjectsData[s] && subjectsData[s][sem]) ? subjectsData[s][sem] : [];
-            if (!/^MASTER_/.test(s) || !masterSubjects.length) return base;
+            if (!/^MASTER_/.test(s) || !masterSubjects.length) return uniqueSubjectNames(base);
             // مواد الماستر المضافة يدوياً تُدرج قبل عناصر Archive
-            const list = base.slice();
+            const list = uniqueSubjectNames(base);
             const seen = new Set(list.map(getSafeSubjectCode));
             masterSubjects.filter(m => ('MASTER_' + String(m.specialization || '').toUpperCase()) === s && String(m.semester || '').toUpperCase() === sem)
                 .forEach(m => {
@@ -7727,7 +7749,7 @@ function escapeHtml(value){
                     const at = list.findIndex(isArchiveLikeSubject);
                     if (at === -1) list.push(m.name); else list.splice(at, 0, m.name);
                 });
-            return list;
+            return uniqueSubjectNames(list);
         }
 
         function setSelectOptions(el, placeholder, values, enabled) {
@@ -8740,7 +8762,7 @@ function escapeHtml(value){
       let newWorker;
       if ('serviceWorker' in navigator) {
         const __unemSwBoot = () => {
-          navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(reg => {
+          navigator.serviceWorker.register('/sw.js?rev=20261207-2000', { scope: '/' }).then(reg => {
             console.log('SW Registered');
             
             // 1. فحص التحديث فور تشغيل التطبيق المثبت
