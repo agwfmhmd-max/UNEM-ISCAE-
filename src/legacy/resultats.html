@@ -2903,7 +2903,10 @@ body.fp-open{ overflow:hidden !important; }
                 return out.blob;
             }
         } catch (e) {
-            console.warn('[prepareResultsBlob] تعذرت المعالجة، سيتم رفع الملف كما هو:', e && e.message);
+            console.warn('[prepareResultsBlob] تعذرت المعالجة:', e && e.message);
+            if (ext === 'pdf' || (blob && (blob.type || '').toLowerCase().includes('pdf'))) {
+                throw new Error('تعذّر تطبيق ختم UNEM على ملف PDF؛ أُوقف الرفع حتى لا يُحفظ بلا ختم.');
+            }
         }
         return blob;
     }

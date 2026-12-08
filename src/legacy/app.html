@@ -8378,7 +8378,7 @@ function escapeHtml(value){
                         throw new Error('❌ وحدة الرفع UNEMUpload غير متاحة. أعد تحميل الصفحة وحاول مرة أخرى.');
                     }
                     const prepared = await window.UNEMUpload.prepareFile(item.file, { sign: true });
-                    if ((prepared.kind === 'image' || prepared.kind === 'pdf') && !prepared.signed) {
+                    if ((prepared.kind === 'image' || prepared.kind === 'pdf' || (prepared.kind === 'word' && prepared.ext === 'docx') || (prepared.kind === 'powerpoint' && prepared.ext === 'pptx')) && !prepared.signed) {
                         throw new Error('❌ تعذر توقيع الملف بعلامة UNEM. تم إيقاف الرفع بدلاً من رفع ملف بدون توقيع.');
                     }
                     const requestedName = String(item.displayName || '').trim().replace(/\.[A-Za-z0-9]+$/, '');
