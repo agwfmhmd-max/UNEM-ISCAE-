@@ -382,7 +382,7 @@ async function getRole(){
 let _admMounted=false;
 function loadAdminModule(){
   if(window.UNEMSchedAdmin)return Promise.resolve();
-  return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='/unem-schedules-admin.js?v=30';sc.onload=res;sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)});
+  return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='/unem-schedules-admin.js?v=31';sc.onload=res;sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)});
 }
 /* مستوى الوصول: admin = لوحة كاملة | rooms = مشرف منحه المشرف الرئيسي صلاحية القاعات الفارغة فقط | '' = لا شيء */
 async function accessLevel(session){

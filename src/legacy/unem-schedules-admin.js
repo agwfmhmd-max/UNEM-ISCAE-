@@ -342,6 +342,19 @@ function syncRowsFromDom(){
   });
 }
 /* ---------- النشر ---------- */
+async function prepareSchedulePdf(file){
+  if(!window.UNEMUpload){
+    await new Promise(function(resolve,reject){
+      var script=document.createElement('script');script.src='/unem-upload.js';
+      script.onload=resolve;script.onerror=function(){reject(new Error('تعذر تحميل معالج ختم الملفات.'))};
+      document.head.appendChild(script);
+    });
+  }
+  if(!window.UNEMUpload||typeof window.UNEMUpload.prepareFile!=='function')throw new Error('معالج ملفات UNEM غير متاح.');
+  var prepared=await window.UNEMUpload.prepareFile(file,{sign:true});
+  if(!prepared.signed)throw new Error('تعذّر تطبيق ختم UNEM على ملف PDF؛ لم يُرفع الملف حتى لا يُحفظ بلا ختم.');
+  return prepared;
+}
 async function publish(){
   syncRowsFromDom();
   var sb=client(),year=$('#usa-year').value.trim(),sel=state.items.filter(function(i){return i.include;});
@@ -358,12 +371,13 @@ async function publish(){
     if(!session)throw new Error('يجب تسجيل الدخول بحساب المشرف الرئيسي.');
     var url=null,pid=null,warnUp='';
     if($('#usa-save-pdf').checked&&state.file){
-      status('usa-st-pub','⏳ رفع ملف PDF الأصلي...','info');
+      status('usa-st-pub','⏳ معالجة ملف PDF ثم رفعه...','info');
       try{
         var f=state.file,first=sel[0];
-        var sign=await fetch('/api/public/cloudinary/sign',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({section:'schedules',fileName:f.name,fileSize:f.size,academicYear:year,specialization:first.spec,level:first.level,group:''})});
+        var prepared=await prepareSchedulePdf(f);
+        var sign=await fetch('/api/public/cloudinary/sign',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({section:'schedules',fileName:f.name,fileSize:prepared.blob.size,academicYear:year,specialization:first.spec,level:first.level,group:''})});
         var sd=await sign.json();if(!sign.ok)throw new Error(sd.error||'تعذر الحصول على تصريح الرفع.');
-        var fd=new FormData();fd.append('file',f,f.name);fd.append('api_key',sd.apiKey);fd.append('timestamp',sd.timestamp);fd.append('signature',sd.signature);fd.append('folder',sd.folder);fd.append('public_id',sd.publicId);
+        var fd=new FormData();fd.append('file',prepared.blob,f.name);fd.append('api_key',sd.apiKey);fd.append('timestamp',sd.timestamp);fd.append('signature',sd.signature);fd.append('folder',sd.folder);fd.append('public_id',sd.publicId);
         var up=await fetch(sd.uploadUrl,{method:'POST',body:fd}),ud=await up.json();
         if(!up.ok||!ud.secure_url)throw new Error((ud.error&&ud.error.message)||'فشل رفع PDF.');
         url=ud.secure_url;pid=ud.public_id||sd.publicId;
