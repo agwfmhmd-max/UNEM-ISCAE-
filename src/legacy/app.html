@@ -156,7 +156,8 @@
         var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         var data = imageData.data;
         var WHITE_THRESHOLD = 235;
-        var WATERMARK_ALPHA = 150;
+        // شفافية خفيفة حتى لا تطغى العلامة على النص عند الطباعة أو العرض.
+        var WATERMARK_ALPHA = 48;
         for (var j = 0; j < data.length; j += 4) {
           if (data[j + 3] === 0) continue;
           if (data[j] >= WHITE_THRESHOLD && data[j + 1] >= WHITE_THRESHOLD && data[j + 2] >= WHITE_THRESHOLD) {
@@ -187,15 +188,13 @@
     var stamp = await pdfDoc.embedPng(watermarkBytes);
     pdfDoc.getPages().forEach(function (page) {
       var size = page.getSize();
-      var dims = stamp.scale(0.5);
-      var maxWidth = size.width * 0.6;
-      if (dims.width > maxWidth) {
-        var factor = maxWidth / dims.width;
-        dims = { width: dims.width * factor, height: dims.height * factor };
-      }
+      // ختم صغير في الهامش السفلي الأيمن بدلاً من وسط الصفحة.
+      var targetSide = Math.min(size.width, size.height) * 0.075;
+      var dims = stamp.scale(targetSide / Math.max(stamp.width, stamp.height));
+      var margin = 18;
       page.drawImage(stamp, {
-        x: (size.width - dims.width) / 2,
-        y: (size.height - dims.height) / 2,
+        x: Math.max(6, size.width - dims.width - margin),
+        y: margin,
         width: dims.width,
         height: dims.height,
       });
@@ -278,17 +277,17 @@
     );
   }
 
-  /** فقرة Word تحوي صورة عائمة خلف النص، مُوسّطة على الصفحة (علامة مائية) */
+  /** فقرة Word تحوي علامة UNEM صغيرة وخافتة في الهامش السفلي الأيمن */
   function buildDocxWatermarkParagraph(rid) {
-    var size = 3600000; // ≈ 3.9 بوصة، حجم متوازن كعلامة مائية مركزية
+    var size = 650000; // ≈ 0.71 بوصة، محصورة في الهامش
     var docPrId = 809991;
     return (
       '<w:p><w:r><w:rPr/><w:drawing>' +
       '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" ' +
       'behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">' +
       '<wp:simplePos x="0" y="0"/>' +
-      '<wp:positionH relativeFrom="page"><wp:align>center</wp:align></wp:positionH>' +
-      '<wp:positionV relativeFrom="page"><wp:align>center</wp:align></wp:positionV>' +
+      '<wp:positionH relativeFrom="page"><wp:align>right</wp:align></wp:positionH>' +
+      '<wp:positionV relativeFrom="page"><wp:align>bottom</wp:align></wp:positionV>' +
       '<wp:extent cx="' + size + '" cy="' + size + '"/>' +
       '<wp:effectExtent l="0" t="0" r="0" b="0"/>' +
       '<wp:wrapNone/>' +
@@ -345,6 +344,10 @@
 
         var headerXml = await headerFile.async("string");
         headerXml = ensureXmlNamespaces(headerXml, "w:hdr", OOXML_NS);
+        // إذا رُفع الملف سابقاً، استبدل علامتنا القديمة بدلاً من تكديس أختام.
+        headerXml = headerXml.replace(/<wp:anchor\b[\s\S]*?<\/wp:anchor>/g, function (anchorXml) {
+          return anchorXml.indexOf('name="UNEM_Watermark"') !== -1 ? "" : anchorXml;
+        });
         var headerRelsPath = "word/_rels/" + headerFileName + ".rels";
         var headerRelsFile = zip.file(headerRelsPath);
         var headerRelsXml = headerRelsFile ? await headerRelsFile.async("string") : emptyRelsXml();
@@ -461,9 +464,10 @@
       var szMatch = /<p:sldSz\s+cx="(\d+)"\s+cy="(\d+)"/.exec(presXml);
       if (szMatch) { slideCx = parseInt(szMatch[1], 10); slideCy = parseInt(szMatch[2], 10); }
     }
-    var wmSize = Math.round(Math.min(slideCx, slideCy) * 0.55);
-    var wmX = Math.round((slideCx - wmSize) / 2);
-    var wmY = Math.round((slideCy - wmSize) / 2);
+    var wmSize = Math.round(Math.min(slideCx, slideCy) * 0.07);
+    var wmMargin = Math.round(wmSize * 0.45);
+    var wmX = slideCx - wmSize - wmMargin;
+    var wmY = wmMargin;
 
     var mediaName = "media/unem_watermark.png";
     zip.file("ppt/" + mediaName, watermarkBytes);
@@ -482,6 +486,10 @@
       );
 
       var masterXml = await zip.file(masterPath).async("string");
+      // إزالة ختم UNEM الذي أضافته نسخة سابقة، مع الإبقاء على بقية صور القالب.
+      masterXml = masterXml.replace(/<p:pic\b[\s\S]*?<\/p:pic>/g, function (picXml) {
+        return picXml.indexOf('name="UNEM_Watermark"') !== -1 ? "" : picXml;
+      });
       var spTreeMatch = /(<p:spTree>)([\s\S]*?)(<\/p:spTree>)/.exec(masterXml);
       if (!spTreeMatch) continue;
 
