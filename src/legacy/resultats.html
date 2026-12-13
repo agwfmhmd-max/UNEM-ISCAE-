@@ -167,7 +167,7 @@
         var data = imageData.data;
         var WHITE_THRESHOLD = 235; // إزالة الخلفية البيضاء كلياً
         // شفافية خفيفة حتى لا تطغى العلامة على النص عند الطباعة أو العرض.
-        var WATERMARK_ALPHA = 48;
+        var WATERMARK_ALPHA = 32;
         for (var i = 0; i < data.length; i += 4) {
           if (data[i + 3] === 0) {
             // البكسل شفاف أصلاً خارج دائرة الشعار — يبقى شفافاً (هذا ما كان يسبب المربع الرمادي)
@@ -197,13 +197,17 @@
     var PDFDocument = PDFLibRef.PDFDocument;
     var bytes = await blob.arrayBuffer();
     var pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    var marker = "UNEM-WATERMARK-v1";
+    var existingKeywords = pdfDoc.getKeywords ? pdfDoc.getKeywords() : [];
+    if (!Array.isArray(existingKeywords)) existingKeywords = existingKeywords ? [String(existingKeywords)] : [];
+    if (existingKeywords.indexOf(marker) !== -1) return new Blob([blob], { type: "application/pdf" });
     var stamp = await pdfDoc.embedPng(watermarkBytes);
     pdfDoc.getPages().forEach(function (page) {
       var size = page.getSize();
       // ختم صغير في الهامش السفلي الأيمن بدلاً من وسط الصفحة.
-      var targetSide = Math.min(size.width, size.height) * 0.075;
+      var targetSide = Math.min(size.width, size.height) * 0.035;
       var dims = stamp.scale(targetSide / Math.max(stamp.width, stamp.height));
-      var margin = 18;
+      var margin = Math.max(6, Math.min(10, Math.min(size.width, size.height) * 0.012));
       page.drawImage(stamp, {
         x: Math.max(6, size.width - dims.width - margin),
         y: margin,
@@ -211,6 +215,7 @@
         height: dims.height,
       });
     });
+    if (pdfDoc.setKeywords) pdfDoc.setKeywords(existingKeywords.concat([marker]));
     var out = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false });
     return new Blob([out], { type: "application/pdf" });
   }
@@ -2884,7 +2889,7 @@ body.fp-open{ overflow:hidden !important; }
     /**
      * يجهّز الملف قبل الرفع:
      *  • PDF   → إضافة شعار UNEM كعلامة مائية (منطق Signature-UNEM) مع الحفاظ على الجودة
-     *  • صورة  → ضغط ذكي عند الحاجة فقط
+     *  • صورة  → ضغط ذكي عند الحاجة ثم ختم خفيف في الركن
      *  • Office/JSON وغيرها → تُترك كما هي تماماً
      */
     async function prepareResultsBlob(blob, ext) {
@@ -2898,14 +2903,24 @@ body.fp-open{ overflow:hidden !important; }
                 markPreparedResultsBlob(signed);
                 return signed;
             }
-            if (type.startsWith('image/') && blob.size > 1.5 * 1024 * 1024) {
-                const out = await UNEMUpload.compressImage(new File([blob], 'image.' + (ext || 'jpg'), { type }));
-                return out.blob;
+            if (type.startsWith('image/')) {
+                let imageBlob = blob;
+                if (blob.size > 1.5 * 1024 * 1024) {
+                    const compressed = await UNEMUpload.compressImage(new File([blob], 'image.' + (ext || 'jpg'), { type }));
+                    imageBlob = compressed.blob;
+                }
+                const signedImage = await UNEMUpload.signImageBlob(imageBlob);
+                if (!signedImage || signedImage === imageBlob) throw new Error('تعذر ختم الصورة.');
+                markPreparedResultsBlob(signedImage);
+                return signedImage;
             }
         } catch (e) {
             console.warn('[prepareResultsBlob] تعذرت المعالجة:', e && e.message);
             if (ext === 'pdf' || (blob && (blob.type || '').toLowerCase().includes('pdf'))) {
                 throw new Error('تعذّر تطبيق ختم UNEM على ملف PDF؛ أُوقف الرفع حتى لا يُحفظ بلا ختم.');
+            }
+            if (blob && (blob.type || '').toLowerCase().startsWith('image/')) {
+                throw new Error('تعذّر تطبيق ختم UNEM على الصورة؛ أُوقف الرفع حتى لا تُحفظ بلا ختم.');
             }
         }
         return blob;
@@ -2922,6 +2937,7 @@ body.fp-open{ overflow:hidden !important; }
     async function uploadToCloudinary(blob, publicId, resourceType = 'auto', ext = '', onProgress) {
         // ── توقيع UNEM للـ PDF + ضغط ذكي للصور (Office يبقى كما هو) ──
         blob = await prepareResultsBlob(blob, ext);
+        if (blob && blob.type === 'image/jpeg' && ['png', 'webp'].includes(String(ext).toLowerCase())) ext = 'jpg';
 
         // ── Cloudinary-only upload path ─────────────────────────────────────
         // Large PDFs go directly to the Cloudinary chunk uploader. Do not first

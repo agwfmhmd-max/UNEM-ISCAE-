@@ -1,19 +1,19 @@
 /* =====================================================================
    UNEM ISCAE — طبقة الرفع الموحّدة (متصفح / WebView / content://)
    ---------------------------------------------------------------------
-   اختيار الملف → معالجة → توقيع UNEM (PDF / Word .docx / PowerPoint .pptx)
+   اختيار الملف → معالجة → توقيع UNEM (PDF / DOCX / PPTX / XLSX / الصور)
    → ضغط ذكي عند الحاجة → رفع مباشر إلى Cloudinary بتوقيع من الخادم
    → إرجاع النتيجة.
 
    • لا تُحمَّل مكتبة pdf-lib إلا عند الحاجة الفعلية لتوقيع PDF (Lazy load).
-   • لا تُحمَّل مكتبة JSZip إلا عند الحاجة الفعلية لتوقيع Word/PowerPoint
+   • لا تُحمَّل مكتبة JSZip إلا عند الحاجة لتوقيع Word/PowerPoint/Excel
      (Lazy load) — تُستعمل لإدراج شعار UNEM كعلامة مائية داخل حزمة
-     OOXML (docx/pptx) دون المساس بمحتوى الملف أو تنسيقه.
-   • Excel وصيغ Office القديمة (.doc / .ppt) تُرفع كما هي دون أي تعديل.
+     OOXML (docx/pptx) دون المساس بمحتوى الملف أو تنسيقه، أو تذييل XLSX دون تعديل الخلايا.
+   • XLSX يُختم في تذييل الطباعة دون تعديل الخلايا؛ صيغ Office القديمة لا تُعدّل.
    • هذا التوقيع يخص قسم «المستندات» فقط (UNEMUpload.prepareFile)؛
      قسم «النتائج» له منطق معالجة مستقل خاص به لا يوقّع ملفات Office
      إطلاقاً (انظر resultats.html) بحسب طلب عدم توقيع ملفات النتائج.
-   • الصور تُضغط فقط إن كانت كبيرة.
+   • الصور تُضغط عند الحاجة ثم تُحوّل إلى PDF مختوم في مسار المستندات.
    ===================================================================== */
 (function (global) {
   "use strict";
@@ -132,7 +132,7 @@
         var data = imageData.data;
         var WHITE_THRESHOLD = 235; // إزالة الخلفية البيضاء كلياً
         // شفافية خفيفة حتى لا تطغى العلامة على النص عند الطباعة أو العرض.
-        var WATERMARK_ALPHA = 48;
+        var WATERMARK_ALPHA = 32;
         for (var i = 0; i < data.length; i += 4) {
           if (data[i + 3] === 0) {
             // البكسل شفاف أصلاً خارج دائرة الشعار — يبقى شفافاً (هذا ما كان يسبب المربع الرمادي)
@@ -162,13 +162,17 @@
     var PDFDocument = PDFLibRef.PDFDocument;
     var bytes = await blob.arrayBuffer();
     var pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    var marker = "UNEM-WATERMARK-v1";
+    var existingKeywords = pdfDoc.getKeywords ? pdfDoc.getKeywords() : [];
+    if (!Array.isArray(existingKeywords)) existingKeywords = existingKeywords ? [String(existingKeywords)] : [];
+    if (existingKeywords.indexOf(marker) !== -1) return new Blob([blob], { type: "application/pdf" });
     var stamp = await pdfDoc.embedPng(watermarkBytes);
     pdfDoc.getPages().forEach(function (page) {
       var size = page.getSize();
-      // ختم صغير في الهامش السفلي الأيمن بدلاً من وسط الصفحة.
-      var targetSide = Math.min(size.width, size.height) * 0.075;
+      // ختم بالغ الصغر في الركن السفلي، مع إبقاء أكبر مساحة ممكنة للنص.
+      var targetSide = Math.min(size.width, size.height) * 0.035;
       var dims = stamp.scale(targetSide / Math.max(stamp.width, stamp.height));
-      var margin = 18;
+      var margin = Math.max(6, Math.min(10, Math.min(size.width, size.height) * 0.012));
       page.drawImage(stamp, {
         x: Math.max(6, size.width - dims.width - margin),
         y: margin,
@@ -176,6 +180,7 @@
         height: dims.height,
       });
     });
+    if (pdfDoc.setKeywords) pdfDoc.setKeywords(existingKeywords.concat([marker]));
     var out = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false });
     return new Blob([out], { type: "application/pdf" });
   }
@@ -256,7 +261,7 @@
 
   /** فقرة Word تحوي علامة UNEM صغيرة وخافتة في الهامش السفلي الأيمن */
   function buildDocxWatermarkParagraph(rid) {
-    var size = 650000; // ≈ 0.71 بوصة، محصورة في الهامش
+    var size = 340000; // ≈ 0.37 بوصة، علامة صغيرة في الركن السفلي
     var docPrId = 809991;
     return (
       '<w:p><w:r><w:rPr/><w:drawing>' +
@@ -441,10 +446,10 @@
       var szMatch = /<p:sldSz\s+cx="(\d+)"\s+cy="(\d+)"/.exec(presXml);
       if (szMatch) { slideCx = parseInt(szMatch[1], 10); slideCy = parseInt(szMatch[2], 10); }
     }
-    var wmSize = Math.round(Math.min(slideCx, slideCy) * 0.07);
-    var wmMargin = Math.round(wmSize * 0.45);
+    var wmSize = Math.round(Math.min(slideCx, slideCy) * 0.035);
+    var wmMargin = Math.round(wmSize * 0.5);
     var wmX = slideCx - wmSize - wmMargin;
-    var wmY = wmMargin;
+    var wmY = slideCy - wmSize - wmMargin;
 
     var mediaName = "media/unem_watermark.png";
     zip.file("ppt/" + mediaName, watermarkBytes);
@@ -495,6 +500,87 @@
       compression: "DEFLATE",
       compressionOptions: { level: 6 },
     });
+  }
+
+  /** يضيف ختم Excel إلى خانة تذييل فارغة مع إبقاء محاذاة ومحتوى التذييل الحالي. */
+  function appendXlsxFooterStamp(oddFooter) {
+    return oddFooter.replace(/(<oddFooter\b[^>]*>)([\s\S]*?)(<\/oddFooter>)/, function (_, open, content, close) {
+      var sections = { L: '', C: '', R: '' }, current = null;
+      var parts = content.split(/(&(?:amp;)?[LCR])/i);
+      for (var i = 0; i < parts.length; i++) {
+        var token = /^&(?:amp;)?([LCR])$/i.exec(parts[i]);
+        if (token) current = token[1].toUpperCase();
+        else if (current) sections[current] += parts[i];
+        else sections.C += parts[i]; // النص بلا كود محاذاة يكون وسطياً في Excel.
+      }
+      var align = !sections.L ? 'L' : (!sections.C ? 'C' : (!sections.R ? 'R' : 'C'));
+      sections[align] += 'UNEM-WATERMARK-v1';
+      var output = '';
+      ['L', 'C', 'R'].forEach(function (key) {
+        if (sections[key]) output += '&amp;' + key + sections[key];
+      });
+      return open + output + close;
+    });
+  }
+
+  /** ختم XLSX في تذييل الطباعة فقط؛ لا يضيف خلايا ولا يغطي بيانات المصنف. */
+  async function signXlsxBlob(blob) {
+    var JSZipRef = await loadJSZip();
+    var zip = await JSZipRef.loadAsync(await blob.arrayBuffer());
+    var sheetPaths = Object.keys(zip.files).filter(function (path) {
+      return /^xl\/worksheets\/sheet\d+\.xml$/.test(path);
+    });
+    if (!sheetPaths.length) throw new Error("تعذر العثور على أوراق XLSX.");
+    var touched = false;
+    for (var i = 0; i < sheetPaths.length; i++) {
+      var path = sheetPaths[i], xml = await zip.file(path).async("string");
+      if (/UNEM-WATERMARK-v1/.test(xml)) { touched = true; continue; }
+      var footer = '<headerFooter><oddFooter>&amp;C&amp;"Arial,Bold"&amp;8UNEM</oddFooter></headerFooter>';
+      var headerFooter = /<headerFooter\b[^>]*>[\s\S]*?<\/headerFooter>/;
+      if (headerFooter.test(xml)) {
+        xml = xml.replace(headerFooter, function (section) {
+          if (/UNEM-WATERMARK-v1/.test(section)) return section;
+          var oddFooter = /<oddFooter\b[^>]*>[\s\S]*?<\/oddFooter>/;
+          if (oddFooter.test(section)) {
+            return section.replace(oddFooter, function (oldFooter) {
+              return appendXlsxFooterStamp(oldFooter);
+            });
+          }
+          return section.replace("</headerFooter>", footer + "</headerFooter>");
+        });
+      } else {
+        var insertion = /<(?:rowBreaks|colBreaks|customProperties|cellWatches|ignoredErrors|smartTags|drawing|legacyDrawing|legacyDrawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)\b/;
+        if (insertion.test(xml)) xml = xml.replace(insertion, footer + "<" + (xml.match(insertion)[0].slice(1)));
+        else xml = xml.replace("</worksheet>", footer + "</worksheet>");
+      }
+      if (xml.indexOf("<oddFooter>") === -1 && xml.indexOf("<headerFooter") === -1) {
+        throw new Error("تعذر إضافة ختم XLSX دون تغيير خلايا الملف.");
+      }
+      xml = xml.replace("UNEM</oddFooter>", "UNEM-WATERMARK-v1</oddFooter>");
+      zip.file(path, xml); touched = true;
+    }
+    if (!touched) return blob;
+    return zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", compression: "DEFLATE", compressionOptions: { level: 6 } });
+  }
+
+  /** ختم صورة أصلية بحجم صغير عند الركن، مع الحفاظ على صيغة الصورة وأبعادها. */
+  async function signImageBlob(blob) {
+    var watermarkBytes = await getWatermarkBytes();
+    var image = await createImageBitmap(blob);
+    var mark = await createImageBitmap(new Blob([watermarkBytes], { type: "image/png" }));
+    var canvas = document.createElement("canvas");
+    canvas.width = image.width; canvas.height = image.height;
+    var ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    var side = Math.max(12, Math.round(Math.min(canvas.width, canvas.height) * 0.035));
+    var scale = side / Math.max(mark.width, mark.height);
+    var w = mark.width * scale, h = mark.height * scale, margin = Math.max(4, Math.round(side * 0.35));
+    ctx.drawImage(mark, Math.max(0, canvas.width - w - margin), Math.max(0, canvas.height - h - margin), w, h);
+    var type = /^(image\/png|image\/jpeg|image\/webp)$/.test(blob.type) ? blob.type : "image/png";
+    var out = await new Promise(function (resolve) { canvas.toBlob(resolve, type, 0.94); });
+    image.close(); mark.close();
+    if (!out) throw new Error("تعذر إنشاء الصورة المختومة.");
+    return out;
   }
 
   /** ضغط ذكي للصور: لا يلمس الصور الصغيرة إطلاقاً */
@@ -559,7 +645,7 @@
    * Word (.docx)      → توقيع UNEM كعلامة مائية في رأس الصفحة.
    * PowerPoint (.pptx) → توقيع UNEM كعلامة مائية خلف كل شريحة.
    * صورة              → ضغط اختياري → تحويل إلى PDF → توقيع UNEM.
-   * Excel و صيغ Office القديمة (.doc/.ppt) → تُترك كما هي دون أي تعديل.
+   * XLSX → ختم في تذييل الطباعة؛ صيغ Office الثنائية القديمة تبقى كما هي.
    */
   async function prepareFile(file, options) {
     var opts = options || {};
@@ -613,7 +699,7 @@
       if (opts.sign !== false) {
         try {
           result.blob = await signDocxBlob(file);
-          result.signed = true;
+          result.signed = result.blob !== file;
         } catch (err) {
           console.warn("[UNEMUpload] تعذر توقيع ملف Word، سيتم رفعه كما هو:", err && err.message);
           result.blob = file;
@@ -624,15 +710,21 @@
       if (opts.sign !== false) {
         try {
           result.blob = await signPptxBlob(file);
-          result.signed = true;
+          result.signed = result.blob !== file;
         } catch (err) {
           console.warn("[UNEMUpload] تعذر توقيع ملف PowerPoint، سيتم رفعه كما هو:", err && err.message);
           result.blob = file;
         }
       }
       result.mime = info.mime;
+    } else if (info.kind === "excel" && result.ext === "xlsx") {
+      if (opts.sign !== false) {
+        result.blob = await signXlsxBlob(file);
+        result.signed = result.blob !== file;
+      }
+      result.mime = info.mime;
     } else {
-      // Excel، و Word/PowerPoint بصيغتهما القديمة (.doc/.ppt) — لا معالجة ولا ضغط
+      // صيغ Office الثنائية القديمة — لا تعديل لمحتواها أو بنيتها.
       result.mime = info.mime;
     }
 
@@ -712,6 +804,8 @@
     signPdfBlob: signPdfBlob,
     signDocxBlob: signDocxBlob,
     signPptxBlob: signPptxBlob,
+    signXlsxBlob: signXlsxBlob,
+    signImageBlob: signImageBlob,
     optimizePdfBlob: optimizePdfBlob,
     compressImage: compressImage,
     requestSignature: requestSignature,
