@@ -132,7 +132,7 @@
         var data = imageData.data;
         var WHITE_THRESHOLD = 235; // إزالة الخلفية البيضاء كلياً
         // شفافية خفيفة حتى لا تطغى العلامة على النص عند الطباعة أو العرض.
-        var WATERMARK_ALPHA = 32;
+        var WATERMARK_ALPHA = 20;
         for (var i = 0; i < data.length; i += 4) {
           if (data[i + 3] === 0) {
             // البكسل شفاف أصلاً خارج دائرة الشعار — يبقى شفافاً (هذا ما كان يسبب المربع الرمادي)
@@ -169,13 +169,12 @@
     var stamp = await pdfDoc.embedPng(watermarkBytes);
     pdfDoc.getPages().forEach(function (page) {
       var size = page.getSize();
-      // ختم بالغ الصغر في الركن السفلي، مع إبقاء أكبر مساحة ممكنة للنص.
-      var targetSide = Math.min(size.width, size.height) * 0.035;
+      // ختم مركزي كبير وخافت على غرار النموذج، مع عتامة منخفضة لإبقاء النص مقروءاً.
+      var targetSide = Math.min(size.width, size.height) * 0.5;
       var dims = stamp.scale(targetSide / Math.max(stamp.width, stamp.height));
-      var margin = Math.max(6, Math.min(10, Math.min(size.width, size.height) * 0.012));
       page.drawImage(stamp, {
-        x: Math.max(6, size.width - dims.width - margin),
-        y: margin,
+        x: (size.width - dims.width) / 2,
+        y: (size.height - dims.height) / 2,
         width: dims.width,
         height: dims.height,
       });
@@ -259,17 +258,17 @@
     );
   }
 
-  /** فقرة Word تحوي علامة UNEM صغيرة وخافتة في الهامش السفلي الأيمن */
+  /** فقرة Word تحوي ختم UNEM كبيراً وخافتاً في وسط الصفحة */
   function buildDocxWatermarkParagraph(rid) {
-    var size = 340000; // ≈ 0.37 بوصة، علامة صغيرة في الركن السفلي
+    var size = 4000000; // ≈ 4.37 بوصة، قريب من نصف عرض الصفحة القصير
     var docPrId = 809991;
     return (
       '<w:p><w:r><w:rPr/><w:drawing>' +
       '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" ' +
       'behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">' +
       '<wp:simplePos x="0" y="0"/>' +
-      '<wp:positionH relativeFrom="page"><wp:align>right</wp:align></wp:positionH>' +
-      '<wp:positionV relativeFrom="page"><wp:align>bottom</wp:align></wp:positionV>' +
+      '<wp:positionH relativeFrom="page"><wp:align>center</wp:align></wp:positionH>' +
+      '<wp:positionV relativeFrom="page"><wp:align>center</wp:align></wp:positionV>' +
       '<wp:extent cx="' + size + '" cy="' + size + '"/>' +
       '<wp:effectExtent l="0" t="0" r="0" b="0"/>' +
       '<wp:wrapNone/>' +
@@ -446,10 +445,9 @@
       var szMatch = /<p:sldSz\s+cx="(\d+)"\s+cy="(\d+)"/.exec(presXml);
       if (szMatch) { slideCx = parseInt(szMatch[1], 10); slideCy = parseInt(szMatch[2], 10); }
     }
-    var wmSize = Math.round(Math.min(slideCx, slideCy) * 0.035);
-    var wmMargin = Math.round(wmSize * 0.5);
-    var wmX = slideCx - wmSize - wmMargin;
-    var wmY = slideCy - wmSize - wmMargin;
+    var wmSize = Math.round(Math.min(slideCx, slideCy) * 0.5);
+    var wmX = Math.round((slideCx - wmSize) / 2);
+    var wmY = Math.round((slideCy - wmSize) / 2);
 
     var mediaName = "media/unem_watermark.png";
     zip.file("ppt/" + mediaName, watermarkBytes);
@@ -514,7 +512,7 @@
         else sections.C += parts[i]; // النص بلا كود محاذاة يكون وسطياً في Excel.
       }
       var align = !sections.L ? 'L' : (!sections.C ? 'C' : (!sections.R ? 'R' : 'C'));
-      sections[align] += 'UNEM-WATERMARK-v1';
+      sections[align] += '&amp;\"Arial,Bold\"&amp;14&amp;K9FB3A5UNEM-WATERMARK-v1';
       var output = '';
       ['L', 'C', 'R'].forEach(function (key) {
         if (sections[key]) output += '&amp;' + key + sections[key];
@@ -535,7 +533,7 @@
     for (var i = 0; i < sheetPaths.length; i++) {
       var path = sheetPaths[i], xml = await zip.file(path).async("string");
       if (/UNEM-WATERMARK-v1/.test(xml)) { touched = true; continue; }
-      var footer = '<headerFooter><oddFooter>&amp;C&amp;"Arial,Bold"&amp;8UNEM</oddFooter></headerFooter>';
+      var footer = '<headerFooter><oddFooter>&amp;C&amp;"Arial,Bold"&amp;14&amp;K9FB3A5UNEM</oddFooter></headerFooter>';
       var headerFooter = /<headerFooter\b[^>]*>[\s\S]*?<\/headerFooter>/;
       if (headerFooter.test(xml)) {
         xml = xml.replace(headerFooter, function (section) {
@@ -563,7 +561,7 @@
     return zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", compression: "DEFLATE", compressionOptions: { level: 6 } });
   }
 
-  /** ختم صورة أصلية بحجم صغير عند الركن، مع الحفاظ على صيغة الصورة وأبعادها. */
+  /** ختم صورة أصلية كبيراً وخافتاً في الوسط مع الحفاظ على صيغة الصورة وأبعادها. */
   async function signImageBlob(blob) {
     var watermarkBytes = await getWatermarkBytes();
     var image = await createImageBitmap(blob);
@@ -572,10 +570,10 @@
     canvas.width = image.width; canvas.height = image.height;
     var ctx = canvas.getContext("2d");
     ctx.drawImage(image, 0, 0);
-    var side = Math.max(12, Math.round(Math.min(canvas.width, canvas.height) * 0.035));
+    var side = Math.max(12, Math.round(Math.min(canvas.width, canvas.height) * 0.5));
     var scale = side / Math.max(mark.width, mark.height);
-    var w = mark.width * scale, h = mark.height * scale, margin = Math.max(4, Math.round(side * 0.35));
-    ctx.drawImage(mark, Math.max(0, canvas.width - w - margin), Math.max(0, canvas.height - h - margin), w, h);
+    var w = mark.width * scale, h = mark.height * scale;
+    ctx.drawImage(mark, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
     var type = /^(image\/png|image\/jpeg|image\/webp)$/.test(blob.type) ? blob.type : "image/png";
     var out = await new Promise(function (resolve) { canvas.toBlob(resolve, type, 0.94); });
     image.close(); mark.close();
