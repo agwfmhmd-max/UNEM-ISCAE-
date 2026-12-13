@@ -167,7 +167,7 @@
         var data = imageData.data;
         var WHITE_THRESHOLD = 235; // إزالة الخلفية البيضاء كلياً
         // شفافية خفيفة حتى لا تطغى العلامة على النص عند الطباعة أو العرض.
-        var WATERMARK_ALPHA = 20;
+        var WATERMARK_ALPHA = 24;
         for (var i = 0; i < data.length; i += 4) {
           if (data[i + 3] === 0) {
             // البكسل شفاف أصلاً خارج دائرة الشعار — يبقى شفافاً (هذا ما كان يسبب المربع الرمادي)

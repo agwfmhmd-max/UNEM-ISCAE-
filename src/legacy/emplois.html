@@ -863,7 +863,7 @@ const exaNewGroup=()=>({label:'',items:[{time:'',subject:'',room:''}]});
 function exaShrink(file){return new Promise((ok,bad)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);c.toBlob(b=>{URL.revokeObjectURL(u);b?ok(b):bad(new Error('image'))},'image/jpeg',.82)}catch(e){URL.revokeObjectURL(u);bad(e)}};im.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('image'))};im.src=u})}
 async function exaStampImage(blob){
   if(!window.UNEMUpload||typeof window.UNEMUpload.signImageBlob!=='function'){
-    await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/unem-upload.js?v=20261213-2210';s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل أداة ختم الصورة.'));document.head.appendChild(s)});
+    await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/unem-upload.js?v=20261213-2233';s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل أداة ختم الصورة.'));document.head.appendChild(s)});
   }
   if(!window.UNEMUpload||typeof window.UNEMUpload.signImageBlob!=='function')throw new Error('ختم الصور غير متاح.');
   return window.UNEMUpload.signImageBlob(blob);

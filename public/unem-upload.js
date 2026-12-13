@@ -132,7 +132,7 @@
         var data = imageData.data;
         var WHITE_THRESHOLD = 235; // إزالة الخلفية البيضاء كلياً
         // شفافية خفيفة حتى لا تطغى العلامة على النص عند الطباعة أو العرض.
-        var WATERMARK_ALPHA = 20;
+        var WATERMARK_ALPHA = 24;
         for (var i = 0; i < data.length; i += 4) {
           if (data[i + 3] === 0) {
             // البكسل شفاف أصلاً خارج دائرة الشعار — يبقى شفافاً (هذا ما كان يسبب المربع الرمادي)
@@ -512,7 +512,7 @@
         else sections.C += parts[i]; // النص بلا كود محاذاة يكون وسطياً في Excel.
       }
       var align = !sections.L ? 'L' : (!sections.C ? 'C' : (!sections.R ? 'R' : 'C'));
-      sections[align] += '&amp;\"Arial,Bold\"&amp;14&amp;K9FB3A5UNEM-WATERMARK-v1';
+      sections[align] += '&amp;\"Arial,Bold\"&amp;14&amp;K94AA9AUNEM-WATERMARK-v1';
       var output = '';
       ['L', 'C', 'R'].forEach(function (key) {
         if (sections[key]) output += '&amp;' + key + sections[key];
@@ -533,7 +533,7 @@
     for (var i = 0; i < sheetPaths.length; i++) {
       var path = sheetPaths[i], xml = await zip.file(path).async("string");
       if (/UNEM-WATERMARK-v1/.test(xml)) { touched = true; continue; }
-      var footer = '<headerFooter><oddFooter>&amp;C&amp;"Arial,Bold"&amp;14&amp;K9FB3A5UNEM</oddFooter></headerFooter>';
+      var footer = '<headerFooter><oddFooter>&amp;C&amp;"Arial,Bold"&amp;14&amp;K94AA9AUNEM</oddFooter></headerFooter>';
       var headerFooter = /<headerFooter\b[^>]*>[\s\S]*?<\/headerFooter>/;
       if (headerFooter.test(xml)) {
         xml = xml.replace(headerFooter, function (section) {
