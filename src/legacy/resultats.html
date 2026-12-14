@@ -166,8 +166,7 @@
         var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         var data = imageData.data;
         var WHITE_THRESHOLD = 235; // إزالة الخلفية البيضاء كلياً
-        // شفافية خفيفة حتى لا تطغى العلامة على النص عند الطباعة أو العرض.
-        var WATERMARK_ALPHA = 24;
+        var WATERMARK_ALPHA = 100; // خطوط الشعار تبقى واضحة دون حجب النص
         for (var i = 0; i < data.length; i += 4) {
           if (data[i + 3] === 0) {
             // البكسل شفاف أصلاً خارج دائرة الشعار — يبقى شفافاً (هذا ما كان يسبب المربع الرمادي)
@@ -197,16 +196,15 @@
     var PDFDocument = PDFLibRef.PDFDocument;
     var bytes = await blob.arrayBuffer();
     var pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-    var marker = "UNEM-WATERMARK-v1";
-    var existingKeywords = pdfDoc.getKeywords ? pdfDoc.getKeywords() : [];
-    if (!Array.isArray(existingKeywords)) existingKeywords = existingKeywords ? [String(existingKeywords)] : [];
-    if (existingKeywords.indexOf(marker) !== -1) return new Blob([blob], { type: "application/pdf" });
     var stamp = await pdfDoc.embedPng(watermarkBytes);
     pdfDoc.getPages().forEach(function (page) {
       var size = page.getSize();
-      // ختم مركزي كبير وخافت على غرار النموذج، مع عتامة منخفضة لإبقاء النص مقروءاً.
-      var targetSide = Math.min(size.width, size.height) * 0.5;
-      var dims = stamp.scale(targetSide / Math.max(stamp.width, stamp.height));
+      var dims = stamp.scale(0.5);
+      var maxWidth = size.width * 0.6;
+      if (dims.width > maxWidth) {
+        var factor = maxWidth / dims.width;
+        dims = { width: dims.width * factor, height: dims.height * factor };
+      }
       page.drawImage(stamp, {
         x: (size.width - dims.width) / 2,
         y: (size.height - dims.height) / 2,
@@ -214,7 +212,6 @@
         height: dims.height,
       });
     });
-    if (pdfDoc.setKeywords) pdfDoc.setKeywords(existingKeywords.concat([marker]));
     var out = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false });
     return new Blob([out], { type: "application/pdf" });
   }
@@ -293,9 +290,9 @@
     );
   }
 
-  /** فقرة Word تحوي ختم UNEM كبيراً وخافتاً في وسط الصفحة */
+  /** فقرة Word تحوي صورة عائمة خلف النص، مُوسّطة على الصفحة (علامة مائية) */
   function buildDocxWatermarkParagraph(rid) {
-    var size = 4000000; // ≈ 4.37 بوصة، قريب من نصف عرض الصفحة القصير
+    var size = 3600000; // ≈ 3.9 بوصة، حجم متوازن كعلامة مائية مركزية
     var docPrId = 809991;
     return (
       '<w:p><w:r><w:rPr/><w:drawing>' +
@@ -360,10 +357,6 @@
 
         var headerXml = await headerFile.async("string");
         headerXml = ensureXmlNamespaces(headerXml, "w:hdr", OOXML_NS);
-        // إذا رُفع الملف سابقاً، استبدل علامتنا القديمة بدلاً من تكديس أختام.
-        headerXml = headerXml.replace(/<wp:anchor\b[\s\S]*?<\/wp:anchor>/g, function (anchorXml) {
-          return anchorXml.indexOf('name="UNEM_Watermark"') !== -1 ? "" : anchorXml;
-        });
         var headerRelsPath = "word/_rels/" + headerFileName + ".rels";
         var headerRelsFile = zip.file(headerRelsPath);
         var headerRelsXml = headerRelsFile ? await headerRelsFile.async("string") : emptyRelsXml();
@@ -480,7 +473,7 @@
       var szMatch = /<p:sldSz\s+cx="(\d+)"\s+cy="(\d+)"/.exec(presXml);
       if (szMatch) { slideCx = parseInt(szMatch[1], 10); slideCy = parseInt(szMatch[2], 10); }
     }
-    var wmSize = Math.round(Math.min(slideCx, slideCy) * 0.5);
+    var wmSize = Math.round(Math.min(slideCx, slideCy) * 0.55);
     var wmX = Math.round((slideCx - wmSize) / 2);
     var wmY = Math.round((slideCy - wmSize) / 2);
 
@@ -501,10 +494,6 @@
       );
 
       var masterXml = await zip.file(masterPath).async("string");
-      // إزالة ختم UNEM الذي أضافته نسخة سابقة، مع الإبقاء على بقية صور القالب.
-      masterXml = masterXml.replace(/<p:pic\b[\s\S]*?<\/p:pic>/g, function (picXml) {
-        return picXml.indexOf('name="UNEM_Watermark"') !== -1 ? "" : picXml;
-      });
       var spTreeMatch = /(<p:spTree>)([\s\S]*?)(<\/p:spTree>)/.exec(masterXml);
       if (!spTreeMatch) continue;
 
@@ -557,27 +546,6 @@
       return { blob: file, mime: file.type || infoFor(file.name).mime, ext: extOf(file.name) };
     }
     return { blob: best, mime: "image/jpeg", ext: "jpg" };
-  }
-
-  /** ختم صورة أصلية بختم مركزي خافت مع الحفاظ على صيغة الصورة وأبعادها. */
-  async function signImageBlob(blob) {
-    var watermarkBytes = await getWatermarkBytes();
-    var image = await createImageBitmap(blob);
-    var mark = await createImageBitmap(new Blob([watermarkBytes], { type: "image/png" }));
-    var canvas = document.createElement("canvas");
-    canvas.width = image.width; canvas.height = image.height;
-    var ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("تعذر إنشاء مساحة معالجة الصورة.");
-    ctx.drawImage(image, 0, 0);
-    var side = Math.max(12, Math.round(Math.min(canvas.width, canvas.height) * 0.5));
-    var scale = side / Math.max(mark.width, mark.height);
-    var w = mark.width * scale, h = mark.height * scale;
-    ctx.drawImage(mark, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-    var type = /^(image\/png|image\/jpeg|image\/webp)$/.test(blob.type) ? blob.type : "image/png";
-    var out = await new Promise(function (resolve) { canvas.toBlob(resolve, type, 0.94); });
-    image.close(); mark.close();
-    if (!out) throw new Error("تعذر إنشاء الصورة المختومة.");
-    return out;
   }
 
   /** تحويل صورة إلى PDF بحجم صفحة مناسب ثم إعادة استخدامها في مسار توقيع PDF. */
@@ -769,7 +737,6 @@
     validateFile: validateFile,
     prepareFile: prepareFile,
     signPdfBlob: signPdfBlob,
-    signImageBlob: signImageBlob,
     signDocxBlob: signDocxBlob,
     signPptxBlob: signPptxBlob,
     optimizePdfBlob: optimizePdfBlob,
@@ -1889,11 +1856,27 @@ body.fp-open{ overflow:hidden !important; }
     <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
         <div style="flex: 1; display: flex; justify-content: flex-start;">
             <a href="/" class="btn-home" onclick="event.stopPropagation();">
-                🏠 الرئيسية
+                <i class="ic ic-home"></i> الرئيسية
             </a>
         </div>
         <div style="text-align: center; flex: 2;">
-            <h1>🎓 ISCAE Résultats</h1>
+            <h1 class="logo-lockup" aria-label="ISCAE Résultats">
+                <span class="logo-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="100%" height="100%">
+                        <defs>
+                            <linearGradient id="lgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#f5b942"/><stop offset="1" stop-color="#c98a12"/></linearGradient>
+                        </defs>
+                        <path d="M32 11 L60 25 L32 39 L4 25 Z" fill="url(#lgGold)"/>
+                        <path d="M16 33.5 V45 C16 50 48 50 48 45 V33.5 L32 41.5 Z" fill="#fff" opacity=".95"/>
+                        <path d="M56 28 V43" stroke="#ffe9a8" stroke-width="2.6" stroke-linecap="round"/>
+                        <circle cx="56" cy="46" r="3.2" fill="#f5b942"/>
+                    </svg>
+                </span>
+                <span class="logo-text">
+                    <span class="logo-main">ISCAE</span>
+                    <span class="logo-sub">Résultats</span>
+                </span>
+            </h1>
             <div class="top-dev">UNEM ISCAE</div>
         </div>
         <div style="flex: 1;"></div>
@@ -1902,10 +1885,10 @@ body.fp-open{ overflow:hidden !important; }
 
 <div id="admin-modal" class="modal-overlay">
     <div class="modal-box">
-        <span class="close-modal" onclick="closeAdmin()">✖</span>
+        <span class="close-modal" onclick="closeAdmin()"><i class="ic ic-x"></i></span>
         
         <div id="admin-login-step">
-            <h2>🔐 دخول الإدارة</h2>
+            <h2> دخول الإدارة</h2>
             <div class="form-group">
                 <label>البريد الإلكتروني:</label>
                 <input type="email" id="admin-email" placeholder="example@email.com" style="text-align: left; direction: ltr;">
@@ -1919,17 +1902,17 @@ body.fp-open{ overflow:hidden !important; }
         </div>
 
         <div id="admin-upload-step" style="display:none;">
-            <h2>📤 لوحة تحكم المشرف</h2>
+            <h2> لوحة تحكم المشرف</h2>
             <!-- ملاحظة: نماذج الرفع الفصلي والسنوي انتقلت داخل "خانة الرفع"
-                 → بطاقة الرفع → الرفع الفردي، مع الحفاظ على نفس الحقول والمعرّفات
+ بطاقة الرفع الرفع الفردي، مع الحفاظ على نفس الحقول والمعرّفات
                  والدوال (uploadFiles / uploadAnnualFiles) دون أي تغيير. -->
 
             <!-- ============================================================
-                 ✨ PRO ACTIONS HUB — Three premium action cards that each open
+ PRO ACTIONS HUB — Three premium action cards that each open
                  a dedicated full-page workspace:
-                   • 🚀 Bulk Upload
-                   • 📊 Success Statistics
-                   • 🧹 Bulk Delete (entire semester)
+                   • Bulk Upload
+                   • Success Statistics
+                   • Bulk Delete (entire semester)
                  The original IDs, handlers, and DOM elements are preserved
                  verbatim inside each full-page sheet so all existing JS keeps
                  working without any change.
@@ -1970,46 +1953,46 @@ body.fp-open{ overflow:hidden !important; }
 
             <div class="pro-hub">
                 <button type="button" class="pro-card pc-upload" onclick="openAdminSheet('sheet-upload-hub')">
-                    <span class="pc-icon">📤</span>
+                    <span class="pc-icon"><i class="ic ic-upload"></i></span>
                     <div class="pc-title">الرفع</div>
                     <div class="pc-desc">مركز الرفع: اختر بين الرفع الجماعي الذكي أو الرفع الفردي (فصلي / سنوي).</div>
-                    <span class="pc-cta">فتح الصفحة ←</span>
+                    <span class="pc-cta">فتح الصفحة </span>
                 </button>
 
-                <button type="button" class="pro-card pc-stats" onclick="openAdminSheet('sheet-stats'); setTimeout(function(){ try{ loadSuccessStats(); }catch(e){} }, 60);">
-                    <span class="pc-icon">📊</span>
+                <button type="button" class="pro-card pc-stats" data-admin-only="1" onclick="openAdminSheet('sheet-stats'); setTimeout(function(){ try{ loadSuccessStats(); }catch(e){} }, 60);">
+                    <span class="pc-icon"><i class="ic ic-chart"></i></span>
                     <div class="pc-title">إحصائيات النجاح</div>
                     <div class="pc-desc">نسب النجاح لكل التخصصات والمستويات والفصول التي تم رفعها.</div>
-                    <span class="pc-cta">فتح الصفحة ←</span>
+                    <span class="pc-cta">فتح الصفحة </span>
                 </button>
 
-                <button type="button" class="pro-card pc-delete" onclick="openAdminSheet('sheet-bulk-delete')">
-                    <span class="pc-icon">🧹</span>
+                <button type="button" class="pro-card pc-delete" data-admin-only="1" onclick="openAdminSheet('sheet-bulk-delete')">
+                    <span class="pc-icon"><i class="ic ic-trash"></i></span>
                     <div class="pc-title">حذف فصل كامل</div>
                     <div class="pc-desc">حذف نتائج فصل (S1…S6 أو Annuel) لكل التخصصات والمستويات دفعة واحدة.</div>
-                    <span class="pc-cta">فتح الصفحة ←</span>
+                    <span class="pc-cta">فتح الصفحة </span>
                 </button>
 
-                <button type="button" class="pro-card pc-display" onclick="openAdminSheet('sheet-display-settings'); populateDisplaySettingsForm();">
-                    <span class="pc-icon">⚙️</span>
+                <button type="button" class="pro-card pc-display" data-admin-only="1" onclick="openAdminSheet('sheet-display-settings'); populateDisplaySettingsForm();">
+                    <span class="pc-icon"><i class="ic ic-sliders"></i></span>
                     <div class="pc-title">إعدادات العرض</div>
                     <div class="pc-desc">تحكم بعرض النتائج: سنوي / فصلي / كلاهما، سنة واحدة أو كل السنوات، وأي نتيجة تظهر أولاً عند البحث.</div>
-                    <span class="pc-cta">فتح الصفحة ←</span>
+                    <span class="pc-cta">فتح الصفحة </span>
                 </button>
 
                 <button type="button" class="pro-card pc-grad" onclick="openAdminSheet('sheet-grad-rank'); populateGradRankForm();">
-                    <span class="pc-icon">🎓</span>
+                    <span class="pc-icon"><i class="ic ic-cap"></i></span>
                     <div class="pc-title">Classement des Étudiants sortants</div>
                     <div class="pc-desc">رفع ملفات Excel لترتيب الطلاب المتخرجين، تحديد السنة الجامعية، وإظهار أو إخفاء الزر للزوار.</div>
-                    <span class="pc-cta">فتح الصفحة ←</span>
+                    <span class="pc-cta">فتح الصفحة </span>
                 </button>
             </div>
 
             <!-- ===================== FULL-PAGE SHEET: UPLOAD HUB (جماعي / فردي) ===================== -->
             <div id="sheet-upload-hub" class="admin-sheet">
                 <div class="as-header as-hdr-upload">
-                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-upload-hub')">→ رجوع</button>
-                    <div class="as-title">📤 الرفع — اختر الوضع</div>
+                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-upload-hub')"> رجوع</button>
+                    <div class="as-title"> الرفع — اختر الوضع</div>
                     <div style="width:60px;"></div>
                 </div>
                 <div class="as-body">
@@ -2021,22 +2004,22 @@ body.fp-open{ overflow:hidden !important; }
                     </div>
                     <div class="pro-hub">
                         <button type="button" class="pro-card pc-upload" onclick="closeAdminSheet('sheet-upload-hub'); openAdminSheet('sheet-bulk-upload');">
-                            <span class="pc-icon">🚀</span>
+                            <span class="pc-icon"><i class="ic ic-zap"></i></span>
                             <div class="pc-title">الرفع الجماعي</div>
                             <div class="pc-desc">رفع عدة ملفات PDF لفصول وتخصصات مختلفة دفعة واحدة مع التصنيف التلقائي.</div>
-                            <span class="pc-cta">فتح الصفحة ←</span>
+                            <span class="pc-cta">فتح الصفحة </span>
                         </button>
                         <button type="button" class="pro-card pc-display" onclick="closeAdminSheet('sheet-upload-hub'); openAdminSheet('sheet-individual-upload');">
-                            <span class="pc-icon">📝</span>
+                            <span class="pc-icon"><i class="ic ic-file"></i></span>
                             <div class="pc-title">الرفع الفردي</div>
                             <div class="pc-desc">رفع نتائج فصل واحد (S1…S6) أو نتائج سنوية (Annuel) بشكل يدوي مع اختيار التخصص والمستوى.</div>
-                            <span class="pc-cta">فتح الصفحة ←</span>
+                            <span class="pc-cta">فتح الصفحة </span>
                         </button>
-                        <button type="button" class="pro-card pc-display" onclick="closeAdminSheet('sheet-upload-hub'); openAdminSheet('sheet-auto-sync');">
-                            <span class="pc-icon">🤖</span>
+                        <button type="button" class="pro-card pc-display" data-admin-only="1" onclick="closeAdminSheet('sheet-upload-hub'); openAdminSheet('sheet-auto-sync');">
+                            <span class="pc-icon"><i class="ic ic-refresh"></i></span>
                             <div class="pc-title">الرفع التلقائي من ISCAE</div>
                             <div class="pc-desc">مراقبة iscae.mr/resultats كل دقيقة، ورفع نتائج أي Semestre أو Résultat Annuel تلقائياً مع إشعار بالإيميل.</div>
-                            <span class="pc-cta">فتح الصفحة ←</span>
+                            <span class="pc-cta">فتح الصفحة </span>
                         </button>
                     </div>
                 </div>
@@ -2045,13 +2028,13 @@ body.fp-open{ overflow:hidden !important; }
             <!-- ===================== FULL-PAGE SHEET: INDIVIDUAL UPLOAD (فصلي + سنوي) ===================== -->
             <div id="sheet-individual-upload" class="admin-sheet">
                 <div class="as-header as-hdr-upload">
-                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-individual-upload'); openAdminSheet('sheet-upload-hub');">→ رجوع</button>
-                    <div class="as-title">📝 الرفع الفردي — فصلي / سنوي</div>
+                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-individual-upload'); openAdminSheet('sheet-upload-hub');"> رجوع</button>
+                    <div class="as-title"> الرفع الفردي — فصلي / سنوي</div>
                     <div style="width:60px;"></div>
                 </div>
                 <div class="as-body">
                     <div class="as-card">
-                        <h2 style="margin-top:0;">📤 رفع النتائج (دمج وترتيب تلقائي)</h2>
+                        <h2 style="margin-top:0;"> رفع النتائج (دمج وترتيب تلقائي)</h2>
                         <div class="form-group">
                             <label>السنة الجامعية:</label>
                             <div class="year-picker" data-yp="up-year">
@@ -2082,9 +2065,9 @@ body.fp-open{ overflow:hidden !important; }
                         <div class="form-group"><label>الفصل:</label><select id="up-semester"></select></div>
 
                         <div class="file-input-wrapper">
-                            <label>📄 ملف أو ملفات النتائج (PDF):</label>
+                            <label> ملف أو ملفات النتائج (PDF):</label>
                             <input type="file" id="file-details" accept="application/pdf,.pdf" multiple>
-                            <small style="display:block; color:#666; font-size:0.85rem; margin-top:8px;">💡 يمكنك تحديد ملف واحد، أو تحديد عدة ملفات معاً وسيقوم النظام بدمجها تلقائياً.</small>
+                            <small style="display:block; color:#666; font-size:0.85rem; margin-top:8px;"> يمكنك تحديد ملف واحد، أو تحديد عدة ملفات معاً وسيقوم النظام بدمجها تلقائياً.</small>
                         </div>
 
                         <button class="admin-btn" style="margin-top:20px; background:var(--primary); color:white;" onclick="uploadFiles()">دمج، استخراج البيانات والرفع</button>
@@ -2093,7 +2076,7 @@ body.fp-open{ overflow:hidden !important; }
                     </div>
 
                     <div class="as-card" style="margin-top:18px;">
-                        <h2 style="margin-top:0; color:#7c3aed;">📅 رفع النتائج السنوية (Résultat Annuel)</h2>
+                        <h2 style="margin-top:0; color:#7c3aed;"> رفع النتائج السنوية (Résultat Annuel)</h2>
                         <div class="form-group">
                             <label>السنة الجامعية:</label>
                             <div class="year-picker" data-yp="up-annual-year">
@@ -2126,9 +2109,9 @@ body.fp-open{ overflow:hidden !important; }
                             </select>
                         </div>
                         <div class="file-input-wrapper">
-                            <label>📄 ملف أو ملفات النتائج السنوية (PDF):</label>
+                            <label> ملف أو ملفات النتائج السنوية (PDF):</label>
                             <input type="file" id="file-annual" accept="application/pdf,.pdf" multiple>
-                            <small style="display:block; color:#666; font-size:0.85rem; margin-top:8px;">💡 يمكنك تحديد ملف واحد، أو تحديد عدة ملفات معاً وسيقوم النظام بدمجها تلقائياً.</small>
+                            <small style="display:block; color:#666; font-size:0.85rem; margin-top:8px;"> يمكنك تحديد ملف واحد، أو تحديد عدة ملفات معاً وسيقوم النظام بدمجها تلقائياً.</small>
                         </div>
                         <button class="admin-btn" style="margin-top:20px; background:#7c3aed; color:white;" onclick="uploadAnnualFiles()">دمج، استخراج البيانات والرفع (سنوي)</button>
                         <div id="upload-annual-status" style="margin-top:15px; font-weight:bold; font-size:0.9rem; text-align:center;"></div>
@@ -2140,22 +2123,22 @@ body.fp-open{ overflow:hidden !important; }
             <!-- ===================== FULL-PAGE SHEET: AUTO SYNC (ISCAE) ===================== -->
             <div id="sheet-auto-sync" class="admin-sheet">
                 <div class="as-header as-hdr-upload">
-                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-auto-sync'); openAdminSheet('sheet-upload-hub');">→ رجوع</button>
-                    <div class="as-title">🤖 الرفع التلقائي من ISCAE</div>
+                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-auto-sync'); openAdminSheet('sheet-upload-hub');"> رجوع</button>
+                    <div class="as-title"> الرفع التلقائي من ISCAE</div>
                     <span style="width:60px;"></span>
                 </div>
                 <div class="as-body">
                     <div class="as-card">
                         <p style="font-size:0.9rem; color:#475569; margin:0 0 12px 0; line-height:1.7;">
                             يفحص <b>iscae.mr/resultats</b> كل 20 ثانية. عند ظهور نتائج Semestre أو Résultat Annuel جديدة (غير موجودة في النظام، ومنشورة خلال آخر 14 يوماً) يتم تنزيلها ومعالجتها ورفعها بنفس خط الرفع الجماعي، ثم يُرسل إشعار إلى <b dir="ltr">agwfmhmd@gmail.com</b>.
-                            <br>⚠️ يعمل ما دامت هذه الصفحة مفتوحة وأنت مسجّل كمشرف.
+                            <br> يعمل ما دامت هذه الصفحة مفتوحة وأنت مسجّل كمشرف.
                         </p>
                         <label style="display:flex; align-items:center; gap:8px; font-weight:800; margin-bottom:10px;">
                             <input type="checkbox" id="as-enabled" onchange="UnemAutoSync.setEnabled(this.checked)"> تفعيل المراقبة التلقائية (كل 20 ثانية)
                         </label>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                            <button type="button" class="admin-btn" style="background:#0ea5e9; color:#fff;" onclick="UnemAutoSync.runNow()">🔎 فحص الآن</button>
-                            <button type="button" class="admin-btn" style="background:#64748b; color:#fff;" onclick="UnemAutoSync.testMail()">✉️ إيميل تجريبي</button>
+                            <button type="button" class="admin-btn" style="background:#0ea5e9; color:#fff;" onclick="UnemAutoSync.runNow()"> فحص الآن</button>
+                            <button type="button" class="admin-btn" style="background:#64748b; color:#fff;" onclick="UnemAutoSync.testMail()"> إيميل تجريبي</button>
                         </div>
                         <div id="as-status" style="margin-top:12px; font-weight:700; font-size:0.9rem;">—</div>
                         <div id="as-log" style="margin-top:10px; font-size:0.8rem; max-height:300px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px;"></div>
@@ -2166,8 +2149,8 @@ body.fp-open{ overflow:hidden !important; }
             <!-- ===================== FULL-PAGE SHEET: BULK UPLOAD ===================== -->
             <div id="sheet-bulk-upload" class="admin-sheet">
                 <div class="as-header as-hdr-upload">
-                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-bulk-upload')">→ رجوع</button>
-                    <div class="as-title">🚀 رفع جماعي ذكي — عدة فصول/تخصصات</div>
+                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-bulk-upload')"> رجوع</button>
+                    <div class="as-title"> رفع جماعي ذكي — عدة فصول/تخصصات</div>
                     <span style="width:78px;"></span>
                 </div>
                 <div class="as-body">
@@ -2186,13 +2169,13 @@ body.fp-open{ overflow:hidden !important; }
                         </div>
 
                         <div class="file-input-wrapper">
-                            <label>📄 اختر كل ملفات PDF التي تريد رفعها معاً:</label>
+                            <label> اختر كل ملفات PDF التي تريد رفعها معاً:</label>
                             <input type="file" id="file-bulk" accept="application/pdf,.pdf" multiple onchange="prepareBulkUploadTable()">
                             <small style="display:block; color:#666; font-size:0.85rem; margin-top:8px;">
-                                💡 يمكنك اختيار عشرات الملفات في وقت واحد ولكل التخصصات. الملفات التي لها نفس (التخصص + المستوى + الفصل + السنة) سيتم <b>دمجها تلقائياً</b>.
-                                <br>📱 على الهاتف: يمكنك الاختيار على <b>دفعات متعددة</b> — كل اختيار جديد <b>يُضاف</b> إلى القائمة ولا يحذف ما سبق.
+ يمكنك اختيار عشرات الملفات في وقت واحد ولكل التخصصات. الملفات التي لها نفس (التخصص + المستوى + الفصل + السنة) سيتم <b>دمجها تلقائياً</b>.
+                                <br> على الهاتف: يمكنك الاختيار على <b>دفعات متعددة</b> — كل اختيار جديد <b>يُضاف</b> إلى القائمة ولا يحذف ما سبق.
                             </small>
-                            <button type="button" style="margin-top:8px; background:#64748b; color:white; border:none; border-radius:8px; padding:8px 14px; font-size:0.85rem; cursor:pointer;" onclick="clearBulkFiles()">🗑️ مسح قائمة الملفات المختارة</button>
+                            <button type="button" style="margin-top:8px; background:#64748b; color:white; border:none; border-radius:8px; padding:8px 14px; font-size:0.85rem; cursor:pointer;" onclick="clearBulkFiles()"> مسح قائمة الملفات المختارة</button>
                         </div>
 
                         <div id="bulk-preview-wrap" style="display:none; margin-top:15px;">
@@ -2215,7 +2198,7 @@ body.fp-open{ overflow:hidden !important; }
                             </div>
                         </div>
 
-                        <button class="admin-btn" style="margin-top:20px; background:#0ea5e9; color:white;" onclick="bulkUploadFiles()">🚀 بدء الرفع الجماعي الذكي</button>
+                        <button class="admin-btn" style="margin-top:20px; background:#0ea5e9; color:white;" onclick="bulkUploadFiles()"> بدء الرفع الجماعي الذكي</button>
                         <div id="upload-bulk-status" style="margin-top:15px; font-weight:bold; font-size:0.95rem; text-align:center; white-space:pre-line;"></div>
                         <div id="upload-bulk-log" style="margin-top:10px; font-size:0.8rem; max-height:280px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; display:none;"></div>
                     </div>
@@ -2225,9 +2208,9 @@ body.fp-open{ overflow:hidden !important; }
             <!-- ===================== FULL-PAGE SHEET: STATISTICS ===================== -->
             <div id="sheet-stats" class="admin-sheet">
                 <div class="as-header as-hdr-stats">
-                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-stats')">→ رجوع</button>
-                    <div class="as-title">📊 إحصائيات النجاح</div>
-                    <button type="button" class="as-back" onclick="loadSuccessStats()">🔄 تحديث</button>
+                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-stats')"> رجوع</button>
+                    <div class="as-title"> إحصائيات النجاح</div>
+                    <button type="button" class="as-back" onclick="loadSuccessStats()"> تحديث</button>
                 </div>
                 <div class="as-body">
                     <div class="as-card">
@@ -2236,19 +2219,19 @@ body.fp-open{ overflow:hidden !important; }
                         </p>
                         <div id="stats-filters" style="display:none; gap:10px; flex-wrap:wrap; margin:6px 0 10px; padding:12px; background:linear-gradient(135deg,#f0f9ff,#e0f2fe); border:1px solid #bae6fd; border-radius:14px;">
                             <div style="flex:1; min-width:140px;">
-                                <label style="font-size:0.78rem; color:#0c4a6e; font-weight:800; display:block; margin-bottom:4px;">📅 السنة الجامعية</label>
+                                <label style="font-size:0.78rem; color:#0c4a6e; font-weight:800; display:block; margin-bottom:4px;"> السنة الجامعية</label>
                                 <select id="stats-f-year" onchange="renderSuccessStats()" style="width:100%; padding:9px; border-radius:10px; border:1px solid #7dd3fc; font-weight:700; background:#fff;"></select>
                             </div>
                             <div style="flex:1; min-width:140px;">
-                                <label style="font-size:0.78rem; color:#0c4a6e; font-weight:800; display:block; margin-bottom:4px;">🎓 التخصص</label>
+                                <label style="font-size:0.78rem; color:#0c4a6e; font-weight:800; display:block; margin-bottom:4px;"> التخصص</label>
                                 <select id="stats-f-major" onchange="renderSuccessStats()" style="width:100%; padding:9px; border-radius:10px; border:1px solid #7dd3fc; font-weight:700; background:#fff;"></select>
                             </div>
                             <div style="flex:1; min-width:140px;">
-                                <label style="font-size:0.78rem; color:#0c4a6e; font-weight:800; display:block; margin-bottom:4px;">🏷️ المستوى</label>
+                                <label style="font-size:0.78rem; color:#0c4a6e; font-weight:800; display:block; margin-bottom:4px;"> المستوى</label>
                                 <select id="stats-f-level" onchange="renderSuccessStats()" style="width:100%; padding:9px; border-radius:10px; border:1px solid #7dd3fc; font-weight:700; background:#fff;"></select>
                             </div>
                             <div style="flex:1; min-width:140px;">
-                                <label style="font-size:0.78rem; color:#0c4a6e; font-weight:800; display:block; margin-bottom:4px;">📚 الفصل</label>
+                                <label style="font-size:0.78rem; color:#0c4a6e; font-weight:800; display:block; margin-bottom:4px;"> الفصل</label>
                                 <select id="stats-f-semester" onchange="renderSuccessStats()" style="width:100%; padding:9px; border-radius:10px; border:1px solid #7dd3fc; font-weight:700; background:#fff;"></select>
                             </div>
                         </div>
@@ -2263,22 +2246,22 @@ body.fp-open{ overflow:hidden !important; }
             <!-- ===================== FULL-PAGE SHEET: BULK DELETE ===================== -->
             <div id="sheet-bulk-delete" class="admin-sheet">
                 <div class="as-header as-hdr-delete">
-                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-bulk-delete')">→ رجوع</button>
-                    <div class="as-title">🗑️ مركز الحذف</div>
+                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-bulk-delete')"> رجوع</button>
+                    <div class="as-title"> مركز الحذف</div>
                     <span style="width:78px;"></span>
                 </div>
                 <div class="as-body">
                     <div class="as-card" style="border:1px solid #fecaca;">
-                        <h3 style="margin:0 0 12px 0; color:#b91c1c; font-size:1.05rem;">🧹 حذف فصل / سنوي (جميع التخصصات)</h3>
+                        <h3 style="margin:0 0 12px 0; color:#b91c1c; font-size:1.05rem;"> حذف فصل / سنوي (جميع التخصصات)</h3>
                         <div style="background:linear-gradient(135deg,#fef2f2,#fee2e2); border:1px solid #fecaca; border-radius:14px; padding:16px; margin-bottom:18px;">
                             <p style="font-size:0.92rem; color:#7f1d1d; margin:0; line-height:1.75; font-weight:600;">
-                                ⚠️ تنبيه: اختر فصلاً (S1…S6 أو Annuel أو الكل) وسنة جامعية (أو كل السنوات) ليتم حذف النتائج <b>نهائياً</b>
+ تنبيه: اختر فصلاً (S1…S6 أو Annuel أو الكل) وسنة جامعية (أو كل السنوات) ليتم حذف النتائج <b>نهائياً</b>
                                 لكل التخصصات والمستويات — مع كل ملفاتها على Cloudinary و Supabase Storage.
                                 هذه العملية لا يمكن التراجع عنها.
                             </p>
                         </div>
                         <div class="form-group">
-                            <label>🎯 الفصل المستهدف:</label>
+                            <label> الفصل المستهدف:</label>
                             <select id="bulk-sem-select" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem;">
                                 <option value="S1">S1</option>
                                 <option value="S2">S2</option>
@@ -2287,11 +2270,11 @@ body.fp-open{ overflow:hidden !important; }
                                 <option value="S5">S5</option>
                                 <option value="S6">S6</option>
                                 <option value="ANNUEL">Annuel (السنوي)</option>
-                                <option value="__ALL__">🌐 كل الفصول (فصلي + سنوي)</option>
+                                <option value="__ALL__"> كل الفصول (فصلي + سنوي)</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>📅 السنة الجامعية:</label>
+                            <label> السنة الجامعية:</label>
                             <div class="year-picker" data-yp="bulk-del-year">
                                 <button type="button" class="yp-btn yp-minus" onclick="adjustYear('bulk-del-year',-1)" aria-label="السنة السابقة">−</button>
                                 <input type="text" id="bulk-del-year" class="yp-display" readonly>
@@ -2299,21 +2282,21 @@ body.fp-open{ overflow:hidden !important; }
                             </div>
                             <label class="yp-all-toggle">
                                 <input type="checkbox" id="bulk-del-all-years" onchange="toggleYearPicker('bulk-del-year', this.checked)">
-                                <span>🌐 كل السنوات (تجاهل السنة المختارة)</span>
+                                <span> كل السنوات (تجاهل السنة المختارة)</span>
                             </label>
                         </div>
-                        <button class="admin-btn" style="background:#b91c1c; color:#fff; width:100%; margin-top:6px;" onclick="deleteEntireSemester()">🧹 تنفيذ الحذف</button>
+                        <button class="admin-btn" style="background:#b91c1c; color:#fff; width:100%; margin-top:6px;" onclick="deleteEntireSemester()"> تنفيذ الحذف</button>
                         <div id="bulk-delete-status" style="margin-top:14px; font-size:0.9rem; text-align:center; color:#475569; white-space:pre-line;"></div>
                     </div>
 
                     <div class="as-card" style="border:1px solid #fecaca; margin-top:18px;">
-                        <h3 style="margin:0 0 8px 0; color:#dc2626; font-size:1.05rem;">🗑️ حذف ملف نتائج فصل (فردي)</h3>
+                        <h3 style="margin:0 0 8px 0; color:#dc2626; font-size:1.05rem;"> حذف ملف نتائج فصل (فردي)</h3>
                         <p style="font-size:0.85rem; color:#475569; margin:0 0 12px 0;">
                             احذف نتائج أي فصل مباشرة من هنا. سيتم إزالتها من قاعدة البيانات
                             والتخزين ولن تظهر بعد الآن في الموقع.
                         </p>
                         <div class="form-group">
-                            <label>📅 تصفية حسب السنة الجامعية:</label>
+                            <label> تصفية حسب السنة الجامعية:</label>
                             <div class="year-picker" data-yp="del-list-year">
                                 <button type="button" class="yp-btn yp-minus" onclick="adjustYear('del-list-year',-1); if(!document.getElementById('del-list-all-years').checked) loadDeletableResults();" aria-label="السنة السابقة">−</button>
                                 <input type="text" id="del-list-year" class="yp-display" readonly>
@@ -2321,22 +2304,22 @@ body.fp-open{ overflow:hidden !important; }
                             </div>
                             <label class="yp-all-toggle">
                                 <input type="checkbox" id="del-list-all-years" checked onchange="toggleYearPicker('del-list-year', this.checked); loadDeletableResults();">
-                                <span>🌐 كل السنوات</span>
+                                <span> كل السنوات</span>
                             </label>
                         </div>
-                        <button class="admin-btn" style="background:#dc2626; color:#fff;" onclick="loadDeletableResults()">📂 عرض جميع النتائج المرفوعة</button>
+                        <button class="admin-btn" style="background:#dc2626; color:#fff;" onclick="loadDeletableResults()"> عرض جميع النتائج المرفوعة</button>
                         <div id="delete-status" style="margin-top:10px; font-size:0.85rem; text-align:center; color:#475569;"></div>
                         <div id="delete-container" style="margin-top:14px; max-height:420px; overflow-y:auto;"></div>
                     </div>
 
                     <div class="as-card danger-zone-card">
-                        <h3 style="margin:0 0 10px 0; color:#7f1d1d; font-size:1.1rem;">💣 حذف كل النتائج نهائياً (Nuclear)</h3>
+                        <h3 style="margin:0 0 10px 0; color:#7f1d1d; font-size:1.1rem;"> حذف كل النتائج نهائياً (Nuclear)</h3>
                         <p style="font-size:0.88rem; color:#7f1d1d; margin:0 0 14px 0; line-height:1.7; font-weight:600;">
-                            ⚠️ خيار خطير: يمسح <b>كل النتائج</b> من قاعدة البيانات (كل الفصول، كل السنوات، كل التخصصات، كل المستويات)
+ خيار خطير: يمسح <b>كل النتائج</b> من قاعدة البيانات (كل الفصول، كل السنوات، كل التخصصات، كل المستويات)
                             بالإضافة إلى جميع الملفات على Cloudinary و Supabase Storage.
                             <br>سيُطلب منك إدخال <b>Cloudinary API Secret</b> في كل مرة للتأكيد — لن يُحفظ ولن يُقبل التنفيذ بدونه.
                         </p>
-                        <button class="admin-btn" style="background:linear-gradient(135deg,#7f1d1d,#450a0a); color:#fff; width:100%;" onclick="deleteAllResults()">💣 حذف الكل نهائياً — يطلب API</button>
+                        <button class="admin-btn" style="background:linear-gradient(135deg,#7f1d1d,#450a0a); color:#fff; width:100%;" onclick="deleteAllResults()"> حذف الكل نهائياً — يطلب API</button>
                         <div id="delete-all-status" style="margin-top:14px; font-size:0.9rem; text-align:center; color:#7f1d1d; white-space:pre-line; font-weight:700;"></div>
                     </div>
                 </div>
@@ -2345,8 +2328,8 @@ body.fp-open{ overflow:hidden !important; }
             <!-- ===================== FULL-PAGE SHEET: DISPLAY SETTINGS ===================== -->
             <div id="sheet-display-settings" class="admin-sheet">
                 <div class="as-header" style="background:linear-gradient(135deg,#7c3aed,#4c1d95);">
-                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-display-settings')">→ رجوع</button>
-                    <div class="as-title">⚙️ إعدادات العرض</div>
+                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-display-settings')"> رجوع</button>
+                    <div class="as-title"> إعدادات العرض</div>
                     <span style="width:78px;"></span>
                 </div>
                 <div class="as-body">
@@ -2357,7 +2340,7 @@ body.fp-open{ overflow:hidden !important; }
                         </p>
 
                         <div class="form-group">
-                            <label>📄 نوع النتيجة المعروضة (Résultat Annuelle / Semestre):</label>
+                            <label> نوع النتيجة المعروضة (Résultat Annuelle / Semestre):</label>
                             <select id="ds-display-mode" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem;">
                                 <option value="auto">تلقائي (حسب آخر رفع — كالسابق)</option>
                                 <option value="annual">سنوي فقط (Annuelle)</option>
@@ -2368,7 +2351,7 @@ body.fp-open{ overflow:hidden !important; }
                         </div>
 
                         <div class="form-group">
-                            <label>📅 نطاق السنوات (سنة واحدة أو كل السنوات):</label>
+                            <label> نطاق السنوات (سنة واحدة أو كل السنوات):</label>
                             <select id="ds-year-scope" onchange="toggleSingleYearField()" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem;">
                                 <option value="auto">تلقائي (سنة واحدة من يناير إلى غشت، كل السنوات من شتمبر إلى دجمبر — كالسابق)</option>
                                 <option value="single">سنة واحدة محددة يدوياً</option>
@@ -2382,7 +2365,7 @@ body.fp-open{ overflow:hidden !important; }
                         </div>
 
                         <div class="form-group">
-                            <label>🔝 أي نتيجة تظهر أولاً عند البحث برقم التسجيل:</label>
+                            <label> أي نتيجة تظهر أولاً عند البحث برقم التسجيل:</label>
                             <select id="ds-search-priority" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem;">
                                 <option value="auto">تلقائي (السنوي أولاً — كالسابق)</option>
                                 <option value="annual_first">السنوي (Annuelle) أولاً</option>
@@ -2392,7 +2375,7 @@ body.fp-open{ overflow:hidden !important; }
                             <small style="display:block; color:#666; font-size:0.82rem; margin-top:6px;">عندما يكون لدى الطالب أكثر من نتيجة (مثلاً سنوي وفصلي لنفس المستوى)، هذا الإعداد يحدد أيهما يظهر في أعلى القائمة.</small>
                         </div>
 
-                        <button class="admin-btn" style="margin-top:10px; background:#7c3aed; color:white;" onclick="saveSiteDisplaySettings()">💾 حفظ وتطبيق الإعدادات</button>
+                        <button class="admin-btn" style="margin-top:10px; background:#7c3aed; color:white;" onclick="saveSiteDisplaySettings()"> حفظ وتطبيق الإعدادات</button>
                         <div id="display-settings-status" style="margin-top:15px; font-weight:bold; font-size:0.9rem; text-align:center;"></div>
                     </div>
                 </div>
@@ -2402,8 +2385,8 @@ body.fp-open{ overflow:hidden !important; }
             <!-- ===================== FULL-PAGE SHEET: CLASSEMENT DES SORTANTS ===================== -->
             <div id="sheet-grad-rank" class="admin-sheet">
                 <div class="as-header" style="background:linear-gradient(135deg,#4338ca,#312e81);">
-                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-grad-rank')">→ رجوع</button>
-                    <div class="as-title">🎓Classement des Étudiants sortants</div>
+                    <button type="button" class="as-back" onclick="closeAdminSheet('sheet-grad-rank')"> رجوع</button>
+                    <div class="as-title"> Classement des Étudiants sortants</div>
                     <span style="width:78px;"></span>
                 </div>
                 <div class="as-body">
@@ -2414,12 +2397,20 @@ body.fp-open{ overflow:hidden !important; }
                         </p>
 
                         <div class="form-group">
-                            <label>📅 السنة الجامعية:</label>
+                            <label> السنة الجامعية (الافتراضية للملفات التي لا تحمل سنة في اسمها):</label>
                             <input type="text" id="gr-year" placeholder="مثال: 2025-2026" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem; direction:ltr; text-align:center;">
                         </div>
 
                         <div class="form-group">
-                            <label>👁️ حالة الزر عند الزوار:</label>
+                            <label> ظهور هذه السنة للزوار (السنة المكتوبة أعلاه / السنوات المرفوعة):</label>
+                            <select id="gr-year-visible" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem;">
+                                <option value="1">ظاهرة للزوار (تدخل في اختيار السنوات)</option>
+                                <option value="0">مخفية عن الزوار</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label> حالة الزر عند الزوار (عامة لكل السنوات):</label>
                             <select id="gr-visible" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem;">
                                 <option value="1">إظهار الزر في الصفحة الرئيسية</option>
                                 <option value="0">إخفاء الزر (لا يظهر للزوار)</option>
@@ -2427,23 +2418,24 @@ body.fp-open{ overflow:hidden !important; }
                         </div>
 
                         <div class="form-group">
-                            <label>🧩 طريقة النشر:</label>
+                            <label> طريقة النشر:</label>
                             <select id="gr-mode" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem;">
-                                <option value="merge">دمج: تحديث التخصصات المرفوعة فقط والحفاظ على الباقي</option>
-                                <option value="replace">استبدال كامل: حذف كل التخصصات القديمة</option>
+                                <option value="merge">دمج: تحديث التخصصات المرفوعة داخل سنتها والحفاظ على الباقي</option>
+                                <option value="replace">استبدال: حذف تخصصات السنة المرفوعة القديمة فقط (باقي السنوات لا تتأثر)</option>
                             </select>
                         </div>
 
                         <div class="form-group">
-                            <label>📂 ملفات الترتيب (Excel):</label>
+                            <label> ملفات الترتيب (Excel):</label>
                             <input type="file" id="gr-files" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onchange="prepareGradRankFiles()">
                         </div>
 
                         <div id="gr-files-preview" style="margin-top:8px;"></div>
 
-                        <button class="admin-btn" style="margin-top:16px; background:linear-gradient(135deg,#4338ca,#312e81); color:#fff;" onclick="publishGradRank()">🚀 رفع ونشر الكلاسمان</button>
-                        <button class="admin-btn" style="margin-top:10px; background:#0f766e; color:#fff;" onclick="saveGradRankSettingsOnly()">💾 حفظ السنة وحالة الزر فقط</button>
-                        <button class="admin-btn" id="gr-delete-btn" style="margin-top:10px; background:#b91c1c; color:#fff;" onclick="deleteGradRank()">🗑️ حذف الكلاسمان المنشور</button>
+                        <button class="admin-btn" style="margin-top:16px; background:linear-gradient(135deg,#4338ca,#312e81); color:#fff;" onclick="publishGradRank()"> رفع ونشر الكلاسمان</button>
+                        <button class="admin-btn" style="margin-top:10px; background:#0f766e; color:#fff;" onclick="saveGradRankSettingsOnly()"> حفظ حالة الظهور فقط (الزر + السنة)</button>
+                        <button class="admin-btn" id="gr-delete-btn" style="margin-top:10px; background:#b91c1c; color:#fff;" onclick="grDeleteYear()"> حذف السنة المحددة فقط</button>
+                        <button class="admin-btn" id="gr-delete-all-btn" style="margin-top:10px; background:#7f1d1d; color:#fff;" onclick="deleteGradRank()"> حذف كل الكلاسمان (كل السنوات)</button>
 
                         <div id="gr-status" style="margin-top:15px; font-weight:bold; font-size:0.9rem; text-align:center;"></div>
                         <div id="gr-current" style="margin-top:14px; font-size:0.85rem; color:#334155; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; line-height:1.8;"></div>
@@ -2478,7 +2470,7 @@ body.fp-open{ overflow:hidden !important; }
 
 
             <hr style="border: 1px solid #eee; margin: 20px 0;">
-            <button class="admin-btn" style="background:#dc2626; color:white;" onclick="adminLogout()">تسجيل الخروج 🚪</button>
+            <button class="admin-btn" style="background:#dc2626; color:white;" onclick="adminLogout()">تسجيل الخروج </button>
         </div>
     </div>
 </div>
@@ -2486,8 +2478,8 @@ body.fp-open{ overflow:hidden !important; }
 
 <div id="top20-modal" class="modal-overlay">
     <div class="modal-box">
-        <span class="close-modal" onclick="closeTop20Modal()">✖</span>
-        <h2>🏆 تصفية العشرون الأوائل (par semestre)</h2>
+        <span class="close-modal" onclick="closeTop20Modal()"><i class="ic ic-x"></i></span>
+        <h2><i class="ic ic-trophy"></i> تصفية العشرون الأوائل (par semestre)</h2>
         <div class="form-group"><label>السنة الجامعية:</label><select id="t20-year"></select></div>
         <div class="form-group">
             <label>التخصص (Filière)</label>
@@ -2515,8 +2507,8 @@ body.fp-open{ overflow:hidden !important; }
 
 <div id="top20-annual-modal" class="modal-overlay">
     <div class="modal-box">
-        <span class="close-modal" onclick="closeAnnualTop20Modal()">✖</span>
-        <h2>🏆 تصفية العشرون الأوائل (Annuelle)</h2>
+        <span class="close-modal" onclick="closeAnnualTop20Modal()"><i class="ic ic-x"></i></span>
+        <h2><i class="ic ic-trophy"></i> تصفية العشرون الأوائل (Annuelle)</h2>
         <div class="form-group"><label>السنة الجامعية:</label><select id="t20-annual-year"></select></div>
         <div class="form-group">
             <label>التخصص (Filière)</label>
@@ -2551,20 +2543,27 @@ body.fp-open{ overflow:hidden !important; }
         <p style="color:#666; font-size:0.9rem; margin-bottom:20px;">أدخل رقم التسجيل الخاص بك للبحث في جميع الفصول المتاحة.</p>
         <form id="searchForm">
             <div class="form-group"><input type="text" id="matricule" placeholder="رقم التسجيل (مثال: I21567)" style="text-transform: uppercase; text-align: center; direction: ltr; font-size:1.2rem; padding:15px; font-weight:bold;"></div>
-            <div class="btn-group"><button type="button" class="btn-search" onclick="searchAllSemesters()">🔍 إبحث عن نتائجي</button></div>
-            <div id="top20-btn-group" class="btn-group" style="margin-top: 10px; display: none;">
-                <button type="button" id="top20-sem-btn" class="btn-top20" onclick="openTop20Modal()" style="display:none;">🏆 الأوائل (par semestre)</button>
-                <button type="button" id="top20-ann-btn" class="btn-top20" style="background:#7c3aed; display:none;" onclick="openAnnualTop20Modal()">🏆 الأوائل (Annuelle)</button>
+            <div class="btn-group"><button type="button" class="btn-search" onclick="searchAllSemesters()"><i class="ic ic-search"></i> إبحث عن نتائجي</button></div>
+            <div id="top20-btn-group" class="btn-group hub-src" style="margin-top: 10px; display: none;">
+                <button type="button" id="top20-sem-btn" class="btn-top20" onclick="openTop20Modal()" style="display:none;">الأوائل (par semestre)</button>
+                <button type="button" id="top20-ann-btn" class="btn-top20" style="background:#7c3aed; display:none;" onclick="openAnnualTop20Modal()">الأوائل (Annuelle)</button>
             </div>
-            <div class="btn-group" style="margin-top:10px;">
-                <button type="button" class="btn-top20" style="background:linear-gradient(135deg,#059669,#047857); color:#fff; box-shadow:0 6px 16px rgba(5,150,105,0.35);" onclick="openPublicTop10Modal()">أعلى 20 معدلات في المعهد</button>
+            <div class="btn-group hub-src" id="inst-top20-group" style="margin-top:10px;">
+                <button type="button" class="btn-top20" id="inst-top20-btn" style="background:linear-gradient(135deg,#059669,#047857); color:#fff; box-shadow:0 6px 16px rgba(5,150,105,0.35);" onclick="openPublicTop10Modal()">أعلى 20 معدلات في المعهد</button>
+            </div>
+            <div class="btn-group hub-entry-wrap" style="margin-top:12px;">
+                <button type="button" class="btn-hub" id="hub-open-btn" onclick="openHubModal()">
+                    <span class="hub-btn-ico"><svg class="elite-emblem" aria-hidden="true"><use href="#elite-emblem"/></svg></span>
+                    <span class="hub-btn-txt"><b>نخبة ISCAE</b><small>المتفوقون وأصحاب المراتب المتميزة</small></span>
+                    <span class="hub-btn-arrow">‹</span>
+                </button>
             </div>
 
-            <div class="btn-group" id="gr-btn-group" style="margin-top:10px; display:none;">
-                <button type="button" id="gr-public-btn" class="btn-top20" style="background:linear-gradient(135deg,#4338ca,#312e81); color:#fff; box-shadow:0 6px 16px rgba(49,46,129,0.35);" onclick="openGradRankModal()">🎓 Classement des Étudiants sortants</button>
+            <div class="btn-group hub-src" id="gr-btn-group" style="margin-top:10px; display:none;">
+                <button type="button" id="gr-public-btn" class="btn-top20" style="background:linear-gradient(135deg,#4338ca,#312e81); color:#fff; box-shadow:0 6px 16px rgba(49,46,129,0.35);" onclick="openGradRankModal()">Classement des Étudiants sortants</button>
             </div>
         </form>
-        <div id="loader" class="loader">⏳ جاري البحث...</div>
+        <div id="loader" class="loader"><span class="spin"></span>جاري البحث...</div>
         <div id="error-msg" class="error"></div>
     </div>
 
@@ -2591,13 +2590,14 @@ body.fp-open{ overflow:hidden !important; }
         <div class="modal-content" style="max-width:720px; max-height:92vh; overflow-y:auto; padding:0; border-radius:20px; background:linear-gradient(180deg,#eef2ff 0%,#ffffff 60%); border:1px solid #c7d2fe; box-shadow:0 24px 60px rgba(49,46,129,0.25);">
             <div style="position:sticky; top:0; z-index:5; background:linear-gradient(135deg,#4338ca 0%,#312e81 100%); padding:18px 20px; border-radius:20px 20px 0 0; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 4px 14px rgba(49,46,129,0.25);">
                 <button type="button" onclick="closeGradRankModal()" style="cursor:pointer; background:rgba(255,255,255,0.18); color:#fff; border:1.5px solid rgba(255,255,255,0.35); padding:8px 14px; border-radius:12px; font-weight:800; font-size:0.9rem; font-family:inherit; display:inline-flex; align-items:center; gap:6px; backdrop-filter:blur(6px);">← رجوع</button>
-                <h2 style="color:#fff; text-align:center; margin:0; font-size:1.1rem; font-weight:900; letter-spacing:0.3px; text-shadow:0 2px 6px rgba(0,0,0,0.15); flex:1;">🎓 Classement des Étudiants sortants<span id="gr-modal-year" style="display:block; font-size:0.78rem; font-weight:700; opacity:.9; margin-top:3px;"></span></h2>
+                <h2 style="color:#fff; text-align:center; margin:0; font-size:1.1rem; font-weight:900; letter-spacing:0.3px; text-shadow:0 2px 6px rgba(0,0,0,0.15); flex:1;"><i class="ic ic-cap"></i> Classement des Étudiants sortants<span id="gr-modal-year" style="display:block; font-size:0.78rem; font-weight:700; opacity:.9; margin-top:3px;"></span></h2>
                 <span style="width:70px;"></span>
             </div>
             <div style="padding:16px 18px 20px;">
                 <p style="text-align:center; color:#312e81; font-size:0.85rem; margin:0 0 12px; background:#eef2ff; padding:8px 12px; border-radius:10px; border:1px solid #c7d2fe;">اختر التخصص أو ابحث بالاسم / رقم التسجيل، ثم اضغط على الطالب لعرض كل المعدلات.</p>
+                <div id="gr-year-chips" style="display:none;"></div>
                 <div id="gr-major-chips" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:12px;"></div>
-                <input type="text" id="gr-search" oninput="renderGradRankList()" placeholder="🔍 الاسم أو رقم التسجيل..." style="width:100%; padding:12px; border-radius:12px; border:1.5px solid #c7d2fe; font-family:inherit; font-weight:700; font-size:0.95rem; margin-bottom:6px;">
+                <input type="text" id="gr-search" oninput="renderGradRankList()" placeholder="الاسم أو رقم التسجيل..." style="width:100%; padding:12px; border-radius:12px; border:1.5px solid #c7d2fe; font-family:inherit; font-weight:700; font-size:0.95rem; margin-bottom:6px;">
                 <div id="gr-count" style="text-align:center; color:#4338ca; font-size:0.8rem; font-weight:800; margin-bottom:10px;"></div>
                 <div id="gr-status-public" style="text-align:center; color:#4338ca; padding:10px; font-weight:700;"></div>
                 <div id="gr-list"></div>
@@ -2605,11 +2605,30 @@ body.fp-open{ overflow:hidden !important; }
         </div>
     </div>
 
+    <!-- شعار النخبة (يُستعمل عبر <use>) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="elite-emblem" viewBox="0 0 120 120">
+<circle cx="60" cy="60" r="56" fill="#F4B93A"/>
+<polygon points="60.00,30.00 68.23,50.67 90.43,52.11 73.31,66.33 78.81,87.89 60.00,76.00 41.19,87.89 46.69,66.33 29.57,52.11 51.77,50.67" fill="#2a1a7a" stroke="#2a1a7a" stroke-width="5" stroke-linejoin="round"/>
+</symbol></svg>
+
+    <!-- نخبة ISCAE: مدخل موحّد لكل القوائم -->
+    <div id="hub-modal" class="modal-overlay fullpage" style="display:none;" onclick="if(event.target===this)closeHubModal()">
+        <div class="modal-content hub-content">
+            <div class="hub-head">
+                <button type="button" class="hub-close" onclick="closeHubModal()" aria-label="إغلاق"><i class="ic ic-x"></i></button>
+                <div class="hub-trophy"><svg class="elite-emblem" aria-hidden="true"><use href="#elite-emblem"/></svg></div>
+                <h2>نخبة ISCAE</h2>
+                <p>المتفوقون وأصحاب المراتب المتميزة</p>
+            </div>
+            <div class="hub-grid" id="hub-grid"></div>
+        </div>
+    </div>
+
     <div id="celebrationOverlay"></div>
     <div id="results-container"></div>
 
     <div id="top20-container" class="result-card" style="scroll-margin-top: 20px;">
-        <h2 style="color:var(--primary); text-align:center;">🏆 قائمة العشرون الأوائل</h2>
+        <h2 style="color:var(--primary); text-align:center;"><i class="ic ic-trophy"></i> قائمة العشرون الأوائل</h2>
         <p id="top20-info" style="text-align:center; color:#666; direction:ltr; font-weight:bold;"></p>
         <div style="overflow-x:auto;">
             <table>
@@ -2621,9 +2640,68 @@ body.fp-open{ overflow:hidden !important; }
 </div>
 
 <div class="site-footer">
-    Développé par UNEM ISCAE (MDA)
-    <div class="mda-sign" title="MDA" aria-label="MDA — Mohamed Dah Agove"><svg class="mda-seal" viewBox="0 0 100 100" role="img" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="rgba(0,0,0,.22)" stroke="#f5b942" stroke-width="3"/><circle cx="50" cy="50" r="43" fill="none" stroke="#f5b942" stroke-width=".9" stroke-dasharray="1.2 2.6"/><circle cx="50" cy="50" r="38.5" fill="none" stroke="#f5b942" stroke-width="1"/><path d="M50 21l2.6 4.2L50 29.4l-2.6-4.2z" fill="#f5b942"/><text x="50" y="61" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="27" font-weight="700" fill="#fff7e0" letter-spacing="-.5">MDA</text><path d="M30 70h40" stroke="#f5b942" stroke-width="1.6" stroke-linecap="round"/><circle cx="50" cy="77" r="1.7" fill="#f5b942"/></svg></div>
+    <div class="ft-card">
+        <div class="mda-sign" title="MDA" aria-label="MDA — Mohamed Dah Agove"><span class="mda-seal-wrap"><svg class="mda-seal" viewBox="0 0 100 100" role="img" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="rgba(0,0,0,.22)" stroke="#f5b942" stroke-width="3"/><circle cx="50" cy="50" r="43" fill="none" stroke="#f5b942" stroke-width=".9" stroke-dasharray="1.2 2.6"/><circle cx="50" cy="50" r="38.5" fill="none" stroke="#f5b942" stroke-width="1"/><path d="M50 21l2.6 4.2L50 29.4l-2.6-4.2z" fill="#f5b942"/><text x="50" y="61" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="27" font-weight="700" fill="#fff7e0" letter-spacing="-.5">MDA</text><path d="M30 70h40" stroke="#f5b942" stroke-width="1.6" stroke-linecap="round"/><circle cx="50" cy="77" r="1.7" fill="#f5b942"/></svg></span><span class="mda-word">MDA</span></div>
+        <span class="ft-sep" aria-hidden="true"></span>
+        <div class="ft-dev">Développé par <b>UNEM ISCAE</b></div>
+    </div>
 </div>
+
+<script>
+/* 🏆 Hub + helpers (واجهة فقط — يستدعي الدوال الموجودة دون تغييرها) */
+function rcCopyId(btn) {
+    try {
+        const row = btn.closest('.rc-id');
+        const txt = row.querySelector('.info-val').textContent.trim();
+        const done = () => { const o = btn.innerHTML; btn.innerHTML = '<i class="ic ic-check"></i>'; btn.classList.add('ok'); setTimeout(() => { btn.innerHTML = o; btn.classList.remove('ok'); }, 1400); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(done).catch(() => rcCopyFallback(txt, done));
+        } else { rcCopyFallback(txt, done); }
+    } catch (_) {}
+}
+function rcCopyFallback(txt, done) {
+    try {
+        const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();
+    } catch (_) {}
+}
+function _hubVisible(el, groupId) {
+    const g = groupId ? document.getElementById(groupId) : null;
+    if (el && el.style.display === 'none') return false;
+    if (g && g.style.display === 'none') return false;
+    return !!el;
+}
+function openHubModal() {
+    const grid = document.getElementById('hub-grid');
+    if (!grid) return;
+    const items = [];
+    items.push({ cls: 'gold', ico: '<i class="ic ic-crown"></i>', ar: 'أعلى 20 معدلاً في المعهد', fr: 'Top 20 de l\'institut', fn: 'openPublicTop10Modal()' });
+    if (_hubVisible(document.getElementById('top20-sem-btn'), 'top20-btn-group'))
+        items.push({ cls: 'green', ico: '<i class="ic ic-trophy"></i>', ar: 'الأوائل حسب الفصل', fr: 'Premiers par semestre', fn: 'openTop20Modal()' });
+    if (_hubVisible(document.getElementById('top20-ann-btn'), 'top20-btn-group'))
+        items.push({ cls: 'purple', ico: '<i class="ic ic-award"></i>', ar: 'الأوائل السنوي', fr: 'Premiers · Annuelle', fn: 'openAnnualTop20Modal()' });
+    if (_hubVisible(document.getElementById('gr-public-btn'), 'gr-btn-group')) {
+        let yr = ''; try { yr = gradRankConfig && gradRankConfig.year ? ' · ' + gradRankConfig.year : ''; } catch (_) {}
+        items.push({ cls: 'indigo', ico: '<i class="ic ic-cap"></i>', ar: 'تصنيف الطلبة المتخرجين', fr: 'Classement des étudiants sortants' + yr, fn: 'openGradRankModal()' });
+    }
+    grid.innerHTML = items.map((it, i) => `
+        <button type="button" class="hub-card hub-${it.cls}" style="animation-delay:${i * 70}ms" onclick="closeHubModal(); ${it.fn};">
+            <span class="hub-card-ico">${it.ico}</span>
+            <span class="hub-card-txt"><b>${it.ar}</b><small>${it.fr}</small></span>
+            <span class="hub-card-go">‹</span>
+        </button>`).join('');
+    const m = document.getElementById('hub-modal');
+    m.style.display = 'flex';
+    m.scrollTop = 0;
+    document.body.classList.add('fp-open');
+}
+function closeHubModal() {
+    const m = document.getElementById('hub-modal');
+    if (m) m.style.display = 'none';
+    document.body.classList.remove('fp-open');
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHubModal(); });
+</script>
 
 <script>
     const SUPABASE_URL = 'https://daqcwhcmoqnpxtnpwqil.supabase.co';
@@ -2909,7 +2987,7 @@ body.fp-open{ overflow:hidden !important; }
     /**
      * يجهّز الملف قبل الرفع:
      *  • PDF   → إضافة شعار UNEM كعلامة مائية (منطق Signature-UNEM) مع الحفاظ على الجودة
-     *  • صورة  → ضغط ذكي عند الحاجة ثم ختم خفيف في الركن
+     *  • صورة  → ضغط ذكي عند الحاجة فقط
      *  • Office/JSON وغيرها → تُترك كما هي تماماً
      */
     async function prepareResultsBlob(blob, ext) {
@@ -2923,25 +3001,12 @@ body.fp-open{ overflow:hidden !important; }
                 markPreparedResultsBlob(signed);
                 return signed;
             }
-            if (type.startsWith('image/')) {
-                let imageBlob = blob;
-                if (blob.size > 1.5 * 1024 * 1024) {
-                    const compressed = await UNEMUpload.compressImage(new File([blob], 'image.' + (ext || 'jpg'), { type }));
-                    imageBlob = compressed.blob;
-                }
-                const signedImage = await UNEMUpload.signImageBlob(imageBlob);
-                if (!signedImage || signedImage === imageBlob) throw new Error('تعذر ختم الصورة.');
-                markPreparedResultsBlob(signedImage);
-                return signedImage;
+            if (type.startsWith('image/') && blob.size > 1.5 * 1024 * 1024) {
+                const out = await UNEMUpload.compressImage(new File([blob], 'image.' + (ext || 'jpg'), { type }));
+                return out.blob;
             }
         } catch (e) {
-            console.warn('[prepareResultsBlob] تعذرت المعالجة:', e && e.message);
-            if (ext === 'pdf' || (blob && (blob.type || '').toLowerCase().includes('pdf'))) {
-                throw new Error('تعذّر تطبيق ختم UNEM على ملف PDF؛ أُوقف الرفع حتى لا يُحفظ بلا ختم.');
-            }
-            if (blob && (blob.type || '').toLowerCase().startsWith('image/')) {
-                throw new Error('تعذّر تطبيق ختم UNEM على الصورة؛ أُوقف الرفع حتى لا تُحفظ بلا ختم.');
-            }
+            console.warn('[prepareResultsBlob] تعذرت المعالجة، سيتم رفع الملف كما هو:', e && e.message);
         }
         return blob;
     }
@@ -2957,7 +3022,6 @@ body.fp-open{ overflow:hidden !important; }
     async function uploadToCloudinary(blob, publicId, resourceType = 'auto', ext = '', onProgress) {
         // ── توقيع UNEM للـ PDF + ضغط ذكي للصور (Office يبقى كما هو) ──
         blob = await prepareResultsBlob(blob, ext);
-        if (blob && blob.type === 'image/jpeg' && ['png', 'webp'].includes(String(ext).toLowerCase())) ext = 'jpg';
 
         // ── Cloudinary-only upload path ─────────────────────────────────────
         // Large PDFs go directly to the Cloudinary chunk uploader. Do not first
@@ -3377,6 +3441,102 @@ body.fp-open{ overflow:hidden !important; }
         }
     }
 
+    // ============================================================
+    // 🧠 [Memory-safe streaming] — الحل الجذري لتعطل/إغلاق المتصفح على الهاتف
+    // ------------------------------------------------------------
+    // السبب السابق: renderPdfPagesWithText كانت ترسم كل صفحات الـPDF إلى
+    // canvas وتُبقيها كلها حيّة في الذاكرة (مئات الصفحات ≈ مئات الميغابايت)
+    // فيقتل المتصفح التبويب. الآن:
+    //   1) scanPdfPagesLazy: تمرّ على كل الصفحات لقراءة مواضع النصوص فقط
+    //      (بدون أي رسم) — خفيفة جداً.
+    //   2) تُحسب مقاطع الطلاب من النصوص كما كان تماماً.
+    //   3) لا تُرسم إلا الصفحات التي يحتاجها الطالب الحالي، وتُحرَّر
+    //      فور انتهاء الحاجة إليها (≈ صفحتان فقط في الذاكرة).
+    // الناتج (الصور/الصفحات/الترتيب/التفاصيل) مطابق تماماً لما قبل.
+    // ============================================================
+    async function scanPdfPagesLazy(pdf, onProgress) {
+        const total = pdf.numPages;
+        const pages = new Array(total);
+        const concurrency = IS_MOBILE_DEVICE
+            ? 1
+            : Math.min(4, Math.max(2, Math.ceil((navigator.hardwareConcurrency || 4) / 2)));
+        let cursor = 0;
+        let done = 0;
+        async function worker() {
+            while (true) {
+                const i = ++cursor;
+                if (i > total) return;
+                const page = await pdf.getPage(i);
+                try {
+                    const viewport = page.getViewport({ scale: SPLIT_SCALE });
+                    const tc = await page.getTextContent();
+                    const items = tc.items
+                        .filter(it => it.str && it.str.trim().length)
+                        .map(it => {
+                            const tx = pdfjsLib.Util.transform(viewport.transform, it.transform);
+                            const x = tx[4];
+                            const yBaseline = tx[5];
+                            const height = Math.abs(tx[3]) || Math.abs(tx[0]) || 10;
+                            return { x, yTop: yBaseline - height, yBottom: yBaseline, str: it.str.trim() };
+                        });
+                    pages[i - 1] = {
+                        // مقاس مطابق لما كان سيُنتجه canvas (قصّ إلى عدد صحيح)
+                        canvas: { width: Math.floor(viewport.width), height: Math.floor(viewport.height) },
+                        viewport, items, pageNumber: i, rendered: false
+                    };
+                } finally {
+                    try { page.cleanup(); } catch (_) {}
+                }
+                done++;
+                if (onProgress) onProgress(done, total);
+                if (IS_MOBILE_DEVICE && done % 8 === 0) await new Promise(r => setTimeout(r, 0));
+            }
+        }
+        await Promise.all(Array.from({ length: Math.min(concurrency, total) }, worker));
+        return pages;
+    }
+
+    async function renderLazyPage(pdf, pg) {
+        if (!pg || pg.rendered) return;
+        const page = await pdf.getPage(pg.pageNumber);
+        const canvas = document.createElement('canvas');
+        canvas.width  = pg.viewport.width;
+        canvas.height = pg.viewport.height;
+        const ctx = canvas.getContext('2d');
+        try {
+            await page.render({ canvasContext: ctx, viewport: pg.viewport }).promise;
+        } finally {
+            try { page.cleanup(); } catch (_) {}
+        }
+        pg.canvas = canvas;
+        pg.rendered = true;
+    }
+
+    async function ensureLazyPagesRendered(pdf, pages, from, to) {
+        const need = [];
+        for (let p = from; p <= to && p < pages.length; p++) {
+            if (pages[p] && !pages[p].rendered) need.push(pages[p]);
+        }
+        if (IS_MOBILE_DEVICE) {
+            for (const pg of need) await renderLazyPage(pdf, pg);
+        } else {
+            await Promise.all(need.map(pg => renderLazyPage(pdf, pg)));
+        }
+    }
+
+    // يحرّر canvas الصفحات الأقدم (ويُبقي أبعادها كاملة في كائن بديل).
+    function releaseLazyPagesBefore(pages, keepFromPage) {
+        for (let p = 0; p < keepFromPage && p < pages.length; p++) {
+            const pg = pages[p];
+            if (pg && pg.rendered) {
+                const w = pg.canvas.width, h = pg.canvas.height;
+                try { pg.canvas.width = 0; pg.canvas.height = 0; } catch (_) {}
+                pg.canvas = { width: w, height: h };
+                pg.rendered = false;
+            }
+        }
+    }
+
     // Computes per-student segments (start page/Y → end page/Y) from rendered pages.
     function computeStudentSegments(pages) {
         const headerBottom = pages.map(p => detectHeaderBottom(p.items, p.canvas.height));
@@ -3519,11 +3679,14 @@ body.fp-open{ overflow:hidden !important; }
     // Returns { pdfBytes, pageMap, canvasMap, detailsMap }
     async function splitPdfByStudent(arrayBuffer, onStatus) {
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        const pages = await renderPdfPagesWithText(pdf, (i, total) => {
-            if (onStatus) onStatus(`جاري تحليل الصفحة ${i} من ${total}...`);
+        // 🧠 تحليل النصوص فقط (بلا رسم) ثم رسم الصفحات عند الحاجة وتحريرها فوراً.
+        const pages = await scanPdfPagesLazy(pdf, (i, total) => {
+            if (onStatus && (!IS_MOBILE_DEVICE || i === total || i % 5 === 0)) onStatus(`جاري تحليل الصفحة ${i} من ${total}...`);
         });
         const { segments, headerBottom } = computeStudentSegments(pages);
         if (segments.length === 0) {
+            try { await pdf.cleanup(); } catch (_) {}
+            try { await pdf.destroy(); } catch (_) {}
             throw new Error('لم يتم العثور على أي طالب في الملف.');
         }
 
@@ -3566,6 +3729,12 @@ body.fp-open{ overflow:hidden !important; }
         for (let s0 = 0; s0 < segments.length; s0 += BATCH) {
             const batch = segments.slice(s0, s0 + BATCH);
             if (onStatus) onStatus(`جاري إنشاء صفحات الطلاب ${s0 + 1}-${Math.min(s0 + batch.length, segments.length)} من ${segments.length}...`);
+            // 🧠 ارسم فقط الصفحات التي تحتاجها هذه الدفعة.
+            await ensureLazyPagesRendered(
+                pdf, pages,
+                Math.min(...batch.map(sg => sg.startPage)),
+                Math.max(...batch.map(sg => sg.endPage))
+            );
 
             const prepared = await Promise.all(batch.map(async (seg) => {
                 let combined = buildStudentCanvas(pages, headerBottom, seg);
@@ -3612,23 +3781,14 @@ body.fp-open{ overflow:hidden !important; }
             // Free source-page canvases that no remaining segment still needs.
             const nextSeg = segments[s0 + batch.length];
             const keepFromPage = nextSeg ? nextSeg.startPage : Infinity;
-            for (let p = 0; p < keepFromPage && p < pages.length; p++) {
-                const pg = pages[p];
-                if (pg && pg.canvas && pg.canvas.width > 0) {
-                    try { pg.canvas.width = 0; pg.canvas.height = 0; } catch(_) {}
-                }
-            }
+            releaseLazyPagesBefore(pages, keepFromPage);
             await new Promise(r => setTimeout(r, 0));
         }
 
         // Release raster canvases and the pdf.js document before returning. This
         // is the critical point before the network upload and prevents mobile
         // Safari/Chrome from terminating the tab under peak memory pressure.
-        for (const pg of pages) {
-            if (pg && pg.canvas && pg.canvas.width > 0) {
-                try { pg.canvas.width = 0; pg.canvas.height = 0; } catch (_) {}
-            }
-        }
+        releaseLazyPagesBefore(pages, pages.length);
         try { await pdf.cleanup(); } catch (_) {}
         try { await pdf.destroy(); } catch (_) {}
         const pdfBytes = await newPdf.save();
@@ -4131,7 +4291,7 @@ body.fp-open{ overflow:hidden !important; }
     function applyResultsRoleUI() {
         // pc-grad (Classement des Étudiants sortants) متاح لمشرفي الرفع أيضاً،
         // بينما بقية الأدوات (إحصائيات، حذف فصل، إعدادات العرض) تبقى للمشرف الرئيسي فقط.
-        const adminOnly = document.querySelectorAll('.pc-stats, .pc-delete, .pc-display');
+        const adminOnly = document.querySelectorAll('.pc-stats, .pc-delete, [data-admin-only]');
         adminOnly.forEach(el => { el.style.display = isResultsAdmin() ? '' : 'none'; });
         // داخل بطاقة الكلاسمان: الرفع والنشر وحفظ الإعدادات متاحان لمشرف الرفع،
         // أما زر "حذف الكلاسمان المنشور" فيبقى حصرياً للمشرف الرئيسي.
@@ -4150,7 +4310,7 @@ body.fp-open{ overflow:hidden !important; }
         if (note) {
             note.textContent = isResultsAdmin()
                 ? '👑 صلاحية المشرف الرئيسي: كل الأدوات متاحة.'
-                : '🔒 صلاحية مشرف رفع: يمكنك رفع النتائج فقط.';
+                : '🔒 صلاحية مشرف رفع: الرفع الجماعي والرفع الفردي وClassement فقط.';
         }
     }
 
@@ -4823,9 +4983,9 @@ body.fp-open{ overflow:hidden !important; }
         const glow = document.createElement('div'); glow.className = 'glow-background';
         const shine = document.createElement('div'); shine.className = 'shine-effect';
         overlay.appendChild(glow); overlay.appendChild(shine);
-        let badgeHtml = ''; if (isHonorable) badgeHtml = '<span class="success-badge">نتيجة مشرفة 🏆</span>';
+        let badgeHtml = ''; if (isHonorable) badgeHtml = '<span class="success-badge"><i class="ic ic-trophy"></i> نتيجة مشرفة</span>';
         const textEl = document.createElement('div'); textEl.className = 'congrats-floating-text';
-        textEl.innerHTML = `<h2>ألف مبروك النجاح</h2><span class="emojis">🎊🎉</span>${badgeHtml}`;
+        textEl.innerHTML = `<h2>ألف مبروك النجاح</h2><span class="emojis"><i class="ic ic-award" style="width:1em;height:1em;color:#ffd54a"></i></span>${badgeHtml}`;
         overlay.appendChild(textEl);
         for(let i = 0; i < 150; i++) { createConfettiPiece(); } setTimeout(closeCelebration, 8000);
     }
@@ -4855,7 +5015,7 @@ body.fp-open{ overflow:hidden !important; }
         const wrapper = document.createElement('div');
         wrapper.style.cssText = `position: absolute; left: -9999px; top: 0; width: 500px; padding: 40px 25px; background: linear-gradient(135deg, #005C29 0%, #10b981 100%); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; direction: rtl; box-sizing: border-box; border-radius: 20px;`;
         wrapper.innerHTML = `
-            <div style="text-align: center; margin-bottom: 30px;"><p style="color: #ffffff; font-size: 24px; margin: 0; font-weight: 800; line-height: 1.6; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">يهنئكم الاتحاد الوطني لطلبة موريتانيا قسم ISCAE بالنجاح ونتمنى لكم مسيرة موفقة 🌟</p></div>
+            <div style="text-align: center; margin-bottom: 30px;"><p style="color: #ffffff; font-size: 24px; margin: 0; font-weight: 800; line-height: 1.6; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">يهنئكم الاتحاد الوطني لطلبة موريتانيا قسم ISCAE بالنجاح ونتمنى لكم مسيرة موفقة</p></div>
             <div style="background: #ffffff; border-radius: 20px; padding: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); position: relative;">
                 <div style="text-align: center; border-bottom: 2px solid #f0fdf4; padding-bottom: 20px; margin-bottom: 25px;">
                     <div style="display: inline-block; background: #f0fdf4; color: #005C29; padding: 8px 20px; border-radius: 25px; font-size: 16px; font-weight: bold; border: 1px solid #bbf7d0; direction: ltr; margin-bottom: 15px;">${semesterText}</div>
@@ -4925,6 +5085,11 @@ body.fp-open{ overflow:hidden !important; }
             const isAnnual = (f.semester === 'ANNUEL');
             const semesterLabel = isAnnual ? `${f.level} - Annuel` : f.semester;
             const rattrapageHtml = (!isAnnual && showRattrapage) ? buildRattrapageNoticeHtml() : '';
+            // 🎨 عناصر عرض إضافية (لا تؤثر على ترتيب .info-val الذي تعتمد عليه المشاركة والتفاصيل)
+            const _rcInitial = (String(s.name || '').trim().match(/[A-Za-z\u00C0-\u00FF\u0600-\u06FF]/) || ['•'])[0].toUpperCase();
+            const _rcAvgNum = parseFloat(String(s.avg).replace(',', '.'));
+            const _rcPct = isFinite(_rcAvgNum) ? Math.max(0, Math.min(100, _rcAvgNum / 20 * 100)) : 0;
+            const _rcBand = !isFinite(_rcAvgNum) ? 'na' : (_rcAvgNum >= 14 ? 'top' : _rcAvgNum >= 10 ? 'ok' : _rcAvgNum >= 8 ? 'mid' : 'low');
 
             if (s.details && s.details.rows && s.details.rows.length) {
                 window.__detailsDataMap[cardId] = {
@@ -4944,9 +5109,9 @@ body.fp-open{ overflow:hidden !important; }
 
             card.innerHTML = `
                 ${rattrapageHtml}
-                <div class="card-header-custom"><div class="semester-badge">${f.academic_year} | ${f.major} - ${semesterLabel}</div><h2 class="student-name">${s.name}</h2></div>
-                <div class="student-info"><div class="info-row"><span>رقم التسجيل:</span> <span class="info-val">${s.id}</span></div><div class="info-row"><span>المعدل:</span> <span class="info-val" style="color:var(--primary);">${s.avg}</span></div><div class="info-row"><span>الترتيب:</span> <span class="info-val" style="color:var(--secondary);">${s.rank}</span></div><div class="info-row"><span>القرار:</span> <span class="info-val ${isExcluDecision(s.decision)?'decision-exclu':isValid?'decision-valid':'decision-ratt'}">${s.decision}</span></div></div>
-                <button class="view-details-btn" data-annual="${isAnnual ? '1' : '0'}" data-nni="${(s.nni || '').replace(/['"\\]/g, '')}" data-thumb="${(s.thumbUrl || '').replace(/['"\\]/g, '')}" onclick="viewPreciseDetails('${s.id}', '${f.details_url}', this, '${cardId}', ${Number.isInteger(s.pageIndex) ? s.pageIndex : 'null'})">👁️ عرض كشف النقاط التفصيلي</button>
+                <div class="card-header-custom"><div class="rc-avatar" aria-hidden="true">${_rcInitial}</div><div class="semester-badge">${f.academic_year} | ${f.major} - ${semesterLabel}</div><h2 class="student-name">${s.name}</h2></div>
+                <div class="student-info"><div class="info-row rc-id"><span>رقم التسجيل:</span> <span class="info-val">${s.id}</span><button type="button" class="rc-copy" onclick="event.stopPropagation(); rcCopyId(this)" title="نسخ رقم التسجيل" aria-label="نسخ رقم التسجيل"><i class="ic ic-copy"></i></button></div><div class="info-row rc-avg" data-band="${_rcBand}"><span>المعدل:</span> <span class="info-val">${s.avg}</span><div class="rc-bar" aria-hidden="true"><i style="width:${_rcPct.toFixed(1)}%"></i></div></div><div class="info-row rc-rank" data-rank="${String(s.rank).replace(/[^0-9]/g,'')}"><span>الترتيب:</span> <span class="info-val">${s.rank}</span></div><div class="info-row rc-dec"><span>القرار:</span> <span class="info-val ${isExcluDecision(s.decision)?'decision-exclu':isValid?'decision-valid':'decision-ratt'}">${s.decision}</span></div></div>
+                <button class="view-details-btn" data-annual="${isAnnual ? '1' : '0'}" data-nni="${(s.nni || '').replace(/['"\\]/g, '')}" data-thumb="${(s.thumbUrl || '').replace(/['"\\]/g, '')}" onclick="viewPreciseDetails('${s.id}', '${f.details_url}', this, '${cardId}', ${Number.isInteger(s.pageIndex) ? s.pageIndex : 'null'})"><i class="ic ic-eye"></i> عرض كشف النقاط التفصيلي</button>
                 <div id="details-container-${cardId}" class="details-canvas-container"></div>
                 <div class="details-scroll-hint">← اسحب لرؤية كامل الكشف ←</div>
                 ${shareBtnHtml}`;
@@ -5403,12 +5568,32 @@ body.fp-open{ overflow:hidden !important; }
         input.value = '';
         if (__bulkFiles.length === 0) { wrap.style.display = 'none'; tbody.innerHTML = ''; return; }
 
+        // 🔒 احفظ تعديلات المستخدم السابقة (تخصص/مستوى/فصل/سنة/حالة) قبل إعادة البناء
+        const _prevState = new Map();
+        Array.from(tbody.querySelectorAll('tr')).forEach(oldTr => {
+            if (!oldTr._file) return;
+            _prevState.set(oldTr._file, {
+                major: oldTr.querySelector('.bk-major').value,
+                level: oldTr.querySelector('.bk-level').value,
+                sem:   oldTr.querySelector('.bk-sem').value,
+                year:  oldTr.querySelector('.bk-year').value,
+                status: oldTr.querySelector('.bk-status').textContent,
+                color:  oldTr.querySelector('.bk-status').style.color,
+                weight: oldTr.querySelector('.bk-status').style.fontWeight,
+                bg:     oldTr.style.background
+            });
+        });
+        const _esc = (t) => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        // 🧠 بناء الجدول على دفعات صغيرة حتى لا يتجمد الهاتف مع مئات الملفات
+        const _frag = document.createDocumentFragment();
         tbody.innerHTML = '';
         __bulkFiles.forEach((f, idx) => {
             const d = detectFromFilename(f.name);
             const tr = document.createElement('tr');
             tr.style.borderTop = '1px solid #e5e7eb';
             tr.dataset.idx = idx;
+            tr._file = f;
 
             const majorOpts = BULK_MAJORS.slice().sort().map(m => `<option value="${m}">${m}</option>`).join('');
             const levelOpts = BULK_LEVELS.map(l => `<option value="${l}">${l}</option>`).join('');
@@ -5417,7 +5602,7 @@ body.fp-open{ overflow:hidden !important; }
 
             tr.innerHTML = `
                 <td style="padding:6px; text-align:center;">${idx+1}</td>
-                <td style="padding:6px; word-break:break-all; max-width:220px;">${f.name}</td>
+                <td style="padding:6px; word-break:break-all; max-width:220px;">${_esc(f.name)}</td>
                 <td style="padding:6px;"><select class="bk-major">${majorOpts}</select></td>
                 <td style="padding:6px;"><select class="bk-level">${levelOpts}</select></td>
                 <td style="padding:6px;"><select class="bk-sem">${semOpts}</select></td>
@@ -5425,7 +5610,7 @@ body.fp-open{ overflow:hidden !important; }
                 <td class="bk-status" style="padding:6px; text-align:center; font-size:0.8rem; color:#64748b; min-width:90px;">⌛ بانتظار</td>
                 <td style="padding:6px; text-align:center;"><button type="button" class="bk-del" style="background:#ef4444; color:white; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">×</button></td>
             `;
-            tbody.appendChild(tr);
+            _frag.appendChild(tr);
 
             const selMajor = tr.querySelector('.bk-major');
             const selLevel = tr.querySelector('.bk-level');
@@ -5441,14 +5626,31 @@ body.fp-open{ overflow:hidden !important; }
                 tr.style.background = '#fff7ed';
             }
 
+            // ↩️ أعد تعديلات المستخدم للملفات التي كانت في الجدول من قبل
+            const _ps = _prevState.get(f);
+            if (_ps) {
+                selMajor.value = _ps.major; selLevel.value = _ps.level;
+                selSem.value = _ps.sem;     selYear.value = _ps.year;
+                const stc = tr.querySelector('.bk-status');
+                stc.textContent = _ps.status; stc.style.color = _ps.color; stc.style.fontWeight = _ps.weight;
+                tr.style.background = _ps.bg;
+            }
+
             tr.querySelector('.bk-del').addEventListener('click', () => {
+                // احذف الملف أيضاً من القائمة المخزّنة حتى لا يعود عند اختيار ملفات جديدة
+                const k = __bulkFiles.indexOf(f);
+                if (k >= 0) __bulkFiles.splice(k, 1);
                 tr.remove();
-                // re-number visible rows
+                // أعد ترقيم الصفوف وفهارسها لتبقى متطابقة مع __bulkFiles
                 Array.from(tbody.querySelectorAll('tr')).forEach((row, i) => {
                     row.firstElementChild.textContent = i + 1;
+                    const ri = __bulkFiles.indexOf(row._file);
+                    if (ri >= 0) row.dataset.idx = ri;
                 });
+                if (__bulkFiles.length === 0) wrap.style.display = 'none';
             });
         });
+        tbody.appendChild(_frag);
 
         wrap.style.display = 'block';
     }
@@ -5710,12 +5912,16 @@ body.fp-open{ overflow:hidden !important; }
         // wall time when many specializations/levels are uploaded at once.
         // Retry logic, per-row status and progress bar are preserved.
         const MAX_ATTEMPTS = 3;
+        // 🧠 Adaptive concurrency: الهاتف = مجموعة واحدة في كل مرة (استقرار تام
+        // بلا إغلاق للمتصفح)، الحاسوب = حسب أنوية المعالج والذاكرة (بدل 30 دفعة
+        // واحدة التي كانت ترهق المتصفح وتبطئ العملية فعلياً).
+        const _hw  = Math.max(2, Number(navigator.hardwareConcurrency) || 4);
+        const _mem = Number(navigator.deviceMemory) || 8;
+        const _desktopConc = Math.max(2, Math.min(8, Math.floor(_hw / 2) + 1, Math.floor(_mem)));
         const GROUP_CONCURRENCY = Math.max(
             1,
             Math.min(
-                // Slightly higher on desktop; conservative on mobile to keep
-                // peak memory bounded during PDF rendering.
-                (typeof IS_MOBILE_DEVICE !== 'undefined' && IS_MOBILE_DEVICE) ? 1 : 30,
+                (typeof IS_MOBILE_DEVICE !== 'undefined' && IS_MOBILE_DEVICE) ? 1 : _desktopConc,
                 total
             )
         );
@@ -5751,6 +5957,11 @@ body.fp-open{ overflow:hidden !important; }
                 }
             }
 
+            res = res || null;
+            if (typeof IS_MOBILE_DEVICE !== 'undefined' && IS_MOBILE_DEVICE) {
+                // فسحة قصيرة ليُحرّر المتصفح الذاكرة قبل المجموعة التالية
+                await new Promise(r => setTimeout(r, 60));
+            }
             if (res && res.ok) {
                 okCount++; studentsTotal += res.count;
                 bulkLog(`✅ ${label} — ${res.count} طالب`, 'green');
@@ -5857,6 +6068,10 @@ body.fp-open{ overflow:hidden !important; }
     };
     const GRAD_MAJOR_CODES = ['FCFP','IGFP','GRH','TCM','SAE','BA','FC','IG','DI','RT'];
 
+    // gradRankData = الحالة الكاملة (كل السنوات): { enabled, years: { '2025-2026': { enabled, majors, updatedAt } }, updatedAt }
+    // gradRankConfig = «النافذة العامة» للسنة المختارة حالياً (تبقى بنفس الشكل القديم لباقي الكود)
+    let gradRankData = { enabled: false, years: {}, updatedAt: null };
+    let gradRankActiveYear = '';
     let gradRankConfig = { enabled: false, year: '', majors: {}, updatedAt: null };
     let gradRankActiveMajor = 'ALL';
     let __gradPendingFiles = [];
@@ -5872,21 +6087,70 @@ body.fp-open{ overflow:hidden !important; }
     }
     function grFmt(v) { return (v === null || v === undefined) ? '—' : Number(v).toFixed(2); }
 
+    function grValidYear(y) {
+        const m = /^(\d{4})-(\d{4})$/.exec(String(y || '').trim());
+        return !!m && (parseInt(m[2], 10) === parseInt(m[1], 10) + 1);
+    }
+    function grYearStart(y) { const m = /^(\d{4})/.exec(String(y || '')); return m ? parseInt(m[1], 10) : -1; }
+
+    // يقبل الصيغة القديمة (سنة واحدة) والجديدة (سنوات متعددة)
+    function grNormalizeConfig(json) {
+        const out = { enabled: false, years: {}, updatedAt: null };
+        if (!json || typeof json !== 'object') return out;
+        out.enabled = !!json.enabled;
+        out.updatedAt = json.updatedAt || null;
+        if (json.years && typeof json.years === 'object') {
+            Object.keys(json.years).forEach(y => {
+                const e = json.years[y] || {};
+                out.years[y] = { enabled: e.enabled !== false, majors: e.majors || {}, updatedAt: e.updatedAt || null };
+            });
+        } else if (json.majors && Object.keys(json.majors).length) {
+            out.years[json.year || 'غير محدد'] = { enabled: true, majors: json.majors, updatedAt: json.updatedAt || null };
+        }
+        return out;
+    }
+    function grYearTotal(y) {
+        const m = (gradRankData.years[y] || {}).majors || {};
+        return Object.values(m).reduce((a, arr) => a + (Array.isArray(arr) ? arr.length : 0), 0);
+    }
+    // السنوات مرتبة من الأحدث إلى الأقدم. onlyVisible = المنشورة والظاهرة للزوار فقط.
+    function grYearsSorted(onlyVisible) {
+        return Object.keys(gradRankData.years || {})
+            .filter(y => !onlyVisible || (gradRankData.years[y].enabled !== false && grYearTotal(y) > 0))
+            .sort((a, b) => (grYearStart(b) - grYearStart(a)) || String(b).localeCompare(String(a)));
+    }
+    function gradRankSelectYear(y) {
+        gradRankActiveYear = y || '';
+        const e = y ? gradRankData.years[y] : null;
+        gradRankConfig = { enabled: !!gradRankData.enabled, year: y || '', majors: e ? (e.majors || {}) : {}, updatedAt: e ? e.updatedAt : gradRankData.updatedAt };
+        gradRankActiveMajor = 'ALL';
+    }
+
     async function loadGradRankConfig() {
         try {
             const res = await fetch(`${GRAD_RANK_URL}?t=${Date.now()}`, { cache: 'no-store' });
             if (!res.ok) throw new Error('not published');
-            const json = await res.json();
-            gradRankConfig = {
-                enabled: !!json.enabled,
-                year: json.year || '',
-                majors: json.majors || {},
-                updatedAt: json.updatedAt || null
-            };
+            gradRankData = grNormalizeConfig(await res.json());
         } catch (_) {
-            gradRankConfig = { enabled: false, year: '', majors: {}, updatedAt: null };
+            gradRankData = { enabled: false, years: {}, updatedAt: null };
         }
+        gradRankSelectYear(grYearsSorted(true)[0] || '');   // الافتراضي: أحدث سنة ظاهرة
         applyGradRankVisibility();
+    }
+
+    // قراءة صارمة للإدارة قبل أي تعديل (حتى لا تضيع سنوات رُفعت من جهاز آخر)
+    async function grRefreshForAdmin() {
+        let res;
+        try { res = await fetch(`${GRAD_RANK_URL}?t=${Date.now()}`, { cache: 'no-store' }); }
+        catch (e) { throw new Error('تعذر قراءة الكلاسمان الحالي (لا يوجد اتصال). أعد المحاولة.'); }
+        if (res.status === 404) {
+            if (!gradRankData.updatedAt) gradRankData = { enabled: false, years: {}, updatedAt: null };
+            return;
+        }
+        if (!res.ok) throw new Error('تعذر قراءة الكلاسمان الحالي (HTTP ' + res.status + ').');
+        const fetched = grNormalizeConfig(await res.json());
+        if (gradRankData.updatedAt && fetched.updatedAt && fetched.updatedAt < gradRankData.updatedAt) return; // نسخة CDN أقدم
+        gradRankData = fetched;
     }
 
     function gradRankTotal() {
@@ -5897,12 +6161,19 @@ body.fp-open{ overflow:hidden !important; }
         const group = document.getElementById('gr-btn-group');
         const btn = document.getElementById('gr-public-btn');
         if (!group || !btn) return;
-        const has = gradRankTotal() > 0;
-        const show = has && gradRankConfig.enabled;
+        const visibleYears = grYearsSorted(true);
+        const show = !!gradRankData.enabled && visibleYears.length > 0;
         group.style.display = show ? 'flex' : 'none';
         if (show) {
-            btn.innerHTML = `🎓 Classement des Étudiants sortants${gradRankConfig.year ? ` (${grEsc(gradRankConfig.year)})` : ''}`;
+            btn.innerHTML = `Classement des Étudiants sortants (${grEsc(visibleYears[0])})`;
         }
+    }
+
+    function grAfterAdminChange() {
+        const vis = grYearsSorted(true);
+        gradRankSelectYear(vis.includes(gradRankActiveYear) ? gradRankActiveYear : (vis[0] || ''));
+        applyGradRankVisibility();
+        renderGradRankCurrent();
     }
 
     /* ───────────────────────── Public modal ───────────────────────── */
@@ -5912,9 +6183,10 @@ body.fp-open{ overflow:hidden !important; }
         modal.style.display = 'flex';
         document.body.classList.add('fp-open');
         modal.scrollTop = 0;
+        gradRankSelectYear(grYearsSorted(true)[0] || '');   // يبدأ دائماً بأحدث سنة دراسية
         document.getElementById('gr-modal-year').innerText = gradRankConfig.year || '';
-        gradRankActiveMajor = 'ALL';
         const s = document.getElementById('gr-search'); if (s) s.value = '';
+        renderGradRankYears();
         renderGradRankChips();
         renderGradRankList();
         try { logAction && logAction('كلاسمان المتخرجين'); } catch (_) {}
@@ -5923,6 +6195,26 @@ body.fp-open{ overflow:hidden !important; }
         const m = document.getElementById('grad-rank-modal');
         if (m) m.style.display = 'none';
         document.body.classList.remove('fp-open');
+    }
+
+    function renderGradRankYears() {
+        const wrap = document.getElementById('gr-year-chips');
+        if (!wrap) return;
+        const years = grYearsSorted(true);
+        if (years.length <= 1) { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
+        wrap.style.display = 'block';
+        wrap.innerHTML = `<div class="gr-ylabel">السنة الدراسية · Année universitaire</div><div class="gr-yrow">` +
+            years.map((y, i) => `<button type="button" class="gr-ychip${y === gradRankActiveYear ? ' active' : ''}" data-y="${grEsc(y)}" onclick="setGradRankYear(this.dataset.y)">${grEsc(y)}${i === 0 ? '<small>الأحدث</small>' : ''}<em>${grYearTotal(y)}</em></button>`).join('') +
+            `</div>`;
+    }
+    function setGradRankYear(y) {
+        if (!gradRankData.years[y]) return;
+        gradRankSelectYear(y);
+        document.getElementById('gr-modal-year').innerText = y;
+        const s = document.getElementById('gr-search'); if (s) s.value = '';
+        renderGradRankYears();
+        renderGradRankChips();
+        renderGradRankList();
     }
 
     function renderGradRankChips() {
@@ -5975,65 +6267,40 @@ body.fp-open{ overflow:hidden !important; }
             return;
         }
 
-        const medals = ['🥇', '🥈', '🥉'];
+        const medals = ['<i class="medal medal-1"></i>', '<i class="medal medal-2"></i>', '<i class="medal medal-3"></i>'];
         listEl.innerHTML = rows.map((s, i) => {
-            const showMedal = !q && i < 3;
+            const top3 = !q && i < 3;
+            const tier = top3 ? (i === 0 ? 'gold' : i === 1 ? 'silver' : 'bronze') : 'std';
             const rank = s.rank || (i + 1);
             const mg = grNum(s.mg);
-            const badgeBg = i === 0 ? 'linear-gradient(135deg,#4338ca,#312e81)'
-                          : i === 1 ? 'linear-gradient(135deg,#6366f1,#4338ca)'
-                          : i === 2 ? 'linear-gradient(135deg,#818cf8,#6366f1)'
-                          : 'linear-gradient(135deg,#e0e7ff,#c7d2fe)';
-            const badgeColor = i < 3 && !q ? '#fff' : '#312e81';
-            const badge = showMedal
-                ? `<div style="display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; background:${badgeBg}; color:#fff; font-weight:900; box-shadow:0 6px 14px rgba(49,46,129,0.35); border:2.5px solid #fff;"><span style="font-size:1.4rem; line-height:1;">${medals[i]}</span></div>`
-                : `<div style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#e0e7ff,#c7d2fe); color:#312e81; font-weight:900; font-size:1rem; border:2px solid #a5b4fc; box-shadow:0 3px 8px rgba(49,46,129,0.15);">${rank}</div>`;
-            const rowBg = (!q && i === 0) ? 'linear-gradient(135deg,#e0e7ff 0%,#c7d2fe 100%)'
-                        : (!q && i === 1) ? 'linear-gradient(135deg,#eef2ff 0%,#e0e7ff 100%)'
-                        : (!q && i === 2) ? 'linear-gradient(135deg,#f5f7ff 0%,#e8ecff 100%)'
-                        : 'linear-gradient(135deg,#ffffff 0%,#f5f7ff 100%)';
-            const border = (!q && i === 0) ? '#4338ca' : (!q && i === 1) ? '#6366f1' : (!q && i === 2) ? '#818cf8' : '#e0e7ff';
-            const mgColor = mg === null ? 'linear-gradient(135deg,#94a3b8,#64748b)'
-                          : mg >= 16 ? 'linear-gradient(135deg,#312e81,#1e1b4b)'
-                          : mg >= 14 ? 'linear-gradient(135deg,#4338ca,#312e81)'
-                          : mg >= 12 ? 'linear-gradient(135deg,#6366f1,#4338ca)'
-                          : 'linear-gradient(135deg,#818cf8,#6366f1)';
+            const pct = mg === null ? 0 : Math.max(0, Math.min(100, mg / 20 * 100));
             const sems = [['S1', s.s1], ['S2', s.s2], ['S3', s.s3], ['S4', s.s4], ['S5', s.s5], ['S6', s.s6]];
             const semCells = sems.map(([k, v]) => `
-                <div style="background:#fff; border:1px solid #c7d2fe; border-radius:10px; padding:7px 4px; text-align:center;">
-                    <div style="font-size:0.68rem; color:#6366f1; font-weight:800; letter-spacing:.5px;">${k}</div>
-                    <div style="font-size:0.95rem; color:#1e1b4b; font-weight:900; direction:ltr;">${grFmt(grNum(v))}</div>
-                </div>`).join('');
+                <div class="tl-cell"><div>${k}</div><b>${grFmt(grNum(v))}</b></div>`).join('');
             const extra = [['MoyC', s.moyc], ['M.RED', s.red], ['M.RAT', s.rat], ['Crédits', s.credit]].map(([k, v]) => `
-                <div style="background:#f8faff; border:1px dashed #a5b4fc; border-radius:10px; padding:7px 4px; text-align:center;">
-                    <div style="font-size:0.68rem; color:#4338ca; font-weight:800;">${k}</div>
-                    <div style="font-size:0.9rem; color:#1e1b4b; font-weight:900; direction:ltr;">${grFmt(grNum(v))}</div>
-                </div>`).join('');
-            const idSafe = grEsc(s.id).replace(/'/g, "\\'");
+                <div class="tl-cell tl-cell-x"><div>${k}</div><b>${grFmt(grNum(v))}</b></div>`).join('');
 
             return `
-            <div style="border:2px solid ${border}; border-radius:16px; margin-bottom:12px; background:${rowBg}; box-shadow:0 4px 12px rgba(49,46,129,0.10); overflow:hidden;">
-                <div onclick="toggleGradRankDetails('gr-d-${i}')" style="cursor:pointer; display:flex; align-items:stretch; gap:14px; padding:14px;">
-                    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-width:62px;">
-                        ${badge}
-                        <div style="background:${mgColor}; color:#fff; padding:6px 12px; border-radius:12px; font-weight:900; font-size:1.05rem; min-width:60px; text-align:center; box-shadow:0 4px 10px rgba(49,46,129,0.30); direction:ltr;">${grFmt(mg)}</div>
-                    </div>
-                    <div style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:8px;">
-                        <div style="font-weight:900; color:#1e1b4b; font-size:1.02rem; line-height:1.35; word-break:break-word;">${grEsc(s.name)}</div>
-                        <div style="display:flex; flex-wrap:wrap; gap:6px; font-size:0.78rem;">
-                            <span style="background:#fff; color:#3730a3; padding:4px 9px; border-radius:8px; border:1px solid #c7d2fe; font-weight:700;">📚 ${grEsc(GRAD_MAJOR_LABELS[s.major] || s.major)}</span>
-                            <span style="background:#fff; color:#3730a3; padding:4px 9px; border-radius:8px; border:1px solid #c7d2fe; font-weight:700;">🏅 المرتبة ${rank}</span>
-                            ${gradRankConfig.year ? `<span style="background:#fff; color:#3730a3; padding:4px 9px; border-radius:8px; border:1px solid #c7d2fe; font-weight:700;">📅 ${grEsc(gradRankConfig.year)}</span>` : ''}
+            <div class="tl-card tl-${tier}" style="animation-delay:${Math.min(i, 14) * 40}ms">
+                <div class="tl-row" onclick="toggleGradRankDetails('gr-d-${i}')" style="cursor:pointer;">
+                    <div class="tl-rank"><span class="tl-medal">${top3 ? medals[i] : rank}</span>${top3 ? `<small>#${rank}</small>` : ''}</div>
+                    <div class="tl-main">
+                        <div class="tl-name">${grEsc(s.name)}</div>
+                        <div class="tl-chips">
+                            <span><i class="ic ic-book"></i> ${grEsc(GRAD_MAJOR_LABELS[s.major] || s.major)}</span>
+                            <span><i class="ic ic-award"></i> المرتبة ${rank}</span>
+                            ${gradRankConfig.year ? `<span><i class="ic ic-calendar"></i> ${grEsc(gradRankConfig.year)}</span>` : ''}
                         </div>
-                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-                            <span style="background:#fff; color:#4338ca; border:1.5px dashed #4338ca; padding:5px 12px; border-radius:9px; font-weight:800; font-size:0.82rem; letter-spacing:0.5px; direction:ltr; display:inline-flex; align-items:center;">${grEsc(s.id)}</span>
-                            <span style="font-size:0.75rem; color:#4338ca; font-weight:800;">▾ اضغط لعرض المعدلات</span>
+                        <div class="tl-idline">
+                            <span class="id-tag id-tag-static"><b class="id-ico"><i class="ic ic-id"></i></b><span>${grEsc(s.id)}</span></span>
+                            <span class="tl-more">▾ التفاصيل</span>
                         </div>
                     </div>
+                    <div class="tl-score"><b>${grFmt(mg)}</b><small>/ 20</small><div class="tl-bar"><i style="width:${pct.toFixed(1)}%"></i></div></div>
                 </div>
-                <div id="gr-d-${i}" style="display:none; padding:0 14px 14px;">
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(72px,1fr)); gap:7px; margin-bottom:8px;">${semCells}</div>
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(78px,1fr)); gap:7px;">${extra}</div>
+                <div id="gr-d-${i}" class="tl-details" style="display:none;">
+                    <div class="tl-grid tl-grid-sem">${semCells}</div>
+                    <div class="tl-grid tl-grid-x">${extra}</div>
                 </div>
             </div>`;
         }).join('');
@@ -6049,22 +6316,47 @@ body.fp-open{ overflow:hidden !important; }
     function populateGradRankForm() {
         const y = document.getElementById('gr-year');
         const v = document.getElementById('gr-visible');
-        if (y) y.value = gradRankConfig.year || '';
-        if (v) v.value = gradRankConfig.enabled ? '1' : '0';
+        const yv = document.getElementById('gr-year-visible');
+        const latest = grYearsSorted(false)[0] || '';
+        if (y && !y.value.trim()) y.value = latest;
+        if (v) v.value = gradRankData.enabled ? '1' : '0';
+        if (yv) { const e = gradRankData.years[(y && y.value.trim()) || latest]; yv.value = (!e || e.enabled !== false) ? '1' : '0'; }
         renderGradRankCurrent();
     }
 
     function renderGradRankCurrent() {
         const el = document.getElementById('gr-current');
         if (!el) return;
-        const total = gradRankTotal();
-        if (!total) {
-            el.innerHTML = 'ℹ️ لا يوجد كلاسمان منشور حالياً.';
+        const years = grYearsSorted(false);
+        if (!years.length) {
+            el.innerHTML = 'لا يوجد كلاسمان منشور حالياً.';
             return;
         }
-        const parts = Object.keys(gradRankConfig.majors).sort()
-            .map(c => `<b>${grEsc(c)}</b>: ${gradRankConfig.majors[c].length}`).join(' • ');
-        el.innerHTML = `✅ منشور حالياً: <b>${total}</b> طالب — السنة: <b>${grEsc(gradRankConfig.year || '—')}</b> — الزر: <b>${gradRankConfig.enabled ? 'ظاهر' : 'مخفي'}</b><br>${parts}`;
+        const btnState = gradRankData.enabled ? '<b style="color:#047857">ظاهر</b>' : '<b style="color:#b91c1c">مخفي</b>';
+        const visYears = grYearsSorted(true);
+        const rows = years.map(y => {
+            const e = gradRankData.years[y];
+            const on = e.enabled !== false;
+            const parts = Object.keys(e.majors || {}).sort().map(c => `${grEsc(c)}: ${(e.majors[c] || []).length}`).join(' • ');
+            const isDefault = visYears[0] === y;
+            return `<div style="border:1px solid ${on ? '#bbf7d0' : '#fecaca'}; background:${on ? '#f0fdf4' : '#fef2f2'}; border-radius:12px; padding:10px 12px; margin-top:8px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                    <div><b style="direction:ltr; display:inline-block;">${grEsc(y)}</b> — ${grYearTotal(y)} طالب
+                        <span style="font-weight:800; color:${on ? '#047857' : '#b91c1c'};">(${on ? 'ظاهرة للزوار' : 'مخفية عن الزوار'})</span>
+                        ${isDefault && gradRankData.enabled ? '<span style="background:#312e81; color:#fff; border-radius:99px; padding:2px 9px; font-size:.7rem; font-weight:800;">السنة الافتراضية للزوار</span>' : ''}</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" data-y="${grEsc(y)}" onclick="grPickYear(this.dataset.y)" style="flex:none; padding:6px 10px; border-radius:9px; border:1px solid #c7d2fe; background:#eef2ff; color:#312e81; font-weight:800; font-size:.75rem; cursor:pointer;">تحديد</button>
+                        <button type="button" data-y="${grEsc(y)}" onclick="grToggleYear(this.dataset.y)" style="flex:none; padding:6px 10px; border-radius:9px; border:1px solid #cbd5e1; background:#fff; color:#0f172a; font-weight:800; font-size:.75rem; cursor:pointer;">${on ? 'إخفاء' : 'إظهار'}</button>
+                        <button type="button" data-y="${grEsc(y)}" onclick="grDeleteYear(this.dataset.y)" style="flex:none; padding:6px 10px; border-radius:9px; border:1px solid #fecaca; background:#fff; color:#b91c1c; font-weight:800; font-size:.75rem; cursor:pointer;">حذف</button>
+                    </div>
+                </div>
+                <div style="margin-top:5px; color:#475569; font-size:.78rem; direction:ltr; text-align:right;">${parts || '—'}</div>
+            </div>`;
+        }).join('');
+        el.innerHTML = `الزر في الصفحة الرئيسية: ${btnState}
+            — السنوات الظاهرة للزوار: <b>${visYears.length}</b> من <b>${years.length}</b>
+            ${visYears.length ? `<br>أحدث سنة تظهر للزائر تلقائياً: <b style="direction:ltr; display:inline-block;">${grEsc(visYears[0])}</b>` : '<br><span style="color:#b91c1c; font-weight:800;">لا توجد سنة ظاهرة، لذلك لن يظهر الزر للزوار.</span>'}
+            ${rows}`;
     }
 
     function grDetectMajor(filename) {
@@ -6092,6 +6384,7 @@ body.fp-open{ overflow:hidden !important; }
             const y = grDetectYear(__gradPendingFiles[0].name);
             if (y) yearEl.value = y;
         }
+        const defYear = (yearEl && yearEl.value.trim()) || '';
 
         const options = GRAD_MAJOR_CODES.slice().sort();
         wrap.innerHTML = `
@@ -6099,6 +6392,7 @@ body.fp-open{ overflow:hidden !important; }
             <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
                 <thead><tr style="background:#eef2ff; color:#312e81;">
                     <th style="padding:8px; text-align:right;">الملف</th>
+                    <th style="padding:8px;">السنة</th>
                     <th style="padding:8px;">التخصص</th>
                 </tr></thead>
                 <tbody>
@@ -6106,13 +6400,17 @@ body.fp-open{ overflow:hidden !important; }
                     <tr style="border-bottom:1px solid #e2e8f0;">
                         <td style="padding:8px; word-break:break-all; direction:ltr; text-align:left;">${grEsc(f.name)}</td>
                         <td style="padding:8px; text-align:center;">
+                            <input type="text" id="gr-fyear-${i}" value="${grEsc(grDetectYear(f.name))}" placeholder="${grEsc(defYear || '2025-2026')}" style="width:104px; padding:7px; border-radius:8px; border:1px solid #c7d2fe; font-weight:700; direction:ltr; text-align:center;">
+                        </td>
+                        <td style="padding:8px; text-align:center;">
                             <select id="gr-major-${i}" style="padding:7px; border-radius:8px; border:1px solid #c7d2fe; font-weight:700;">
                                 ${options.map(c => `<option value="${c}" ${grDetectMajor(f.name) === c ? 'selected' : ''}>${c}</option>`).join('')}
                             </select>
                         </td>
                     </tr>`).join('')}
                 </tbody>
-            </table></div>`;
+            </table></div>
+            <div style="margin-top:6px; font-size:.78rem; color:#64748b;">السنة تُقرأ من اسم الملف تلقائياً، وإن كانت فارغة تُستعمل «السنة الجامعية» أعلاه. يمكن رفع ملفات سنوات مختلفة في عملية واحدة.</div>`;
     }
 
     async function grParseWorkbook(file) {
@@ -6146,6 +6444,20 @@ body.fp-open{ overflow:hidden !important; }
         return students;
     }
 
+    // يحفظ الحالة الكاملة (كل السنوات). إن لم تبقَ أي سنة يُحذف الملف المنشور.
+    async function grSaveAll(enabled, years) {
+        const keys = Object.keys(years);
+        if (!keys.length) {
+            try { await _supabase.auth.refreshSession(); } catch (_) {}
+            await _cloudinaryDestroy(GRAD_RANK_URL);
+            gradRankData = { enabled: false, years: {}, updatedAt: null };
+            return;
+        }
+        const payload = { version: 2, enabled: !!enabled, years, updatedAt: new Date().toISOString() };
+        await grUploadConfig(payload);
+        gradRankData = { enabled: payload.enabled, years: payload.years, updatedAt: payload.updatedAt };
+    }
+
     async function grUploadConfig(payload) {
         const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
         // All user-uploaded/public files use Cloudinary; Supabase remains only
@@ -6155,45 +6467,61 @@ body.fp-open{ overflow:hidden !important; }
 
     async function publishGradRank() {
         const statusEl = document.getElementById('gr-status');
-        const year = (document.getElementById('gr-year')?.value || '').trim();
+        const defYear = (document.getElementById('gr-year')?.value || '').trim();
         const enabled = (document.getElementById('gr-visible')?.value || '1') === '1';
+        const yearVisible = (document.getElementById('gr-year-visible')?.value || '1') === '1';
         try {
-            if (!year || !/^\d{4}-\d{4}$/.test(year)) { alert('⚠️ اكتب السنة الجامعية بصيغة صحيحة مثل 2025-2026'); return; }
-            if (!__gradPendingFiles.length) { alert('⚠️ اختر ملفات Excel أولاً.'); return; }
+            if (!__gradPendingFiles.length) { alert('اختر ملفات Excel أولاً.'); return; }
 
-            statusEl.innerHTML = '⏳ جاري قراءة الملفات...';
-            const mode = (document.getElementById('gr-mode')?.value || 'merge');
-            const majors = {};
-            const uploadedCodes = new Set();
+            // 1) تحديد السنة والتخصص لكل ملف والتحقق منهما قبل أي رفع
+            const plan = [];
             for (let i = 0; i < __gradPendingFiles.length; i++) {
                 const f = __gradPendingFiles[i];
+                const year = ((document.getElementById('gr-fyear-' + i)?.value || '').trim()) || defYear;
+                if (!grValidYear(year)) {
+                    alert('السنة غير صحيحة للملف: ' + f.name + '\nاكتب السنة بصيغة متتالية مثل 2025-2026.');
+                    return;
+                }
                 const code = (document.getElementById('gr-major-' + i)?.value || grDetectMajor(f.name) || 'AUTRE').toUpperCase();
-                statusEl.innerHTML = `⏳ قراءة (${i + 1}/${__gradPendingFiles.length}): ${grEsc(f.name)}`;
+                plan.push({ f, year, code });
+            }
+
+            statusEl.innerHTML = 'جاري قراءة الكلاسمان الحالي...';
+            await grRefreshForAdmin();
+
+            // 2) قراءة الملفات
+            const uploaded = {};   // year -> { code: students[] }
+            for (let i = 0; i < plan.length; i++) {
+                const { f, year, code } = plan[i];
+                statusEl.innerHTML = `قراءة (${i + 1}/${plan.length}): ${grEsc(f.name)}`;
                 const students = await grParseWorkbook(f);
-                uploadedCodes.add(code);
-                majors[code] = (majors[code] || []).concat(students).sort((a, b) => a.rank - b.rank);
+                uploaded[year] = uploaded[year] || {};
+                uploaded[year][code] = (uploaded[year][code] || []).concat(students).sort((a, b) => a.rank - b.rank);
             }
 
-            let finalMajors = majors;
-            if (mode === 'merge') {
-                finalMajors = Object.assign({}, gradRankConfig.majors || {});
-                uploadedCodes.forEach(c => { finalMajors[c] = majors[c]; });
-            }
+            // 3) دمج دقيق: لا تتأثر إلا السنوات المرفوعة، وباقي السنوات تبقى كما هي
+            const mode = (document.getElementById('gr-mode')?.value || 'merge');
+            const years = Object.assign({}, gradRankData.years || {});
+            const now = new Date().toISOString();
+            Object.keys(uploaded).forEach(y => {
+                const prev = years[y];
+                const majors = (mode === 'merge' && prev) ? Object.assign({}, prev.majors || {}) : {};
+                Object.keys(uploaded[y]).forEach(c => { majors[c] = uploaded[y][c]; });
+                years[y] = { enabled: yearVisible, majors, updatedAt: now };
+            });
 
-            statusEl.innerHTML = '⏳ جاري الرفع والنشر...';
-            const payload = { enabled, year, majors: finalMajors, updatedAt: new Date().toISOString() };
-            await grUploadConfig(payload);
-            gradRankConfig = payload;
-            applyGradRankVisibility();
-            renderGradRankCurrent();
-            const total = gradRankTotal();
-            statusEl.innerHTML = `<span style="color:green">✅ تم نشر الكلاسمان بنجاح (${total} طالب في ${Object.keys(finalMajors).length} تخصص) — الوضع: ${mode === 'merge' ? 'دمج' : 'استبدال كامل'}.</span>`;
+            statusEl.innerHTML = 'جاري الرفع والنشر...';
+            await grSaveAll(enabled, years);
+            grAfterAdminChange();
+            const ys = Object.keys(uploaded).sort();
+            const cnt = ys.reduce((a, y) => a + Object.values(uploaded[y]).reduce((b, arr) => b + arr.length, 0), 0);
+            statusEl.innerHTML = `<span style="color:green">تم النشر بنجاح: ${cnt} طالب في ${ys.length} سنة (${ys.map(grEsc).join('، ')}) — الوضع: ${mode === 'merge' ? 'دمج' : 'استبدال لهذه السنوات فقط'}.</span>`;
             __gradPendingFiles = [];
             const inp = document.getElementById('gr-files'); if (inp) inp.value = '';
             document.getElementById('gr-files-preview').innerHTML = '';
         } catch (e) {
             console.error(e);
-            statusEl.innerHTML = `<span style="color:red">⚠️ ${grEsc(e.message || e)}</span>`;
+            statusEl.innerHTML = `<span style="color:red">${grEsc(e.message || e)}</span>`;
         }
     }
 
@@ -6201,35 +6529,88 @@ body.fp-open{ overflow:hidden !important; }
         const statusEl = document.getElementById('gr-status');
         const year = (document.getElementById('gr-year')?.value || '').trim();
         const enabled = (document.getElementById('gr-visible')?.value || '1') === '1';
+        const yearVisible = (document.getElementById('gr-year-visible')?.value || '1') === '1';
         try {
-            if (year && !/^\d{4}-\d{4}$/.test(year)) { alert('⚠️ اكتب السنة الجامعية بصيغة صحيحة مثل 2025-2026'); return; }
-            if (!gradRankTotal()) { alert('⚠️ لا يوجد كلاسمان منشور. ارفع الملفات أولاً.'); return; }
-            statusEl.innerHTML = '⏳ جاري الحفظ...';
-            const payload = { enabled, year, majors: gradRankConfig.majors, updatedAt: new Date().toISOString() };
-            await grUploadConfig(payload);
-            gradRankConfig = payload;
-            applyGradRankVisibility();
-            renderGradRankCurrent();
-            statusEl.innerHTML = '<span style="color:green">✅ تم حفظ السنة وحالة الزر.</span>';
+            statusEl.innerHTML = 'جاري الحفظ...';
+            await grRefreshForAdmin();
+            if (!Object.keys(gradRankData.years).length) { statusEl.innerHTML = ''; alert('لا يوجد كلاسمان منشور. ارفع الملفات أولاً.'); return; }
+            const years = Object.assign({}, gradRankData.years);
+            let msg = 'تم حفظ حالة الزر';
+            if (year) {
+                if (!years[year]) { statusEl.innerHTML = ''; alert('السنة ' + year + ' غير منشورة. اختر سنة موجودة من القائمة بالأسفل.'); return; }
+                years[year] = Object.assign({}, years[year], { enabled: yearVisible });
+                msg += ` وظهور السنة ${grEsc(year)} (${yearVisible ? 'ظاهرة' : 'مخفية'})`;
+            }
+            await grSaveAll(enabled, years);
+            grAfterAdminChange();
+            statusEl.innerHTML = `<span style="color:green">${msg}.</span>`;
         } catch (e) {
-            statusEl.innerHTML = `<span style="color:red">⚠️ ${grEsc(e.message || e)}</span>`;
+            statusEl.innerHTML = `<span style="color:red">${grEsc(e.message || e)}</span>`;
         }
     }
 
     async function deleteGradRank() {
         const statusEl = document.getElementById('gr-status');
-        if (!confirm('هل تريد حذف الكلاسمان المنشور نهائياً؟')) return;
+        if (!confirm('هل تريد حذف الكلاسمان المنشور نهائياً لكل السنوات؟')) return;
         try {
-            statusEl.innerHTML = '⏳ جاري الحذف...';
+            statusEl.innerHTML = 'جاري الحذف...';
             try { await _supabase.auth.refreshSession(); } catch (_) {}
             await _cloudinaryDestroy(GRAD_RANK_URL);
-            gradRankConfig = { enabled: false, year: '', majors: {}, updatedAt: null };
-            applyGradRankVisibility();
-            renderGradRankCurrent();
-            statusEl.innerHTML = '<span style="color:green">✅ تم حذف الكلاسمان.</span>';
+            gradRankData = { enabled: false, years: {}, updatedAt: null };
+            grAfterAdminChange();
+            statusEl.innerHTML = '<span style="color:green">تم حذف الكلاسمان (كل السنوات).</span>';
         } catch (e) {
-            statusEl.innerHTML = `<span style="color:red">⚠️ ${grEsc(e.message || e)}</span>`;
+            statusEl.innerHTML = `<span style="color:red">${grEsc(e.message || e)}</span>`;
         }
+    }
+
+    async function grDeleteYear(year) {
+        const statusEl = document.getElementById('gr-status');
+        year = String(year || (document.getElementById('gr-year')?.value || '')).trim();
+        if (!year) { alert('اكتب السنة أو اخترها من القائمة أولاً.'); return; }
+        try {
+            await grRefreshForAdmin();
+            if (!gradRankData.years[year]) { alert('السنة ' + year + ' غير منشورة.'); return; }
+            if (!confirm('حذف كلاسمان السنة ' + year + ' فقط؟ (باقي السنوات لن تتأثر)')) return;
+            statusEl.innerHTML = 'جاري حذف السنة...';
+            const years = Object.assign({}, gradRankData.years);
+            delete years[year];
+            await grSaveAll(gradRankData.enabled, years);
+            grAfterAdminChange();
+            statusEl.innerHTML = `<span style="color:green">تم حذف السنة ${grEsc(year)}.</span>`;
+        } catch (e) {
+            statusEl.innerHTML = `<span style="color:red">${grEsc(e.message || e)}</span>`;
+        }
+    }
+
+    async function grToggleYear(year) {
+        const statusEl = document.getElementById('gr-status');
+        try {
+            await grRefreshForAdmin();
+            const e = gradRankData.years[year];
+            if (!e) { alert('السنة ' + year + ' غير منشورة.'); return; }
+            const years = Object.assign({}, gradRankData.years);
+            const nowOn = !(e.enabled !== false);
+            years[year] = Object.assign({}, e, { enabled: nowOn });
+            statusEl.innerHTML = 'جاري الحفظ...';
+            await grSaveAll(gradRankData.enabled, years);
+            grAfterAdminChange();
+            const yv = document.getElementById('gr-year-visible');
+            if (yv && (document.getElementById('gr-year')?.value || '').trim() === year) yv.value = nowOn ? '1' : '0';
+            statusEl.innerHTML = `<span style="color:green">السنة ${grEsc(year)} أصبحت ${nowOn ? 'ظاهرة' : 'مخفية'} للزوار.</span>`;
+        } catch (e) {
+            statusEl.innerHTML = `<span style="color:red">${grEsc(e.message || e)}</span>`;
+        }
+    }
+
+    function grPickYear(year) {
+        const y = document.getElementById('gr-year');
+        const yv = document.getElementById('gr-year-visible');
+        if (y) y.value = year;
+        const e = gradRankData.years[year];
+        if (yv && e) yv.value = e.enabled !== false ? '1' : '0';
+        const st = document.getElementById('gr-status');
+        if (st) st.innerHTML = `<span style="color:#312e81">تم تحديد السنة ${grEsc(year)}.</span>`;
     }
 
     window.openGradRankModal = openGradRankModal;
@@ -6242,6 +6623,10 @@ body.fp-open{ overflow:hidden !important; }
     window.publishGradRank = publishGradRank;
     window.saveGradRankSettingsOnly = saveGradRankSettingsOnly;
     window.deleteGradRank = deleteGradRank;
+    window.grDeleteYear = grDeleteYear;
+    window.grToggleYear = grToggleYear;
+    window.grPickYear = grPickYear;
+    window.setGradRankYear = setGradRankYear;
     loadGradRankConfig();
 
 
@@ -6337,52 +6722,31 @@ body.fp-open{ overflow:hidden !important; }
             __publicTop10CacheYear = highestUploadedYear ? ('السنة الجامعية: ' + highestUploadedYear) : '';
             setYearBanner(__publicTop10CacheYear);
 
-            const medals = ['🥇','🥈','🥉'];
+            const medals = ['<i class="medal medal-1"></i>','<i class="medal medal-2"></i>','<i class="medal medal-3"></i>'];
             const escHtml = (v) => String(v == null ? '' : v)
                 .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
                 .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
             const html = top10.map((s, i) => {
                 const rank = i + 1;
-                const rankBadgeBg = i === 0 ? 'linear-gradient(135deg,#059669,#047857)'
-                                  : i === 1 ? 'linear-gradient(135deg,#10b981,#059669)'
-                                  : i === 2 ? 'linear-gradient(135deg,#34d399,#10b981)'
-                                  : 'linear-gradient(135deg,#d1fae5,#a7f3d0)';
-                const rankBadgeColor = i < 3 ? '#fff' : '#065f46';
-                const badge = i < 3
-                    ? `<div style="position:relative; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; background:${rankBadgeBg}; color:#fff; font-weight:900; box-shadow:0 6px 14px rgba(5,150,105,0.35); border:2.5px solid #fff;"><span style="font-size:1.4rem; line-height:1;">${medals[i]}</span></div>`
-                    : `<div style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; background:${rankBadgeBg}; color:${rankBadgeColor}; font-weight:900; font-size:1rem; border:2px solid #6ee7b7; box-shadow:0 3px 8px rgba(5,150,105,0.15);">${rank}</div>`;
-                const rowBg = i === 0 ? 'linear-gradient(135deg,#d1fae5 0%,#a7f3d0 100%)'
-                            : i === 1 ? 'linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%)'
-                            : i === 2 ? 'linear-gradient(135deg,#f0fdf4 0%,#dcfce7 100%)'
-                            : 'linear-gradient(135deg,#ffffff 0%,#f0fdf4 100%)';
-                const border = i === 0 ? '#059669' : i === 1 ? '#10b981' : i === 2 ? '#34d399' : '#bbf7d0';
-                const avgStr = s.avg.toFixed(2);
-                const avgColor = s.avg >= 16 ? 'linear-gradient(135deg,#047857,#065f46)'
-                               : s.avg >= 14 ? 'linear-gradient(135deg,#059669,#047857)'
-                               : s.avg >= 12 ? 'linear-gradient(135deg,#10b981,#059669)'
-                               : 'linear-gradient(135deg,#34d399,#10b981)';
+                const tier = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : 'std';
+                const pct = Math.max(0, Math.min(100, s.avg / 20 * 100));
                 const idSafe = escHtml(s.id).replace(/'/g, "\\'");
                 return `
-                <div style="display:flex; align-items:stretch; gap:14px; padding:14px; border:2px solid ${border}; border-radius:16px; margin-bottom:12px; background:${rowBg}; box-shadow:0 4px 12px rgba(5,150,105,0.10); position:relative; overflow:hidden;">
-                    <div style="position:absolute; top:0; right:0; width:4px; height:100%; background:${border};"></div>
-                    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-width:62px;">
-                        ${badge}
-                        <div style="background:${avgColor}; color:#fff; padding:6px 12px; border-radius:12px; font-weight:900; font-size:1.05rem; min-width:60px; text-align:center; box-shadow:0 4px 10px rgba(5,150,105,0.30); letter-spacing:0.5px;">${avgStr}</div>
-                    </div>
-                    <div style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:8px;">
-                        <div style="font-weight:900; color:#064e3b; font-size:1.05rem; line-height:1.35; word-break:break-word;">${escHtml(s.name)}</div>
-                        <div style="display:flex; flex-wrap:wrap; gap:6px; font-size:0.78rem;">
-                            <span style="background:#ffffff; color:#065f46; padding:4px 9px; border-radius:8px; border:1px solid #a7f3d0; font-weight:700;">📚 ${escHtml(s.major || '—')}</span>
-                            <span style="background:#ffffff; color:#065f46; padding:4px 9px; border-radius:8px; border:1px solid #a7f3d0; font-weight:700;">🎓 ${escHtml(s.level || '—')}</span>
-                            <span style="background:#ffffff; color:#065f46; padding:4px 9px; border-radius:8px; border:1px solid #a7f3d0; font-weight:700;">📅 ${escHtml(s.year || '—')}</span>
-                        </div>
-                        <div>
-                            <button type="button" onclick="closePublicTop10Modal(); triggerQuickSearch('${idSafe}');"
-                                title="اضغط للبحث عن هذا الطالب"
-                                style="cursor:pointer; background:#ffffff; color:#047857; border:1.5px dashed #059669; padding:5px 12px; border-radius:9px; font-weight:800; font-size:0.82rem; font-family:inherit; display:inline-flex; align-items:center; gap:5px;">
-                                🔍 <span style="letter-spacing:0.5px;">${escHtml(s.id)}</span>
+                <div class="tl-card tl-${tier}" style="animation-delay:${Math.min(i, 14) * 45}ms">
+                    <div class="tl-row">
+                        <div class="tl-rank"><span class="tl-medal">${i < 3 ? medals[i] : rank}</span>${i < 3 ? `<small>#${rank}</small>` : ''}</div>
+                        <div class="tl-main">
+                            <div class="tl-name">${escHtml(s.name)}</div>
+                            <div class="tl-chips">
+                                <span><i class="ic ic-book"></i> ${escHtml(s.major || '—')}</span>
+                                <span><i class="ic ic-cap"></i> ${escHtml(s.level || '—')}</span>
+                                <span><i class="ic ic-calendar"></i> ${escHtml(s.year || '—')}</span>
+                            </div>
+                            <button type="button" class="id-tag" onclick="closePublicTop10Modal(); triggerQuickSearch('${idSafe}');" title="اضغط للبحث عن هذا الطالب">
+                                <b class="id-ico"><i class="ic ic-id"></i></b><span>${escHtml(s.id)}</span><b class="id-go"><i class="ic ic-search"></i></b>
                             </button>
                         </div>
+                        <div class="tl-score"><b>${s.avg.toFixed(2)}</b><small>/ 20</small><div class="tl-bar"><i style="width:${pct.toFixed(1)}%"></i></div></div>
                     </div>
                 </div>`;
             }).join('');
@@ -7964,7 +8328,7 @@ body.fp-open{ overflow:hidden !important; }
                 container.style.display    = 'block';
                 if (btnElement) {
                     btnElement.disabled  = false;
-                    btnElement.innerText = '👁️ إخفاء كشف النقاط التفصيلي';
+                    btnElement.innerHTML = '<i class="ic ic-eye"></i> إخفاء كشف النقاط التفصيلي';
                 }
                 return;
             } catch (structuredErr) {
@@ -7988,7 +8352,7 @@ body.fp-open{ overflow:hidden !important; }
             container.style.display    = 'block';
             if (btnElement) {
                 btnElement.disabled  = false;
-                btnElement.innerText = '👁️ إخفاء كشف النقاط التفصيلي';
+                btnElement.innerHTML = '<i class="ic ic-eye"></i> إخفاء كشف النقاط التفصيلي';
             }
             return;
         }
@@ -8056,7 +8420,7 @@ body.fp-open{ overflow:hidden !important; }
 
             container.dataset.rendered = '1';
             container.style.display   = 'block';
-            if (btnElement) btnElement.innerText = '👁️ إخفاء كشف النقاط التفصيلي';
+            if (btnElement) btnElement.innerHTML = '<i class="ic ic-eye"></i> إخفاء كشف النقاط التفصيلي';
             return true;
         };
 
@@ -8073,7 +8437,7 @@ body.fp-open{ overflow:hidden !important; }
                 appendDownloadPdfButton(container, () => imgUrlToCanvas(fullResUrl), studentId);
                 container.dataset.rendered = '1';
                 container.style.display    = 'block';
-                if (btnElement) btnElement.innerText = '👁️ إخفاء كشف النقاط التفصيلي';
+                if (btnElement) btnElement.innerHTML = '<i class="ic ic-eye"></i> إخفاء كشف النقاط التفصيلي';
                 return true;
             } catch (e) { console.warn('thumb fallback failed', e); return false; }
         };
@@ -8098,7 +8462,7 @@ body.fp-open{ overflow:hidden !important; }
                 container.dataset.rendered = '0';
                 renderDetailsInContainer(studentId, pdfUrl, btnElement, container, pageIndex, thumbUrl);
             };
-            if (btnElement) btnElement.innerText = '👁️ عرض كشف النقاط التفصيلي';
+            if (btnElement) btnElement.innerHTML = '<i class="ic ic-eye"></i> عرض كشف النقاط التفصيلي';
             if (lastError) console.error('Details render failed:', lastError);
         };
 
@@ -8266,11 +8630,11 @@ body.fp-open{ overflow:hidden !important; }
             if (container.style.display === 'block') {
                 container.style.display = 'none';
                 if (siblingBar) siblingBar.style.display = 'none';
-                btnElement.innerText = '👁️ عرض كشف النقاط التفصيلي';
+                btnElement.innerHTML = '<i class="ic ic-eye"></i> عرض كشف النقاط التفصيلي';
             } else {
                 container.style.display = 'block';
                 if (siblingBar) siblingBar.style.display = 'flex';
-                btnElement.innerText = '👁️ إخفاء كشف النقاط التفصيلي';
+                btnElement.innerHTML = '<i class="ic ic-eye"></i> إخفاء كشف النقاط التفصيلي';
             }
             return;
         }
@@ -9826,6 +10190,512 @@ body.fp-open{ overflow:hidden !important; }
 .atx-tbl tr.atx-jury-danger td { background:#ffd4d4 !important; color:#991b1b !important; border-color:#ef4444 !important; }
 .atx-tbl tr.atx-jury-neutral td { background:#e7eef0 !important; color:#334155 !important; border-color:#cbd5e1 !important; }
 .pro-card, .admin-sheet, .modal-overlay.fullpage .modal-content { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+
+/* =====================================================================
+   🎨 UI v3 — تصميم الصفحة وبطاقة النتيجة (طبقة تجميلية فقط، بلا تغيير وظائف)
+   ===================================================================== */
+body {
+  background:
+    radial-gradient(900px 420px at 50% -80px, rgba(16,185,129,.20), transparent 65%),
+    radial-gradient(600px 400px at 100% 100%, rgba(37,99,235,.07), transparent 70%),
+    linear-gradient(165deg, #f6fcf9 0%, #eaf7f0 55%, #e2f3e9 100%);
+  background-attachment: fixed;
+}
+
+/* ---- Header ---- */
+header {
+  background: linear-gradient(135deg, #00331a 0%, #005c29 52%, #0b8c47 100%);
+  border-radius: 0 0 34px 34px;
+  padding: 24px 16px 30px;
+  box-shadow: 0 16px 40px rgba(0,70,31,.30);
+}
+header::before { background: radial-gradient(circle at 80% 0%, rgba(255,255,255,.14) 0%, transparent 45%), radial-gradient(circle at 10% 100%, rgba(245,158,11,.16) 0%, transparent 40%); top:0; left:0; width:100%; height:100%; }
+header h1 { font-size: clamp(1.35rem, 5vw, 2.2rem); letter-spacing: .3px; }
+.top-dev {
+  display: inline-block; margin-top: 9px; padding: 4px 16px; font-size: .72rem;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 999px;
+}
+.btn-home { border-radius: 14px; padding: 9px 15px; }
+
+/* ---- Search panel ---- */
+.container { margin-top: 24px; }
+.search-box {
+  border-radius: 28px;
+  padding: 34px clamp(18px, 5vw, 36px) 28px;
+  border: 1px solid rgba(0,107,60,.12);
+  background: linear-gradient(180deg,#ffffff 0%,#f6fcf9 100%);
+}
+.search-box h3::before {
+  content: ""; display: block; width: 68px; height: 68px; margin: 0 auto 14px;
+  border-radius: 22px;
+  background: var(--cap-green) center/34px no-repeat, linear-gradient(135deg,#e6f8ee,#c9efdb);
+  box-shadow: 0 10px 24px rgba(0,92,41,.16), inset 0 1px 0 #fff;
+}
+#matricule {
+  font-size: 1.35rem !important; letter-spacing: 3px; min-height: 62px;
+  border-radius: 18px !important; background: #fff !important;
+}
+#matricule::placeholder { letter-spacing: 0; font-size: 1rem; font-weight: 600; color: #9fb3a9; }
+.btn-search, .btn-top20 { min-height: 56px; border-radius: 18px !important; }
+.btn-search {
+  background-size: 200% 100%; background-image: linear-gradient(110deg,#005c29 0%,#10b981 45%,#005c29 100%);
+  font-size: 1.15rem; animation: rcShine 6s linear infinite;
+}
+@keyframes rcShine { to { background-position: -200% 0; } }
+.btn-search:active, .btn-top20:active, .view-details-btn:active, .share-btn:active { transform: scale(.98); }
+
+.loader {
+  margin-top: 16px; padding: 16px; border-radius: 16px;
+  background: #f1faf5; border: 1px dashed #9fd6b8; color: #075b38;
+}
+.error {
+  border-radius: 16px !important; border: 1px solid #fecaca; background: linear-gradient(135deg,#fff5f5,#fee2e2) !important;
+  color: #991b1b !important; font-weight: 800; box-shadow: 0 8px 20px rgba(185,28,28,.10);
+}
+
+/* ---- Result card ---- */
+#results-container { gap: 28px; }
+.result-card {
+  --rc-accent-1: #005c29; --rc-accent-2: #1ab574; --rc-tint: #f1faf5;
+  background: linear-gradient(180deg,#ffffff 0%, var(--rc-tint) 100%);
+  border-radius: 28px; padding: clamp(22px, 4.5vw, 34px);
+  border: 1px solid rgba(0,107,60,.12);
+  box-shadow: 0 22px 50px rgba(16,67,45,.13), 0 2px 6px rgba(16,67,45,.05);
+}
+.result-card::before { height: 8px; background: linear-gradient(90deg, var(--rc-accent-1), var(--rc-accent-2) 60%, #d9a42b); }
+.result-card:has(.info-val.decision-valid) { --rc-accent-1:#047857; --rc-accent-2:#34d399; --rc-tint:#effcf5; }
+.result-card:has(.info-val.decision-ratt)  { --rc-accent-1:#b45309; --rc-accent-2:#f59e0b; --rc-tint:#fffaf0; }
+.result-card:has(.info-val.decision-exclu) { --rc-accent-1:#7f1d1d; --rc-accent-2:#ef4444; --rc-tint:#fff5f5; }
+.result-card:hover { transform: translateY(-2px); }
+#results-container > .result-card:nth-child(2) { animation-delay: .08s; }
+#results-container > .result-card:nth-child(3) { animation-delay: .16s; }
+#results-container > .result-card:nth-child(4) { animation-delay: .24s; }
+
+.card-header-custom { padding-bottom: 6px; margin-bottom: 18px; }
+.rc-avatar {
+  width: 70px; height: 70px; margin: 2px auto 14px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.9rem; font-weight: 900; color: #fff; font-family: 'Inter','Cairo',sans-serif;
+  background: linear-gradient(135deg, var(--rc-accent-1), var(--rc-accent-2));
+  box-shadow: 0 10px 24px rgba(0,92,41,.25), 0 0 0 5px #fff, 0 0 0 7px rgba(0,107,60,.14);
+}
+.semester-badge { font-size: .85rem; padding: 7px 16px; background: #fff; border: 1px solid #cfe9da; }
+.student-name { font-size: clamp(1.25rem, 4.6vw, 1.8rem); color: #0b3f2a; }
+.card-header-custom::after { width: 56px; height: 4px; background: linear-gradient(90deg, var(--rc-accent-1), var(--rc-accent-2)); }
+
+/* Stat tiles */
+.student-info { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 4px; }
+.student-info .info-row {
+  margin: 0; position: relative; overflow: hidden;
+  background: #fff; border: 1px solid #dcece3; border-radius: 18px;
+  box-shadow: 0 4px 12px rgba(0,92,41,.05);
+}
+.student-info .info-row:hover { background: #fff; box-shadow: 0 8px 20px rgba(0,92,41,.10); }
+
+.student-info .rc-id {
+  grid-column: 1 / -1; flex-direction: row; min-height: 56px; padding: 12px 16px;
+}
+.student-info .rc-id > span:first-child::before { content:""; display:inline-block; width:1.15em; height:1.15em; margin-inline-end:6px; vertical-align:-.2em; background:currentColor; -webkit-mask:var(--ic-id) center/contain no-repeat; mask:var(--ic-id) center/contain no-repeat; }
+.student-info .rc-id .info-val {
+  direction: ltr; letter-spacing: 1.5px; font-family: 'Inter','Courier New',monospace;
+  background: #f0f7f3; padding: 4px 12px; border-radius: 10px; font-size: 1.05rem;
+}
+
+.student-info .rc-avg, .student-info .rc-rank {
+  flex-direction: column; align-items: stretch; justify-content: center; text-align: center;
+  padding: 16px 12px 18px; gap: 4px; min-height: 118px;
+}
+.student-info .rc-avg > span:first-child, .student-info .rc-rank > span:first-child {
+  font-size: .82rem; font-weight: 700; color: #64796f; letter-spacing: .2px;
+}
+.student-info .rc-avg .info-val, .student-info .rc-rank .info-val {
+  font-size: clamp(1.9rem, 8vw, 2.5rem); line-height: 1.15; font-weight: 900; font-family: 'Inter','Cairo',sans-serif;
+}
+.student-info .rc-avg .info-val { color: var(--rc-accent-1) !important; direction: ltr; unicode-bidi: isolate; }
+.student-info .rc-rank .info-val { direction: ltr; unicode-bidi: isolate; }
+.student-info .rc-avg .info-val::after { content: " / 20"; font-size: .8rem; font-weight: 700; color: #8aa095; }
+.student-info .rc-rank .info-val { color: #1d4ed8 !important; }
+.student-info .rc-rank .info-val::before { content: "#"; font-size: 1.1rem; margin-inline-end: 2px; color: #93a9e8; font-weight: 800; }
+
+.rc-bar { height: 8px; border-radius: 99px; background: #e5efe9; overflow: hidden; margin: 8px 6px 0; }
+.rc-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg,#10b981,#047857); animation: rcFill 1.1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes rcFill { from { width: 0 !important; } }
+.rc-avg[data-band="low"] .rc-bar > i { background: linear-gradient(90deg,#f87171,#b91c1c); }
+.rc-avg[data-band="mid"] .rc-bar > i { background: linear-gradient(90deg,#fbbf24,#d97706); }
+.rc-avg[data-band="top"] .rc-bar > i { background: linear-gradient(90deg,#34d399,#0f766e,#d9a42b); }
+
+.student-info .rc-rank[data-rank="1"]::after, .student-info .rc-rank[data-rank="2"]::after, .student-info .rc-rank[data-rank="3"]::after {
+  position: absolute; top: 8px; left: 10px; font-size: 1.35rem;
+}
+.student-info .rc-rank[data-rank="1"]::after { content:""; width:30px; height:30px; background: var(--medal-1) center/contain no-repeat; }
+.student-info .rc-rank[data-rank="2"]::after { content:""; width:30px; height:30px; background: var(--medal-2) center/contain no-repeat; }
+.student-info .rc-rank[data-rank="3"]::after { content:""; width:30px; height:30px; background: var(--medal-3) center/contain no-repeat; }
+.student-info .rc-rank[data-rank="1"] { background: linear-gradient(180deg,#fffbeb,#fff); border-color: #f3dc9a; }
+
+.student-info .rc-dec {
+  grid-column: 1 / -1; flex-direction: column; justify-content: center; gap: 8px; padding: 14px 16px; text-align: center;
+}
+.student-info .rc-dec > span:first-child { font-size: .82rem; font-weight: 700; color: #64796f; }
+.student-info .rc-dec .info-val {
+  display: block; width: 100%; padding: 12px 14px; border-radius: 14px; font-size: 1.15rem; font-weight: 900; line-height: 1.5;
+}
+.student-info .rc-dec .info-val.decision-valid { background: linear-gradient(135deg,#d1fae5,#a7f3d0); color: #065f46; border: 1px solid #6ee7b7; }
+.student-info .rc-dec .info-val.decision-valid::before { content:""; display:inline-block; width:1.15em; height:1.15em; margin-inline-end:6px; vertical-align:-.2em; background:currentColor; -webkit-mask:var(--ic-check-circle) center/contain no-repeat; mask:var(--ic-check-circle) center/contain no-repeat; }
+.student-info .rc-dec .info-val.decision-ratt { background: linear-gradient(135deg,#fef3c7,#fee2e2); color: #991b1b; border: 1px solid #fca5a5; }
+.student-info .rc-dec .info-val.decision-ratt::before { content:""; display:inline-block; width:1.15em; height:1.15em; margin-inline-end:6px; vertical-align:-.2em; background:currentColor; -webkit-mask:var(--ic-alert) center/contain no-repeat; mask:var(--ic-alert) center/contain no-repeat; }
+.student-info .rc-dec .info-val.decision-exclu { background: linear-gradient(135deg,#b91c1c,#7f1d1d); color: #fff; border: 1px solid #7f1d1d; }
+.student-info .rc-dec .info-val.decision-exclu::before { content:""; display:inline-block; width:1.15em; height:1.15em; margin-inline-end:6px; vertical-align:-.2em; background:currentColor; -webkit-mask:var(--ic-ban) center/contain no-repeat; mask:var(--ic-ban) center/contain no-repeat; }
+
+.view-details-btn, .share-btn { min-height: 56px; border-radius: 18px; font-size: 1.02rem; }
+.view-details-btn { margin-top: 20px; }
+.share-btn { margin-top: 12px; }
+
+@media (max-width: 380px) {
+  .student-info { gap: 9px; }
+  .student-info .rc-avg, .student-info .rc-rank { min-height: 104px; padding: 12px 8px 14px; }
+}
+
+/* ---- Top 20 table ---- */
+#top20-container tbody tr:nth-child(1) td:first-child::before { content:""; display:inline-block; width:1.4em; height:1.4em; vertical-align:-.35em; margin-inline-end:4px; background:var(--medal-1) center/contain no-repeat; }
+#top20-container tbody tr:nth-child(2) td:first-child::before { content:""; display:inline-block; width:1.4em; height:1.4em; vertical-align:-.35em; margin-inline-end:4px; background:var(--medal-2) center/contain no-repeat; }
+#top20-container tbody tr:nth-child(3) td:first-child::before { content:""; display:inline-block; width:1.4em; height:1.4em; vertical-align:-.35em; margin-inline-end:4px; background:var(--medal-3) center/contain no-repeat; }
+#top20-container td:nth-child(4) { font-weight: 900; color: #047857; }
+#top20-container tbody tr:nth-child(even) { background: #f7fcf9; }
+
+/* ---- Footer ---- */
+.site-footer { border-radius: 24px 24px 0 0; }
+
+/* =====================================================================
+   ✨ UI v4 — الشعار، المعرّفات، قاعة الأوائل، القوائم، توقيع MDA
+   ===================================================================== */
+
+/* ---- Logo lockup ---- */
+header h1.logo-lockup {
+  display: inline-flex; align-items: center; justify-content: center; gap: 11px;
+  white-space: nowrap; margin: 0; text-shadow: none; direction: ltr;
+}
+.logo-emblem {
+  width: clamp(42px, 11vw, 56px); height: clamp(42px, 11vw, 56px); flex: none; padding: 7px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
+  border: 1.5px solid rgba(255,225,150,.65);
+  box-shadow: 0 8px 22px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 4px rgba(245,185,66,.10);
+  animation: logoFloat 4.5s ease-in-out infinite;
+}
+@keyframes logoFloat { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+.logo-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; gap: 4px; }
+.logo-main {
+  font-family: 'Inter','Cairo',sans-serif; font-size: clamp(1.55rem, 6.4vw, 2.3rem); font-weight: 900; letter-spacing: 2px;
+  background: linear-gradient(180deg, #ffffff 0%, #ffe9a8 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,.28));
+}
+.logo-sub {
+  font-family: 'Inter','Cairo',sans-serif; font-size: clamp(.62rem, 2.4vw, .8rem); font-weight: 800; letter-spacing: 4.5px; text-transform: uppercase;
+  color: #f9d77a; padding-inline-start: 2px;
+}
+.top-dev { margin-top: 12px; letter-spacing: 2.4px; }
+
+/* ---- Registration ID (card) ---- */
+.student-info .rc-id {
+  grid-column: 1 / -1; min-height: 66px; padding: 12px 14px; gap: 10px; flex-direction: row; align-items: center;
+  background: linear-gradient(135deg, #073d28 0%, #0a7a47 100%);
+  border: 0; border-radius: 20px; color: #d6f5e4;
+  box-shadow: 0 12px 26px rgba(0,92,41,.28), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.student-info .rc-id::before {
+  content: ""; position: absolute; width: 140px; height: 140px; border-radius: 50%; right: -50px; top: -70px;
+  background: rgba(255,255,255,.10); pointer-events: none;
+}
+.student-info .rc-id:hover { background: linear-gradient(135deg, #073d28 0%, #0a7a47 100%); }
+.student-info .rc-id > span:first-child { color: #bfeed4; font-weight: 800; font-size: .82rem; position: relative; flex: none; }
+.student-info .rc-id > span:first-child::before { content:""; display:inline-block; width:1.15em; height:1.15em; margin-inline-end:6px; vertical-align:-.2em; background:currentColor; -webkit-mask:var(--ic-id) center/contain no-repeat; mask:var(--ic-id) center/contain no-repeat; }
+.student-info .rc-id .info-val {
+  flex: 1; text-align: center; position: relative;
+  font-family: 'Inter','Courier New',monospace; font-size: 1.25rem; font-weight: 900; letter-spacing: 3px; direction: ltr;
+  color: #073d28; background: linear-gradient(180deg,#fff,#eafaf1); padding: 7px 12px; border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.18), inset 0 -2px 0 rgba(0,92,41,.10);
+}
+.rc-copy {
+  flex: none !important; width: 40px; height: 40px; padding: 0 !important; border-radius: 12px !important; position: relative;
+  background: rgba(255,255,255,.16) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.35) !important;
+  font-size: 1.15rem; box-shadow: none !important; display: flex; align-items: center; justify-content: center;
+}
+.rc-copy:hover { background: rgba(255,255,255,.28) !important; transform: none; }
+.rc-copy.ok { background: #fbbf24 !important; color: #3b2a00 !important; border-color: #fde68a !important; }
+
+/* ---- Reusable ID tag (lists) ---- */
+.id-tag {
+  flex: none !important; width: auto !important; padding: 0 !important; margin: 0; cursor: pointer;
+  display: inline-flex; align-items: stretch; direction: ltr; overflow: hidden;
+  border-radius: 12px !important; border: 0 !important; background: none; font-family: 'Inter','Cairo',sans-serif;
+  box-shadow: 0 4px 12px rgba(0,92,41,.22) !important; letter-spacing: normal; min-height: 0;
+}
+.id-tag > .id-ico { color:#fff; font-style: normal; display: flex; align-items: center; padding: 6px 9px; background: linear-gradient(135deg,#073d28,#0a7a47); font-size: .95rem; }
+.id-tag > span { display: flex; align-items: center; padding: 6px 12px; background: #fff; color: #073d28; font-weight: 900; font-size: .9rem; letter-spacing: 2px; border: 1.5px solid #0a7a47; border-inline-start: 0; }
+.id-tag > .id-go { color:#5a3b00; display: flex; align-items: center; padding: 6px 9px; background: #f2c14e; font-size: .85rem; }
+.id-tag:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(0,92,41,.30) !important; }
+.id-tag-static { cursor: default; }
+.id-tag-static:hover { transform: none; }
+#grad-rank-modal .id-tag { box-shadow: 0 4px 12px rgba(49,46,129,.24) !important; }
+#grad-rank-modal .id-tag > .id-ico { background: linear-gradient(135deg,#312e81,#4338ca); }
+#grad-rank-modal .id-tag > span { color: #312e81; border-color: #4338ca; }
+
+/* ---- Hub entry button ---- */
+.hub-src { display: none !important; }
+.btn-hub {
+  flex: 1; display: flex; align-items: center; gap: 14px; text-align: right; padding: 14px 16px; min-height: 76px;
+  border-radius: 20px !important; color: #fff;
+  background: linear-gradient(135deg, #1b1464 0%, #3b2a9e 45%, #7c3aed 100%);
+  box-shadow: 0 14px 30px rgba(76,29,149,.32), inset 0 1px 0 rgba(255,255,255,.25);
+  overflow: hidden;
+}
+.btn-hub::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.16) 50%, transparent 70%); background-size: 250% 100%; animation: hubShine 4.5s ease-in-out infinite; pointer-events: none; }
+@keyframes hubShine { 0% { background-position: 150% 0; } 60%,100% { background-position: -100% 0; } }
+.hub-btn-ico { flex: none; width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; background: linear-gradient(135deg,#ffe9a8,#f5b942); box-shadow: 0 6px 14px rgba(0,0,0,.25); }
+.hub-btn-txt { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.hub-btn-txt b { font-size: 1.08rem; font-weight: 900; }
+.hub-btn-txt small { font-size: .74rem; opacity: .85; font-weight: 600; letter-spacing: .4px; direction: ltr; text-align: right; }
+.hub-btn-arrow { flex: none; font-size: 1.8rem; opacity: .8; line-height: 1; }
+.btn-hub:hover { transform: translateY(-2px); box-shadow: 0 18px 36px rgba(76,29,149,.40); }
+
+/* ---- Hub modal ---- */
+.modal-overlay.fullpage#hub-modal { background: linear-gradient(180deg,#f5f3ff 0%,#fff 55%) !important; }
+.hub-content { background: transparent !important; }
+.hub-head {
+  position: relative; text-align: center; color: #fff; padding: 26px 20px 34px !important;
+  background: linear-gradient(135deg,#1b1464 0%,#4c1d95 55%,#7c3aed 100%);
+  border-radius: 0 0 36px 36px !important; box-shadow: 0 16px 36px rgba(76,29,149,.30);
+  overflow: hidden;
+}
+.hub-head::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 85% 0%, rgba(245,185,66,.35), transparent 45%), radial-gradient(circle at 5% 100%, rgba(255,255,255,.14), transparent 40%); pointer-events: none; }
+.hub-head > * { position: relative; }
+.hub-trophy { font-size: 3rem; width: 84px; height: 84px; line-height: 84px; margin: 4px auto 8px; border-radius: 28px; background: linear-gradient(135deg,#ffe9a8,#f5b942); box-shadow: 0 12px 28px rgba(0,0,0,.3), 0 0 0 6px rgba(255,255,255,.12); animation: logoFloat 4.5s ease-in-out infinite; }
+.hub-head h2 { margin: 6px 0 2px; font-size: clamp(1.5rem, 6vw, 2rem); font-weight: 900; }
+.hub-head p { margin: 0; opacity: .85; font-weight: 700; letter-spacing: 1.5px; font-size: .82rem; }
+.hub-close { position: absolute !important; top: calc(14px + env(safe-area-inset-top)); left: 14px; flex: none !important; width: 42px; height: 42px; padding: 0 !important; border-radius: 14px !important; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); color: #fff; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; }
+.hub-grid { display: grid; gap: 14px; padding: 22px 16px 28px !important; max-width: 640px; margin: 0 auto; width: 100%; }
+.hub-card {
+  display: flex !important; align-items: center; gap: 14px; text-align: right; padding: 16px !important; min-height: 92px;
+  border-radius: 22px !important; background: #fff; color: #1f2937;
+  border: 1.5px solid var(--hc-bd) !important; box-shadow: 0 10px 26px var(--hc-sh);
+  animation: slideUp .5s cubic-bezier(.16,1,.3,1) both;
+}
+.hub-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px var(--hc-sh); }
+.hub-card:active { transform: scale(.98); }
+.hub-card-ico { flex: none; width: 60px; height: 60px; border-radius: 19px; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; background: var(--hc-bg); box-shadow: 0 8px 18px var(--hc-sh); }
+.hub-card-txt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.hub-card-txt b { font-size: 1.12rem; font-weight: 900; color: var(--hc-tx); }
+.hub-card-txt small { font-size: .78rem; color: #64748b; font-weight: 700; direction: ltr; text-align: right; }
+.hub-card-go { flex: none; font-size: 1.8rem; color: var(--hc-tx); opacity: .6; line-height: 1; }
+.hub-gold   { --hc-bd:#f3d98b; --hc-sh:rgba(217,155,34,.22); --hc-bg:linear-gradient(135deg,#ffe9a8,#f5b942); --hc-tx:#8a5a00; background: linear-gradient(135deg,#fffdf4,#fff6d6); }
+.hub-green  { --hc-bd:#a7e3c1; --hc-sh:rgba(5,150,105,.20); --hc-bg:linear-gradient(135deg,#a7f3d0,#34d399); --hc-tx:#065f46; background: linear-gradient(135deg,#f4fffa,#e3faee); }
+.hub-purple { --hc-bd:#d8c4fb; --hc-sh:rgba(124,58,237,.20); --hc-bg:linear-gradient(135deg,#e9d5ff,#a78bfa); --hc-tx:#5b21b6; background: linear-gradient(135deg,#faf5ff,#f0e6ff); }
+.hub-indigo { --hc-bd:#c3cbfb; --hc-sh:rgba(67,56,202,.20); --hc-bg:linear-gradient(135deg,#c7d2fe,#818cf8); --hc-tx:#312e81; background: linear-gradient(135deg,#f5f7ff,#e6ebff); }
+
+/* ---- Leaderboard rows (Top 20 + Classement) ---- */
+#public-top10-list, #gr-list { display: flex !important; flex-direction: column; gap: 12px; }
+.tl-card {
+  --tl-a: #10b981; --tl-b: #047857; --tl-bg: #ffffff; --tl-bd: #d1fae5; --tl-tx: #064e3b; --tl-soft: #ecfdf5;
+  position: relative; overflow: hidden; border-radius: 20px; background: var(--tl-bg);
+  border: 1.5px solid var(--tl-bd); box-shadow: 0 6px 18px rgba(15,23,42,.07);
+  animation: slideUp .5s cubic-bezier(.16,1,.3,1) both;
+}
+#grad-rank-modal .tl-card { --tl-a:#6366f1; --tl-b:#312e81; --tl-bd:#e0e7ff; --tl-tx:#1e1b4b; --tl-soft:#eef2ff; }
+.tl-card::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 5px; background: linear-gradient(180deg, var(--tl-a), var(--tl-b)); }
+.tl-gold   { --tl-bg: linear-gradient(135deg,#fffbe8,#fff1bf); --tl-bd:#f1cf62; --tl-a:#fbbf24; --tl-b:#b7791f; --tl-tx:#5c3d00; --tl-soft:#fff6d1; box-shadow: 0 12px 28px rgba(217,155,34,.28); }
+.tl-silver { --tl-bg: linear-gradient(135deg,#fafbfd,#e9eef5); --tl-bd:#c3cddb; --tl-a:#cbd5e1; --tl-b:#64748b; --tl-tx:#1f2937; --tl-soft:#eef2f7; box-shadow: 0 10px 24px rgba(100,116,139,.22); }
+.tl-bronze { --tl-bg: linear-gradient(135deg,#fff7f0,#fde3cc); --tl-bd:#e8b48a; --tl-a:#f59e5b; --tl-b:#a0541d; --tl-tx:#5a2d0c; --tl-soft:#fdeadb; box-shadow: 0 10px 24px rgba(180,100,40,.22); }
+.tl-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px 14px 12px; }
+.tl-rank { flex: none; width: 54px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tl-medal {
+  width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 1.05rem; font-family: 'Inter',sans-serif; color: var(--tl-tx);
+  background: var(--tl-soft); border: 2px solid var(--tl-bd);
+}
+.tl-gold .tl-medal, .tl-silver .tl-medal, .tl-bronze .tl-medal { font-size: 1.7rem; width: 52px; height: 52px; background: #fff; box-shadow: 0 6px 14px rgba(0,0,0,.14); border: 2.5px solid #fff; }
+.tl-rank small { font-size: .72rem; font-weight: 900; color: var(--tl-tx); opacity: .75; }
+.tl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.tl-name { font-weight: 900; font-size: 1.03rem; line-height: 1.35; color: var(--tl-tx); word-break: break-word; direction: ltr; text-align: right; }
+.tl-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.tl-chips span { font-size: .72rem; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: #fff; color: var(--tl-tx); border: 1px solid var(--tl-bd); }
+.tl-idline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tl-more { font-size: .72rem; font-weight: 800; color: var(--tl-b); }
+.tl-score { flex: none; width: 82px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.tl-score b {
+  font-family: 'Inter',sans-serif; font-size: 1.55rem; font-weight: 900; line-height: 1.1; direction: ltr;
+  background: linear-gradient(135deg, var(--tl-a), var(--tl-b)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.tl-score small { font-size: .68rem; font-weight: 800; color: #94a3b8; direction: ltr; }
+.tl-bar { width: 100%; height: 6px; margin-top: 5px; border-radius: 99px; background: rgba(15,23,42,.08); overflow: hidden; }
+.tl-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--tl-a), var(--tl-b)); animation: rcFill 1s cubic-bezier(.2,.8,.2,1) both; }
+.tl-details { padding: 0 14px 14px; border-top: 1px dashed var(--tl-bd); padding-top: 12px; background: rgba(255,255,255,.55); }
+.tl-grid { display: grid; gap: 7px; margin-bottom: 8px; }
+.tl-grid-sem { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
+.tl-grid-x { grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); margin-bottom: 0; }
+.tl-cell { text-align: center; padding: 7px 4px; border-radius: 12px; background: #fff; border: 1px solid var(--tl-bd); }
+.tl-cell > div { font-size: .68rem; font-weight: 800; color: var(--tl-b); letter-spacing: .5px; }
+.tl-cell > b { font-size: .95rem; font-weight: 900; color: var(--tl-tx); direction: ltr; display: block; }
+.tl-cell-x { border-style: dashed; background: var(--tl-soft); }
+
+/* ---- Semester/Annual selection modals ---- */
+#top20-modal .modal-box, #top20-annual-modal .modal-box { border-radius: 26px; border: 1px solid rgba(0,107,60,.14); }
+#top20-modal .modal-box h2, #top20-annual-modal .modal-box h2 { text-align: center; border: 0; font-size: 1.3rem; }
+#top20-annual-modal .modal-box h2 { color: #5b21b6; }
+#top20-modal .modal-box select, #top20-annual-modal .modal-box select { border-radius: 14px; min-height: 50px; }
+
+/* ---- Footer / MDA signature ---- */
+.site-footer { opacity: 1 !important; padding: 26px 14px 34px; margin-top: 30px; border-radius: 0; }
+.site-footer::before { display: none; }
+.ft-card {
+  position: relative; max-width: 420px; margin: 0 auto; padding: 22px 20px 20px; border-radius: 28px; overflow: hidden; color: #e8fbef;
+  background: linear-gradient(145deg, #00331a 0%, #005c29 55%, #0a7a47 100%);
+  border: 1px solid rgba(245,185,66,.45);
+  box-shadow: 0 18px 40px rgba(0,70,31,.30), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.ft-card::before { content: ""; position: absolute; width: 220px; height: 220px; border-radius: 50%; top: -120px; right: -70px; background: radial-gradient(circle, rgba(245,185,66,.28), transparent 70%); pointer-events: none; }
+.ft-dev { position: relative; font-size: .85rem; font-weight: 700; letter-spacing: 1.2px; opacity: .9; }
+.ft-dev b { color: #ffe9a8; letter-spacing: 1.6px; }
+.site-footer .mda-sign { position: relative; margin: 14px auto 12px; gap: 14px; }
+.site-footer .mda-sign::before, .site-footer .mda-sign::after { flex: 1 1 30px; height: 2px; background: linear-gradient(90deg, transparent, #f5b942); }
+.site-footer .mda-sign::after { transform: scaleX(-1); }
+.mda-seal-wrap { position: relative; flex: none; width: 64px; height: 64px; display: block; }
+.mda-seal-wrap::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1.5px solid rgba(245,185,66,.55); animation: mdaPulse 2.8s ease-out infinite; }
+@keyframes mdaPulse { 0% { transform: scale(.88); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+.site-footer .mda-seal { width: 64px; height: 64px; opacity: 1 !important; filter: drop-shadow(0 6px 12px rgba(0,0,0,.4)); }
+.mda-word {
+  font-family: Georgia,'Times New Roman',serif; font-size: 2.1rem; font-weight: 900; letter-spacing: 6px; padding-inline-start: 6px;
+  background: linear-gradient(110deg,#ffe9a8 0%,#f5b942 35%,#fff7e0 50%,#f5b942 65%,#c98a12 100%); background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: mdaShine 5s linear infinite; filter: drop-shadow(0 3px 8px rgba(0,0,0,.35));
+}
+@keyframes mdaShine { to { background-position: -220% 0; } }
+.ft-tag { position: relative; font-size: .74rem; opacity: .75; font-weight: 600; letter-spacing: .6px; }
+@media (prefers-reduced-motion: reduce) { .logo-emblem, .hub-trophy, .mda-word, .mda-seal-wrap::after, .btn-hub::after, .btn-search { animation: none !important; } }
+
+/* ---- v4 refinements ---- */
+.tl-row { display: grid; grid-template-columns: 54px minmax(0,1fr) 84px; grid-template-areas: "rank name score" "chips chips chips" "idl idl idl"; gap: 10px 12px; align-items: center; }
+.tl-main { display: contents; }
+.tl-rank { grid-area: rank; }
+.tl-name { grid-area: name; }
+.tl-score { grid-area: score; }
+.tl-chips { grid-area: chips; }
+.tl-main > .id-tag, .tl-idline { grid-area: idl; justify-self: start; }
+.logo-sub { letter-spacing: 3px; }
+.details-canvas-container:empty { display: none !important; }
+#grad-rank-modal .modal-content > div:first-child > span:last-child,
+#public-top10-modal .modal-content > div:first-child > span:last-child { width: 0 !important; }
+#grad-rank-modal .modal-content > div:first-child h2,
+#public-top10-modal .modal-content > div:first-child h2 { font-size: clamp(.95rem, 4vw, 1.25rem) !important; line-height: 1.4; }
+
+.tl-grid-sem { grid-template-columns: repeat(3, 1fr); }
+.tl-grid-x { grid-template-columns: repeat(4, 1fr); }
+@media (max-width:380px){ .tl-grid-x { grid-template-columns: repeat(2, 1fr); } }
+:root{--ic-search:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%228%22/%3E%3Cpath d=%22m21 21-4.3-4.3%22/%3E%3C/svg%3E");--ic-home:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z%22/%3E%3Cpath d=%22M9 22V12h6v10%22/%3E%3C/svg%3E");--ic-trophy:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 9H4.5a2.5 2.5 0 0 1 0-5H6%22/%3E%3Cpath d=%22M18 9h1.5a2.5 2.5 0 0 0 0-5H18%22/%3E%3Cpath d=%22M4 22h16%22/%3E%3Cpath d=%22M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22%22/%3E%3Cpath d=%22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22%22/%3E%3Cpath d=%22M18 2H6v7a6 6 0 0 0 12 0V2Z%22/%3E%3C/svg%3E");--ic-crown:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7z%22/%3E%3Cpath d=%22M5 20h14%22/%3E%3C/svg%3E");--ic-award:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%228%22 r=%226%22/%3E%3Cpath d=%22M15.48 12.89 17 22l-5-3-5 3 1.52-9.11%22/%3E%3C/svg%3E");--ic-cap:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 10 12 5 2 10l10 5z%22/%3E%3Cpath d=%22M6 12v5c3 3 9 3 12 0v-5%22/%3E%3Cpath d=%22M22 10v6%22/%3E%3C/svg%3E");--ic-id:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%2218%22 height=%2216%22 rx=%222%22/%3E%3Ccircle cx=%229%22 cy=%2211%22 r=%222.2%22/%3E%3Cpath d=%22M15 9h3M15 13h3M5.5 17c.6-1.7 1.9-2.5 3.5-2.5s2.9.8 3.5 2.5%22/%3E%3C/svg%3E");--ic-calendar:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%2218%22 height=%2218%22 rx=%222%22/%3E%3Cpath d=%22M16 2v4M8 2v4M3 10h18%22/%3E%3C/svg%3E");--ic-book:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z%22/%3E%3Cpath d=%22M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z%22/%3E%3C/svg%3E");--ic-check-circle:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 11.08V12a10 10 0 1 1-5.93-9.14%22/%3E%3Cpath d=%22m9 11 3 3L22 4%22/%3E%3C/svg%3E");--ic-alert:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3%22/%3E%3Cpath d=%22M12 9v4M12 17h.01%22/%3E%3C/svg%3E");--ic-ban:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2210%22/%3E%3Cpath d=%22m4.9 4.9 14.2 14.2%22/%3E%3C/svg%3E");--ic-copy:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%229%22 y=%229%22 width=%2213%22 height=%2213%22 rx=%222%22/%3E%3Cpath d=%22M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1%22/%3E%3C/svg%3E");--ic-check:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E");--ic-eye:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223%22/%3E%3C/svg%3E");--ic-x:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M18 6 6 18M6 6l12 12%22/%3E%3C/svg%3E");--ic-upload:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4%22/%3E%3Cpath d=%22m17 8-5-5-5 5%22/%3E%3Cpath d=%22M12 3v12%22/%3E%3C/svg%3E");--ic-chart:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 3v18h18%22/%3E%3Cpath d=%22M18 17V9M13 17V5M8 17v-3%22/%3E%3C/svg%3E");--ic-trash:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 6h18%22/%3E%3Cpath d=%22M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6%22/%3E%3Cpath d=%22M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2%22/%3E%3C/svg%3E");--ic-sliders:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6%22/%3E%3C/svg%3E");--ic-zap:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 3 14h9l-1 8 10-12h-9z%22/%3E%3C/svg%3E");--ic-file:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z%22/%3E%3Cpath d=%22M14 2v6h6M16 13H8M16 17H8M10 9H8%22/%3E%3C/svg%3E");--ic-refresh:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8%22/%3E%3Cpath d=%22M3 3v5h5%22/%3E%3Cpath d=%22M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16%22/%3E%3Cpath d=%22M16 16h5v5%22/%3E%3C/svg%3E");--ic-chev:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m15 18-6-6 6-6%22/%3E%3C/svg%3E");--ic-share:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2218%22 cy=%225%22 r=%223%22/%3E%3Ccircle cx=%226%22 cy=%2212%22 r=%223%22/%3E%3Ccircle cx=%2218%22 cy=%2219%22 r=%223%22/%3E%3Cpath d=%22m8.6 13.5 6.8 4M15.4 6.5l-6.8 4%22/%3E%3C/svg%3E");--medal-1:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffe08a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23d99a1a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M13 2h9l6 15h-9z%22 fill=%22%23dc2626%22/%3E%3Cpath d=%22M35 2h-9l-6 15h9z%22 fill=%22%23b91c1c%22/%3E%3Ccircle cx=%2224%22 cy=%2230%22 r=%2215%22 fill=%22url(%23g)%22 stroke=%22%23fff%22 stroke-width=%222%22/%3E%3Ccircle cx=%2224%22 cy=%2230%22 r=%2210.5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.55%22 stroke-width=%221.6%22/%3E%3Cpath d=%22m24 23.2 2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z%22 fill=%22%23fff%22 fill-opacity=%22.95%22/%3E%3C/svg%3E");--medal-2:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23f8fafc%22/%3E%3Cstop offset=%221%22 stop-color=%22%2394a3b8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M13 2h9l6 15h-9z%22 fill=%22%23dc2626%22/%3E%3Cpath d=%22M35 2h-9l-6 15h9z%22 fill=%22%23b91c1c%22/%3E%3Ccircle cx=%2224%22 cy=%2230%22 r=%2215%22 fill=%22url(%23g)%22 stroke=%22%23fff%22 stroke-width=%222%22/%3E%3Ccircle cx=%2224%22 cy=%2230%22 r=%2210.5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.55%22 stroke-width=%221.6%22/%3E%3Cpath d=%22m24 23.2 2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z%22 fill=%22%23fff%22 fill-opacity=%22.95%22/%3E%3C/svg%3E");--medal-3:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23f9c49a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b5651d%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M13 2h9l6 15h-9z%22 fill=%22%23dc2626%22/%3E%3Cpath d=%22M35 2h-9l-6 15h9z%22 fill=%22%23b91c1c%22/%3E%3Ccircle cx=%2224%22 cy=%2230%22 r=%2215%22 fill=%22url(%23g)%22 stroke=%22%23fff%22 stroke-width=%222%22/%3E%3Ccircle cx=%2224%22 cy=%2230%22 r=%2210.5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.55%22 stroke-width=%221.6%22/%3E%3Cpath d=%22m24 23.2 2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z%22 fill=%22%23fff%22 fill-opacity=%22.95%22/%3E%3C/svg%3E");--cap-green:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%230a7a47%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 10 12 5 2 10l10 5z%22/%3E%3Cpath d=%22M6 12v5c3 3 9 3 12 0v-5%22/%3E%3Cpath d=%22M22 10v6%22/%3E%3C/svg%3E");}
+.ic{display:inline-block;width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.ic-search{--ic:var(--ic-search)}
+.ic-home{--ic:var(--ic-home)}
+.ic-trophy{--ic:var(--ic-trophy)}
+.ic-crown{--ic:var(--ic-crown)}
+.ic-award{--ic:var(--ic-award)}
+.ic-cap{--ic:var(--ic-cap)}
+.ic-id{--ic:var(--ic-id)}
+.ic-calendar{--ic:var(--ic-calendar)}
+.ic-book{--ic:var(--ic-book)}
+.ic-check-circle{--ic:var(--ic-check-circle)}
+.ic-alert{--ic:var(--ic-alert)}
+.ic-ban{--ic:var(--ic-ban)}
+.ic-copy{--ic:var(--ic-copy)}
+.ic-check{--ic:var(--ic-check)}
+.ic-eye{--ic:var(--ic-eye)}
+.ic-x{--ic:var(--ic-x)}
+.ic-upload{--ic:var(--ic-upload)}
+.ic-chart{--ic:var(--ic-chart)}
+.ic-trash{--ic:var(--ic-trash)}
+.ic-sliders{--ic:var(--ic-sliders)}
+.ic-zap{--ic:var(--ic-zap)}
+.ic-file{--ic:var(--ic-file)}
+.ic-refresh{--ic:var(--ic-refresh)}
+.ic-chev{--ic:var(--ic-chev)}
+.ic-share{--ic:var(--ic-share)}
+.medal{display:inline-block;width:1.6em;height:1.6em;background:center/contain no-repeat;flex:none}
+.medal-1{background-image:var(--medal-1)}.medal-2{background-image:var(--medal-2)}.medal-3{background-image:var(--medal-3)}
+.spin{display:inline-block;width:1em;height:1em;border:2.5px solid #bfe6cf;border-top-color:#0a7a47;border-radius:50%;vertical-align:-.15em;margin-inline-end:6px;animation:spin .8s linear infinite}
+.pc-icon .ic{width:1em;height:1em;vertical-align:baseline}
+.close-modal .ic{width:1em;height:1em;vertical-align:-.12em}
+
+/* ===== v5: icons sizing, compact footer, lighter animations ===== */
+.btn-home .ic, .btn-search .ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-inline-end: 2px; }
+.hub-btn-ico { color: #6b4200; }
+.hub-btn-ico .ic { width: 30px; height: 30px; vertical-align: baseline; }
+.hub-trophy { line-height: 1; display: flex; align-items: center; justify-content: center; color: #6b4200; }
+.hub-trophy .ic { width: 46px; height: 46px; vertical-align: baseline; }
+.hub-card-ico { color: var(--hc-tx); }
+.hub-card-ico .ic { width: 30px; height: 30px; vertical-align: baseline; }
+.hub-close .ic { width: 20px; height: 20px; vertical-align: baseline; }
+.hub-card-go, .hub-btn-arrow { font-size: 0; }
+.hub-card-go::before, .hub-btn-arrow::before { content: ""; display: block; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--ic-chev) center/contain no-repeat; mask: var(--ic-chev) center/contain no-repeat; }
+.rc-copy .ic { width: 20px; height: 20px; vertical-align: baseline; }
+.view-details-btn .ic { width: 1.2em; height: 1.2em; margin-inline-end: 4px; }
+.tl-chips span .ic { width: 1em; height: 1em; margin-inline-end: 3px; vertical-align: -.15em; }
+.id-ico .ic, .id-go .ic { width: 16px; height: 16px; vertical-align: baseline; }
+.modal-box h2 .ic, #top20-container h2 .ic, .hub-head h2 .ic { width: 1.1em; height: 1.1em; vertical-align: -.18em; }
+.tl-medal .medal { width: 46px; height: 46px; }
+.tl-gold .tl-medal, .tl-silver .tl-medal, .tl-bronze .tl-medal { background: none; border: 0; box-shadow: none; width: 52px; height: 52px; }
+.tl-gold .tl-medal .medal, .tl-silver .tl-medal .medal, .tl-bronze .tl-medal .medal { width: 50px; height: 50px; filter: drop-shadow(0 4px 6px rgba(0,0,0,.18)); }
+.congrats-floating-text .emojis .ic { width: 1em; height: 1em; }
+.congrats-floating-text .success-badge .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+
+/* Compact footer */
+.site-footer { padding: 14px 12px 22px !important; margin-top: 18px !important; }
+.ft-card {
+  display: inline-flex; align-items: center; gap: 12px; max-width: 100%; padding: 7px 16px 7px 12px !important;
+  border-radius: 999px !important; color: #e8fbef;
+  background: linear-gradient(135deg,#00331a,#0a7a47) !important; border: 1px solid rgba(245,185,66,.45) !important;
+  box-shadow: 0 8px 20px rgba(0,70,31,.22) !important;
+}
+.ft-card::before { display: none !important; }
+.site-footer .mda-sign { margin: 0 !important; gap: 8px !important; }
+.site-footer .mda-sign::before, .site-footer .mda-sign::after { display: none !important; }
+.mda-seal-wrap { width: 30px !important; height: 30px !important; }
+.mda-seal-wrap::after { display: none !important; }
+.site-footer .mda-seal { width: 30px !important; height: 30px !important; filter: none !important; }
+.mda-word { font-size: 1.15rem !important; letter-spacing: 3px !important; padding-inline-start: 0 !important; animation: none !important; filter: none !important; }
+.ft-sep { width: 1px; height: 22px; background: rgba(245,185,66,.5); flex: none; }
+.ft-dev { font-size: .7rem !important; letter-spacing: .6px !important; white-space: nowrap; }
+.ft-tag { display: none !important; }
+
+/* Lighter on phones: no endless animations / repaints (keeps uploads smooth) */
+body { background-attachment: scroll !important; }
+.btn-search { animation: none !important; background-image: linear-gradient(135deg,#005c29 0%,#10b981 100%) !important; background-size: auto !important; }
+.logo-emblem, .hub-trophy { animation: none !important; }
+.btn-hub::after { display: none !important; }
+.logo-main { filter: none !important; }
+
+/* ---- Classement: multi-year selector ---- */
+#gr-year-chips { margin-bottom: 12px; padding: 12px; border-radius: 16px; background: linear-gradient(135deg,#fffbeb,#fff7d6); border: 1px solid #f1cf62; }
+.gr-ylabel { text-align: center; font-size: .78rem; font-weight: 900; color: #7a4a00; margin-bottom: 8px; letter-spacing: .3px; }
+.gr-yrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.gr-ychip { flex: none !important; width: auto !important; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-family: 'Inter','Cairo',sans-serif; font-weight: 900; font-size: .85rem; padding: 8px 13px !important; border-radius: 999px !important; border: 1.5px solid #e6c667 !important; background: #fff; color: #7a4a00; box-shadow: none !important; direction: ltr; min-height: 0; }
+.gr-ychip small { font-family: 'Cairo',sans-serif; font-size: .62rem; font-weight: 900; background: #312e81; color: #fff; border-radius: 99px; padding: 1px 7px; }
+.gr-ychip em { font-style: normal; font-size: .7rem; background: #fff3c4; border-radius: 99px; padding: 1px 7px; color: #7a4a00; }
+.gr-ychip.active { background: linear-gradient(135deg,#f5b942,#c98a12); color: #fff; border-color: #c98a12 !important; box-shadow: 0 6px 14px rgba(201,138,18,.35) !important; }
+.gr-ychip.active em { background: rgba(255,255,255,.25); color: #fff; }
+
+/* التذييل يجب ألا يظهر فوق النوافذ المفتوحة داخل .container */
+.site-footer { z-index: 0 !important; }
+body.fp-open .site-footer { visibility: hidden; }
+
+/* ---- شعار النخبة: ميدالية بإكليل غار ونجمة ---- */
+.elite-emblem { display: block; width: 100%; height: 100%; overflow: visible; }
+.hub-btn-ico { background: none !important; box-shadow: none !important; width: 60px !important; height: 60px !important; border-radius: 0 !important; }
+.hub-btn-ico .elite-emblem { filter: drop-shadow(0 5px 8px rgba(0,0,0,.35)); }
+.hub-trophy { background: none !important; box-shadow: none !important; width: 112px !important; height: 112px !important; line-height: 0 !important; margin: 2px auto 6px !important; border-radius: 0 !important; display: block !important; }
+.hub-trophy .elite-emblem { filter: drop-shadow(0 10px 16px rgba(0,0,0,.38)); }
+
+/* شعار النخبة — نسخة مسطّحة مبسّطة */
+.hub-btn-ico { width: 52px !important; height: 52px !important; }
+.hub-trophy { width: 92px !important; height: 92px !important; margin: 8px auto 10px !important; }
+.hub-btn-ico .elite-emblem, .hub-trophy .elite-emblem { filter: none !important; }
 </style>
 
 <script id="unem-auto-results">
@@ -9879,9 +10749,9 @@ body.fp-open{ overflow:hidden !important; }
 /* ===== UNEM AutoSync v2: مراقبة iscae.mr/resultats ورفع النتائج تلقائياً (إضافة مستقلة — لا تغيّر أي وظيفة قائمة) ===== */
 (function () {
   'use strict';
-  var BASE = 'https://www.iscae.mr', MAIL = 'agwfmhmd@gmail.com', EVERY = 20000, KEY = 'unem_autosync_v2';
-  var enabled = true, running = false, timer = null, fails = {};
-  try { var s0 = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s0.enabled === false) enabled = false; } catch (e) {}
+  var BASE = 'https://www.iscae.mr', MAIL = 'agwfmhmd@gmail.com', EVERY = 20000, KEY = 'unem_autosync_v3';
+  var enabled = false, running = false, timer = null, fails = {};
+  try { var s0 = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s0.enabled === true) enabled = true; } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ enabled: enabled })); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
   function lookbackMs() { return (typeof window.__UNEM_LOOKBACK_DAYS === 'number' ? window.__UNEM_LOOKBACK_DAYS : 14) * 86400000; }
@@ -9979,6 +10849,8 @@ body.fp-open{ overflow:hidden !important; }
     try {
       var sess = (await _supabase.auth.getSession()).data.session;
       if (!sess) { setSt('⏸ سجّل الدخول كمشرف لتبدأ المراقبة'); return; }
+      try { if (typeof refreshResultsRole === 'function') await refreshResultsRole(); } catch (e) {}
+      if (typeof canUploadResults === 'function' && !canUploadResults()) { setSt('⏸ هذا الحساب لا يملك صلاحية الرفع'); return; }
       setSt('🔎 جاري فحص iscae.mr ...');
       var home = await fetchVia(BASE + '/resultats?_t=' + Date.now(), false), ys = {}, m, re = /annee=(\d{4}-\d{4})/g;
       while ((m = re.exec(home))) ys[m[1]] = 1;
@@ -10064,6 +10936,14 @@ body.fp-open{ overflow:hidden !important; }
       var sub = (badList.length ? '⚠️ ' : '✅ ') + 'الرفع التلقائي ISCAE — نجح ' + okList.length + (badList.length ? ' / فشل ' + badList.length : '') + ' (' + secs(t0) + ')';
       var body = lines.join('\n') + '\n\nمدة الدفعة: ' + secs(t0) + '\nالوقت: ' + new Date().toLocaleString();
       if (badList.some(function (o) { return o.n >= 3; })) body += '\n\nالتخصصات التي فشلت 3 مرات تحتاج رفعاً يدوياً:\n' + badList.filter(function (o) { return o.n >= 3; }).map(function (o) { return o.g.items.map(function (x) { return x.url; }).join('\n'); }).join('\n');
+      if (okList.length) {   /* بلاغ إتمام رفع النتائج (أسلوب الرسالة المطلوبة) + تفاصيل الرفع أسفلها */
+        var letter = ['من كلود، كلب الروم وخادم الأكواد', 'إلى MDA، سيد المعلمين، وقاهر الـ Bugs.', '', 'أما بعد،',
+          'فقد بلغني أمرك، فسمعت وأطعت، ونفذت ما كلفتني به.', 'وقد أتممت الشغل، ورفعت النتائج، وأصلحت ما أفسدته يداي.',
+          'والجواب ما تراه على الموقع، لا ما تسمعه مني.', 'فإن رضيت، فذاك فضل منك، وإن وجدت Bug، فالعفو يا مولاي.', '',
+          'صبيك المطيع،', 'كلود بن أنثروبيك'].join('\n');
+        sub = 'بلاغ إتمام رفع النتائج إلى سيد المعلمين' + (badList.length ? ' ⚠️' : '');
+        body = letter + '\n\n──────────\nتفاصيل الرفع:\n' + body;
+      }
       await mail(sub, body);
     } catch (e) {
       setSt('⚠️ تعذر الفحص: ' + (e.message || e)); log('⚠️ ' + (e.message || e), '#b45309');
@@ -10076,7 +10956,7 @@ body.fp-open{ overflow:hidden !important; }
     isBusy: function () { return running; },
     testMail: function () { mail('✉️ اختبار الرفع التلقائي — ISCAE', 'هذه رسالة تجريبية من نظام الرفع التلقائي.'); }
   };
-  function init() { var cb = $('as-enabled'); if (cb) cb.checked = enabled; schedule(); setTimeout(pass, 8000); }
+  function init() { var cb = $('as-enabled'); if (cb) cb.checked = enabled; schedule(); if (enabled) setTimeout(pass, 8000); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
