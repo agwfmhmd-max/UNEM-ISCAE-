@@ -2432,12 +2432,12 @@ body.fp-open{ overflow:hidden !important; }
                 <div class="as-body">
                     <div class="as-card">
                         <p style="font-size:0.9rem; color:#475569; margin:0 0 14px 0; line-height:1.7;">
-                            تُحسب النسب من النتائج المرفوعة (الناجحون = Validé / Admis) ثم <b>تُنشر كملخص رقمي فقط</b> بدون أي أسماء. لا يرى الزوار شيئاً إلا بعد الضغط على <b>"حفظ ونشر"</b>.
+                            تُحسب النسب من النتائج الموجودة في قاعدة البيانات ثم تُنشر في <b>صفحة مستقلة</b> دون أسماء أو بيانات طلابية. لا تظهر الإحصاءات لأي زائر حتى يفعّل المشرف الرئيسي النشر ويحفظ التغيير.
                         </p>
                         <div id="sp-state" style="padding:10px 12px; border-radius:12px; background:#f1f5f9; font-size:.85rem; font-weight:700; color:#334155; margin-bottom:14px;">جاري التحميل...</div>
 
                         <div class="form-group">
-                            <label> ظهور "إحصائيات النجاح" للزوار (داخل نخبة ISCAE):</label>
+                            <label> نشر صفحة إحصاءات النجاح المستقلة لجميع الزوار:</label>
                             <select id="sp-enabled" onchange="spFormChanged()" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem;">
                                 <option value="1">ظاهرة للزوار</option>
                                 <option value="0">مخفية عن الزوار</option>
@@ -2457,7 +2457,7 @@ body.fp-open{ overflow:hidden !important; }
                         <div class="form-group" style="padding:12px; border:1px solid #fbbf24; border-radius:12px; background:#fffbeb;">
                             <label style="display:flex; align-items:flex-start; gap:10px; font-weight:800; line-height:1.7; cursor:pointer;">
                                 <input type="checkbox" id="sp-allow-downloads" onchange="spFormChanged()" style="width:20px; height:20px; flex:none; margin-top:2px;">
-                                <span>السماح للزوار بتنزيل PDF للإحصاءات المنشورة (كلها أو حسب التخصص)، مع اعتماد بصري UNEM وMDA.<small style="display:block; color:#92400e; font-weight:600;">مغلق افتراضياً؛ يُنشر الإذن مع إعدادات الإحصاءات.</small></span>
+                                <span>السماح بتنزيل صورة PNG موقعة بشعار UNEM لكل تخصص على حدة.<small style="display:block; color:#92400e; font-weight:600;">مغلق افتراضياً؛ لا يوجد تنزيل شامل. يُحفظ الإذن مع حالة النشر في قاعدة البيانات.</small></span>
                             </label>
                         </div>
                         <div class="form-group">
@@ -2468,7 +2468,7 @@ body.fp-open{ overflow:hidden !important; }
 
                         <button class="admin-btn" id="sp-refresh-btn" style="margin-top:6px; background:#0f766e; color:#fff;" onclick="spRefreshData()"> تحديث الأرقام من النتائج المرفوعة</button>
                         <button class="admin-btn" id="sp-publish-btn" style="margin-top:10px; background:#312e81; color:#fff;" onclick="spPublish()"> حفظ ونشر</button>
-                        <button class="admin-btn" id="sp-delete-btn" style="margin-top:10px; background:#b91c1c; color:#fff;" onclick="spDeletePublished()"> حذف الإحصائيات المنشورة</button>
+                        <button class="admin-btn" id="sp-delete-btn" style="margin-top:10px; background:#b91c1c; color:#fff;" onclick="spDeletePublished()"> إخفاء الإحصاءات عن الجميع</button>
                         <div id="sp-status" style="margin-top:14px; font-weight:bold; font-size:0.9rem; text-align:center; line-height:1.7;"></div>
                     </div>
 
@@ -2667,6 +2667,9 @@ body.fp-open{ overflow:hidden !important; }
                 </button>
             </div>
 
+            <div class="btn-group" id="success-stats-entry" style="display:none; margin-top:10px;">
+                <a id="success-stats-link" class="btn-top20" href="/statistiques-reussite" style="display:block; width:100%; text-decoration:none; background:linear-gradient(135deg,#0f766e,#064e3b); color:#fff; box-shadow:0 6px 16px rgba(15,118,110,.26);">إحصاءات النجاح المنشورة</a>
+            </div>
             <div class="btn-group hub-src" id="gr-btn-group" style="margin-top:10px; display:none;">
                 <button type="button" id="gr-public-btn" class="btn-top20" style="background:linear-gradient(135deg,#4338ca,#312e81); color:#fff; box-shadow:0 6px 16px rgba(49,46,129,0.35);" onclick="openGradRankModal()">Classement des Étudiants sortants</button>
             </div>
@@ -2729,27 +2732,6 @@ body.fp-open{ overflow:hidden !important; }
                 <p>المتفوقون وأصحاب المراتب المتميزة</p>
             </div>
             <div class="hub-grid" id="hub-grid"></div>
-        </div>
-    </div>
-
-    <!-- إحصائيات النجاح (للزوار) -->
-    <div id="succ-modal" class="modal-overlay fullpage" style="display:none;" onclick="if(event.target===this)closeSuccessModal()">
-        <div class="modal-content sx-content">
-            <div class="sx-head">
-                <button type="button" class="hub-close" onclick="closeSuccessModal()" aria-label="إغلاق"><i class="ic ic-x"></i></button>
-                <div class="sx-head-ico"><i class="ic ic-chart"></i></div>
-                <h2>إحصائيات النجاح</h2>
-                <p>Taux de réussite par spécialité et par niveau</p>
-            </div>
-            <div class="sx-body">
-                <div id="sx-download-toolbar" class="sx-download-toolbar" style="display:none;"><button type="button" class="sx-download sx-download-all" onclick="downloadSuccessPdf('__ALL__')">تنزيل كل الإحصاءات (PDF)</button></div>
-                <div id="sx-years"></div>
-                <div id="sx-types"></div>
-                <div id="sx-sems"></div>
-                <div id="sx-summary"></div>
-                <div id="sx-list"></div>
-                <div id="sx-note"></div>
-            </div>
         </div>
     </div>
 
@@ -2817,7 +2799,6 @@ function openHubModal() {
         let yr = ''; try { yr = gradRankConfig && gradRankConfig.year ? ' · ' + gradRankConfig.year : ''; } catch (_) {}
         items.push({ cls: 'indigo', ico: '<i class="ic ic-cap"></i>', ar: 'تصنيف الطلبة المتخرجين', fr: 'Classement des étudiants sortants' + yr, fn: 'openGradRankModal()' });
     }
-    try { if (typeof window.succHasVisible === 'function' && window.succHasVisible()) items.push({ cls: 'teal', ico: '<i class="ic ic-chart"></i>', ar: 'إحصائيات النجاح', fr: 'Taux de réussite par spécialité et niveau', fn: 'openSuccessModal()' }); } catch (_) {}
     grid.innerHTML = items.map((it, i) => `
         <button type="button" class="hub-card hub-${it.cls}" style="animation-delay:${i * 70}ms" onclick="closeHubModal(); ${it.fn};">
             <span class="hub-card-ico">${it.ico}</span>
@@ -2834,7 +2815,7 @@ function closeHubModal() {
     if (m) m.style.display = 'none';
     document.body.classList.remove('fp-open');
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHubModal(); try { closeSuccessModal(); } catch (_) {} } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHubModal(); });
 </script>
 
 <script>
@@ -9075,11 +9056,10 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHub
 
 
     // ============================================================
-    //   إحصائيات النجاح للعامة — ملخص رقمي منشور يتحكم به المشرف الرئيسي
-    //   • يُخزَّن كملف JSON على Cloudinary (success_stats_config.json) بلا أي أسماء.
-    //   • لا يحتاج أي تعديل في قاعدة البيانات.
+    //   حالة نشر إحصاءات النجاح — مخزنة في Supabase لا في Cloudinary
+    //   الصفحة العامة مستقلة في /statistiques-reussite، ولا تتبع نخبة ISCAE.
     // ============================================================
-    const SUCCESS_STATS_URL = `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/raw/upload/${CLOUDINARY_FOLDER}/success_stats_config.json`;
+    const SUCCESS_STATS_TABLE = 'success_statistics_publication';
     const SX_SEM_ORDER = ['S1','S2','S3','S4','S5','S6','ANNUEL'];
     const SX_LEVEL_ORDER = ['L1','L2','L3','M1','M2'];
 
@@ -9106,30 +9086,13 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHub
         if (json.years && typeof json.years === 'object') Object.keys(json.years).forEach(y => { out.years[y] = { enabled: (json.years[y] || {}).enabled !== false }; });
         if (Array.isArray(json.hidden)) out.hidden = json.hidden.map(String);
         if (Array.isArray(json.groups)) out.groups = json.groups
-            .filter(g => g && g.y && g.m && g.l && g.s && g.t > 0)
+            .filter(g => g && g.y && g.m && g.l && g.s && Number(g.t) > 0)
             .map(g => ({ y: String(g.y), m: String(g.m), l: String(g.l), s: String(g.s), t: parseInt(g.t, 10) || 0, p: Math.min(parseInt(g.p, 10) || 0, parseInt(g.t, 10) || 0) }));
         return out;
     }
 
-    // ───────────── جانب الزائر ─────────────
     let succData = sxNormalize(null);
-    let succUI = { year: '', type: 'annual', sem: 'ALL' };
-
     let succConfigPromise = null;
-    async function loadSuccessPublicConfig() {
-        if (succConfigPromise) return succConfigPromise;
-        succConfigPromise = (async function(){
-            try {
-                const res = await fetch(`${SUCCESS_STATS_URL}?t=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) throw new Error('not published');
-                succData = sxNormalize(await res.json());
-            } catch (_) { succData = sxNormalize(null); }
-            finally { window.__successStatsReady = true; }
-        })();
-        return succConfigPromise;
-    }
-    window.ensureSuccessStatsReady = loadSuccessPublicConfig;
-
     function succVisibleGroups() {
         if (!succData.enabled) return [];
         const hidden = new Set(succData.hidden);
@@ -9139,179 +9102,32 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHub
             !hidden.has(sxKey(g)) && g.t >= min &&
             (g.s === 'ANNUEL' ? succData.showAnnual : succData.showSemester));
     }
-    function succHasVisible() { return succVisibleGroups().length > 0; }
-    window.succHasVisible = succHasVisible;
-
-    function succYears() { return Array.from(new Set(succVisibleGroups().map(g => g.y))).sort((a, b) => b.localeCompare(a)); }
-
-    function openSuccessModal() {
-        const years = succYears();
-        if (!years.length) return;
-        succUI.year = years[0]; succUI.sem = 'ALL';
-        succFixType();
-        renderSuccess();
-        const m = document.getElementById('succ-modal');
-        m.style.display = 'flex'; m.scrollTop = 0;
-        document.body.classList.add('fp-open');
+    function updateSuccessStatsEntry() {
+        const wrap = document.getElementById('success-stats-entry');
+        if (wrap) wrap.style.display = succData.enabled && succVisibleGroups().length ? 'flex' : 'none';
     }
-    function closeSuccessModal() {
-        const m = document.getElementById('succ-modal');
-        if (m) m.style.display = 'none';
-        document.body.classList.remove('fp-open');
-    }
-    function succFixType() {
-        const gs = succVisibleGroups().filter(g => g.y === succUI.year);
-        const hasA = gs.some(g => g.s === 'ANNUEL'), hasS = gs.some(g => g.s !== 'ANNUEL');
-        if (succUI.type === 'annual' && !hasA) succUI.type = 'sem';
-        if (succUI.type === 'sem' && !hasS) succUI.type = 'annual';
-        if (succUI.type === 'annual') succUI.sem = 'ALL';
-        else if (succUI.sem !== 'ALL' && !gs.some(g => g.s === succUI.sem)) succUI.sem = 'ALL';
-    }
-    function succSetYear(y) { succUI.year = y; succUI.sem = 'ALL'; succFixType(); renderSuccess(); }
-    function succSetType(t) { succUI.type = t; succUI.sem = 'ALL'; succFixType(); renderSuccess(); }
-    function succSetSem(s) { succUI.sem = s; renderSuccess(); }
+    window.succHasVisible = () => !!(succData.enabled && succVisibleGroups().length);
 
-    function renderSuccess() {
-        const all = succVisibleGroups();
-        const toolbar = document.getElementById('sx-download-toolbar');
-        if (toolbar) toolbar.style.display = succData.allowDownloads ? 'flex' : 'none';
-        const years = succYears();
-        const yEl = document.getElementById('sx-years');
-        yEl.innerHTML = years.length > 1
-            ? `<div class="sx-lbl">السنة الدراسية</div><div class="sx-row-chips">` + years.map((y, i) => `<button type="button" class="sx-chip${y === succUI.year ? ' on' : ''}" data-v="${sxEsc(y)}" onclick="succSetYear(this.dataset.v)">${sxEsc(y)}${i === 0 ? '<small>الأحدث</small>' : ''}</button>`).join('') + `</div>`
-            : `<div class="sx-yearonly">السنة الدراسية <b>${sxEsc(succUI.year)}</b></div>`;
-
-        const ys = all.filter(g => g.y === succUI.year);
-        const hasA = ys.some(g => g.s === 'ANNUEL'), hasS = ys.some(g => g.s !== 'ANNUEL');
-        const tEl = document.getElementById('sx-types');
-        tEl.innerHTML = (hasA && hasS)
-            ? `<div class="sx-seg"><button type="button" class="${succUI.type === 'annual' ? 'on' : ''}" onclick="succSetType('annual')">سنوي · Annuelle</button><button type="button" class="${succUI.type === 'sem' ? 'on' : ''}" onclick="succSetType('sem')">فصلي · Semestres</button></div>`
-            : '';
-        let rows = ys.filter(g => succUI.type === 'annual' ? g.s === 'ANNUEL' : g.s !== 'ANNUEL');
-        const sEl = document.getElementById('sx-sems');
-        if (succUI.type === 'sem') {
-            const sems = Array.from(new Set(rows.map(g => g.s))).sort((a, b) => sxRank(SX_SEM_ORDER, a) - sxRank(SX_SEM_ORDER, b));
-            sEl.innerHTML = sems.length > 1
-                ? `<div class="sx-row-chips sx-sem-chips"><button type="button" class="sx-chip${succUI.sem === 'ALL' ? ' on' : ''}" onclick="succSetSem('ALL')">كل الفصول</button>` + sems.map(x => `<button type="button" class="sx-chip${succUI.sem === x ? ' on' : ''}" data-v="${x}" onclick="succSetSem(this.dataset.v)">${x}</button>`).join('') + `</div>`
-                : '';
-            if (succUI.sem !== 'ALL') rows = rows.filter(g => g.s === succUI.sem);
-        } else sEl.innerHTML = '';
-
-        // الملخص العام
-        const T = rows.reduce((a, g) => a + g.t, 0), P = rows.reduce((a, g) => a + g.p, 0);
-        const rate = sxPct(P, T), band = sxBand(rate);
-        const majorsCount = new Set(rows.map(g => g.m)).size;
-        document.getElementById('sx-summary').innerHTML = rows.length ? `
-            <div class="sx-sum sx-${band}">
-                <div class="sx-ring" style="--p:${rate.toFixed(1)}"><span>${sxFmt(rate)}</span></div>
-                <div class="sx-sum-txt">
-                    <b>نسبة النجاح العامة</b>
-                    <small>${majorsCount} تخصص · ${rows.length} نتيجة</small>
-                    ${succData.showCounts ? `<small class="sx-sum-n">${P} ناجح من أصل ${T} طالب</small>` : ''}
-                </div>
-            </div>` : '';
-
-        // البطاقات حسب التخصص
-        const byMajor = {};
-        rows.forEach(g => { (byMajor[g.m] = byMajor[g.m] || []).push(g); });
-        const majors = Object.keys(byMajor).sort((a, b) => sxMajorLabel(a).localeCompare(sxMajorLabel(b)));
-        document.getElementById('sx-list').innerHTML = majors.map((m, i) => {
-            const items = byMajor[m].slice().sort((a, b) => (sxRank(SX_LEVEL_ORDER, a.l) - sxRank(SX_LEVEL_ORDER, b.l)) || (sxRank(SX_SEM_ORDER, a.s) - sxRank(SX_SEM_ORDER, b.s)));
-            const mt = items.reduce((a, g) => a + g.t, 0), mp = items.reduce((a, g) => a + g.p, 0), mr = sxPct(mp, mt);
-            return `<div class="sx-card" style="animation-delay:${Math.min(i, 10) * 50}ms">
-                <div class="sx-card-h"><div class="sx-card-name"><b>${sxEsc(sxMajorLabel(m))}</b></div><span class="sx-badge sx-${sxBand(mr)}">${sxFmt(mr)}</span>${succData.allowDownloads ? `<button type="button" class="sx-download sx-download-major" data-major="${sxEsc(m)}" onclick="downloadSuccessPdf(this.dataset.major)">PDF</button>` : ''}</div>
-                ${items.map(g => { const r = sxPct(g.p, g.t); return `<div class="sx-line">
-                    <div class="sx-lv">${sxEsc(g.l)}${succUI.type === 'sem' ? `<small>${sxEsc(g.s)}</small>` : ''}</div>
-                    <div class="sx-mid"><div class="sx-bar"><i class="sx-${sxBand(r)}" style="width:${r.toFixed(1)}%"></i></div>${succData.showCounts ? `<small class="sx-cnt">${g.p} من ${g.t}</small>` : ''}</div>
-                    <div class="sx-pct sx-t-${sxBand(r)}">${sxFmt(r)}</div></div>`; }).join('')}
-            </div>`;
-        }).join('') || '<div class="sx-empty">لا توجد بيانات معروضة لهذا الاختيار.</div>';
-
-        let upd = '';
-        try { const d = new Date(succData.updatedAt || succData.computedAt); if (!isNaN(d)) upd = ` · آخر تحديث: ${d.toLocaleDateString('fr-FR')}`; } catch (_) {}
-        document.getElementById('sx-note').innerHTML = `نسبة النجاح = عدد الناجحين (Validé / Admis) ÷ عدد الطلاب في نتيجة ذلك التخصص والمستوى${upd}.`;
-    }
-    window.openSuccessModal = openSuccessModal; window.closeSuccessModal = closeSuccessModal;
-    window.succSetYear = succSetYear; window.succSetType = succSetType; window.succSetSem = succSetSem;
-
-    // Export only the currently published, visible aggregate rows: never read or serialize student records.
-    function successExportRows(major) {
-        const allowed = succVisibleGroups();
-        return allowed.filter(g => major === '__ALL__' || g.m === major)
-            .slice().sort((a,b) => sxMajorLabel(a.m).localeCompare(sxMajorLabel(b.m)) ||
-                sxRank(SX_LEVEL_ORDER,a.l)-sxRank(SX_LEVEL_ORDER,b.l) || sxRank(SX_SEM_ORDER,a.s)-sxRank(SX_SEM_ORDER,b.s));
-    }
-    async function downloadSuccessPdf(major) {
-        if (!succData.allowDownloads) { alert('التنزيل غير متاح حالياً؛ الإذن يتحكم به المشرف الرئيسي.'); return; }
-        if (!succData.enabled) { alert('الإحصاءات غير منشورة حالياً.'); return; }
-        const rows = successExportRows(major);
-        if (!rows.length) { alert('لا توجد إحصاءات منشورة ومرئية لهذا الاختيار.'); return; }
-        if (!window.PDFLib || !window.PDFLib.PDFDocument) { alert('مكتبة PDF لم تُحمّل. تحقق من الاتصال ثم أعد المحاولة.'); return; }
-        const btns = document.querySelectorAll('#succ-modal .sx-download');
-        btns.forEach(b => { b.disabled = true; });
-        try {
-            const { PDFDocument } = window.PDFLib;
-            const pdf = await PDFDocument.create();
-            if (pdf.setTitle) pdf.setTitle('إحصاءات النجاح المنشورة - UNEM ISCAE');
-            if (pdf.setAuthor) pdf.setAuthor('UNEM · MDA');
-            if (pdf.setSubject) pdf.setSubject('إحصاءات نجاح مجمعة، دون بيانات شخصية');
-            if (pdf.setKeywords) pdf.setKeywords(['UNEM-WATERMARK-v1','MDA','إحصاءات مجمعة']);
-            const pageW = 595.28, pageH = 841.89, scale = 2;
-            const perPage = 15;
-            const pages = [];
-            for (let i=0;i<rows.length;i+=perPage) pages.push(rows.slice(i,i+perPage));
-            const allT = rows.reduce((a,g)=>a+g.t,0), allP = rows.reduce((a,g)=>a+g.p,0);
-            for (let pi=0;pi<pages.length;pi++) {
-                const canvas = document.createElement('canvas');
-                canvas.width = pageW*scale; canvas.height = pageH*scale;
-                const ctx = canvas.getContext('2d'); ctx.scale(scale,scale);
-                ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,pageW,pageH);
-                // Light anti-copy watermark; does not obscure the figures.
-                ctx.save(); ctx.translate(pageW/2,pageH/2); ctx.rotate(-Math.PI/5);
-                ctx.globalAlpha = .055; ctx.fillStyle = '#006b3c'; ctx.font = 'bold 34px Arial'; ctx.textAlign='center';
-                ctx.fillText('UNEM  •  MDA',0,0); ctx.restore();
-                ctx.fillStyle='#064e3b'; ctx.textAlign='center'; ctx.direction='rtl';
-                ctx.font='bold 25px Cairo, Arial, sans-serif'; ctx.fillText(major==='__ALL__'?'إحصاءات النجاح المنشورة':`إحصاءات النجاح — ${sxMajorLabel(major)}`,pageW/2,46);
-                ctx.font='bold 12px Cairo, Arial, sans-serif'; ctx.fillStyle='#475569';
-                ctx.fillText(`كل السنوات والفصول المنشورة الظاهرة · ${Array.from(new Set(rows.map(g=>g.y))).sort().join('، ')}`,pageW/2,68);
-                const summary = succData.showCounts ? `الناجحون: ${allP} من ${allT}  •  النسبة الإجمالية: ${sxFmt(sxPct(allP,allT))}` : `النسبة الإجمالية: ${sxFmt(sxPct(allP,allT))}`;
-                ctx.font='bold 13px Cairo, Arial, sans-serif'; ctx.fillStyle='#0f766e'; ctx.fillText(summary,pageW/2,96);
-                ctx.strokeStyle='#b7d9cb'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(36,112); ctx.lineTo(pageW-36,112); ctx.stroke();
-                const columns=[pageW-38, pageW-123, pageW-205, pageW-284, pageW-402, 38];
-                const heads=['السنة','التخصص','المستوى','الفترة','الناجحون / المجموع','نسبة النجاح'];
-                ctx.font='bold 10px Cairo, Arial, sans-serif'; ctx.fillStyle='#064e3b';
-                heads.forEach((h,i)=>{ctx.textAlign=i===4?'left':'right';ctx.direction='rtl';ctx.fillText(h,columns[i],132);});
-                let y=158;
-                for(const g of pages[pi]) {
-                    const rate=sxFmt(sxPct(g.p,g.t));
-                    const vals=[g.y,sxMajorLabel(g.m),g.l,sxSemLabel(g.s),succData.showCounts?`${g.p} / ${g.t}`:'—',rate];
-                    ctx.fillStyle=(Math.round((y-158)/34)%2)?'#f5faf7':'#ffffff'; ctx.fillRect(36,y-21,pageW-72,30);
-                    ctx.font='11px Cairo, Arial, sans-serif'; ctx.fillStyle='#1f2937';
-                    vals.forEach((v,i)=>{ctx.textAlign=i===4?'left':'right';ctx.direction='rtl';ctx.fillText(String(v),columns[i],y);});
-                    y+=34;
-                }
-                // Visual institutional attribution seals (not a cryptographic signature).
-                ctx.strokeStyle='#0f766e'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(110,pageH-62,25,0,Math.PI*2); ctx.stroke();
-                ctx.beginPath(); ctx.arc(pageW-110,pageH-62,25,0,Math.PI*2); ctx.stroke();
-                ctx.font='bold 12px Arial'; ctx.fillStyle='#064e3b'; ctx.textAlign='center'; ctx.direction='ltr';
-                ctx.fillText('UNEM',110,pageH-58); ctx.fillText('MDA',pageW-110,pageH-58);
-                ctx.font='bold 8px Cairo, Arial, sans-serif'; ctx.direction='rtl'; ctx.fillStyle='#475569';
-                ctx.fillText('اعتماد بصري · بيانات مجمعة فقط',pageW/2,pageH-58);
-                ctx.font='9px Arial'; ctx.direction='ltr'; ctx.fillText(`${pi+1} / ${pages.length}`,pageW/2,pageH-20);
-                const png = await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('تعذر إعداد صورة صفحة PDF')),'image/png'));
-                const image = await pdf.embedPng(await png.arrayBuffer());
-                const page = pdf.addPage([pageW,pageH]); page.drawImage(image,{x:0,y:0,width:pageW,height:pageH});
+    async function loadSuccessPublicConfig() {
+        if (succConfigPromise) return succConfigPromise;
+        succConfigPromise = (async function(){
+            try {
+                const { data, error } = await _supabase.from(SUCCESS_STATS_TABLE)
+                    .select('enabled, allow_downloads, payload, updated_at').eq('id', 1).maybeSingle();
+                if (error) throw error;
+                if (!data || data.enabled !== true) succData = sxNormalize(null);
+                else succData = sxNormalize({ ...(data.payload || {}), enabled: data.enabled, allowDownloads: data.allow_downloads === true, updatedAt: data.updated_at });
+            } catch (e) {
+                console.warn('[success-public] database read failed:', e && e.message);
+                succData = sxNormalize(null);
+            } finally {
+                updateSuccessStatsEntry();
+                window.__successStatsReady = true;
             }
-            const bytes=await pdf.save({useObjectStreams:true});
-            const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
-            const a=document.createElement('a');
-            const safe=(major==='__ALL__'?'all':String(sxMajorLabel(major)).replace(/[^\w\u0600-\u06FF-]+/g,'_'));
-            a.href=url; a.download=`UNEM-MDA-success-stats-${succUI.year}-${safe}.pdf`;
-            document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),30000);
-        } catch(e) { console.error('[success-public-pdf]',e); alert('تعذر إنشاء PDF: '+(e.message||e)); }
-        finally { btns.forEach(b => { b.disabled = false; }); }
+        })();
+        return succConfigPromise;
     }
-    window.downloadSuccessPdf = downloadSuccessPdf;
+    window.ensureSuccessStatsReady = loadSuccessPublicConfig;
 
     // ───────────── جانب المشرف الرئيسي ─────────────
     let spState = sxNormalize(null);
@@ -9319,12 +9135,11 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHub
     let spLoadedOnce = false;
 
     async function spFetchPublished() {
-        let res;
-        try { res = await fetch(`${SUCCESS_STATS_URL}?t=${Date.now()}`, { cache: 'no-store' }); }
-        catch (e) { throw new Error('تعذر الاتصال بالإنترنت لقراءة الإعدادات المنشورة.'); }
-        if (res.status === 404) { const d = sxNormalize(null); d.enabled = true; return d; }   // أول مرة: افتراضياً ظاهرة عند النشر
-        if (!res.ok) throw new Error('تعذر قراءة الإعدادات المنشورة (HTTP ' + res.status + ').');
-        return sxNormalize(await res.json());
+        const { data, error } = await _supabase.from(SUCCESS_STATS_TABLE)
+            .select('enabled, allow_downloads, payload, updated_at').eq('id', 1).maybeSingle();
+        if (error) throw new Error('تعذر قراءة إعدادات الإحصاءات من قاعدة البيانات: ' + (error.message || error));
+        if (!data) return sxNormalize(null);
+        return sxNormalize({ ...(data.payload || {}), enabled: data.enabled === true, allowDownloads: data.allow_downloads === true, updatedAt: data.updated_at });
     }
 
     function spMark(d) { spDirty = d; spRenderState(); }
@@ -9521,17 +9336,24 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHub
             btn.disabled = true;
             st.innerHTML = 'جاري النشر...';
             const payload = {
-                version: 1, enabled: spState.enabled, allowDownloads: spState.allowDownloads === true, showCounts: spState.showCounts, minSample: spState.minSample,
+                version: 2, showCounts: spState.showCounts, minSample: spState.minSample,
                 showAnnual: spState.showAnnual, showSemester: spState.showSemester,
                 years: spState.years, hidden: spState.hidden, groups: spState.groups,
                 computedAt: spState.computedAt, updatedAt: new Date().toISOString()
             };
-            const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-            await uploadToCloudinary(blob, 'success_stats_config', 'raw', 'json');
+            const { data: userData } = await _supabase.auth.getUser();
+            const { error } = await _supabase.from(SUCCESS_STATS_TABLE).upsert({
+                id: 1, enabled: spState.enabled === true,
+                allow_downloads: spState.allowDownloads === true, payload,
+                updated_at: payload.updatedAt, updated_by: userData && userData.user ? userData.user.id : null
+            }, { onConflict: 'id' });
+            if (error) throw error;
             spState.updatedAt = payload.updatedAt;
-            succData = sxNormalize(payload);
+            succData = sxNormalize({ ...payload, enabled: spState.enabled, allowDownloads: spState.allowDownloads });
+            succConfigPromise = Promise.resolve();
+            updateSuccessStatsEntry();
             spDirty = false; spRenderState();
-            st.innerHTML = `<span style="color:green">تم النشر. ${spState.enabled ? 'الإحصائيات ظاهرة الآن للزوار داخل نخبة ISCAE.' : 'الإحصائيات محفوظة لكنها مخفية عن الزوار.'} ${spState.allowDownloads ? 'التنزيل مسموح.' : 'التنزيل مغلق.'}</span>`;
+            st.innerHTML = `<span style="color:green">تم الحفظ في قاعدة البيانات. ${spState.enabled ? 'صفحة الإحصاءات المستقلة ظاهرة الآن للجميع.' : 'الإحصاءات مخفية عن الجميع.'} ${spState.allowDownloads ? 'تنزيل صورة كل تخصص مسموح.' : 'تنزيل الصور مغلق.'}</span>`;
         } catch (e) {
             console.error(e);
             st.innerHTML = `<span style="color:red">تعذر النشر: ${sxEsc(e.message || e)}</span>`;
@@ -9540,15 +9362,27 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHub
 
     async function spDeletePublished() {
         const st = document.getElementById('sp-status');
-        if (!confirm('حذف الإحصائيات المنشورة نهائياً؟ (ستختفي عن الزوار، ويمكنك إعادة حسابها ونشرها لاحقاً)')) return;
+        if (!confirm('إخفاء صفحة الإحصاءات عن الجميع؟ ستظل البيانات محفوظة في قاعدة البيانات ويمكن إظهارها لاحقاً.')) return;
         try {
-            st.innerHTML = 'جاري الحذف...';
-            try { await _supabase.auth.refreshSession(); } catch (_) {}
-            await _cloudinaryDestroy(SUCCESS_STATS_URL);
-            spState = sxNormalize(null); spDirty = false; succData = sxNormalize(null);
-            spFillForm(); spRenderState(); spRenderYears(); spRenderEntries();
-            st.innerHTML = '<span style="color:green">تم حذف الإحصائيات المنشورة.</span>';
-        } catch (e) { st.innerHTML = `<span style="color:red">تعذر الحذف: ${sxEsc(e.message || e)}</span>`; }
+            st.innerHTML = 'جاري إخفاء الإحصاءات...';
+            const payload = {
+                version: 2, showCounts: spState.showCounts, minSample: spState.minSample,
+                showAnnual: spState.showAnnual, showSemester: spState.showSemester,
+                years: spState.years, hidden: spState.hidden, groups: spState.groups,
+                computedAt: spState.computedAt, updatedAt: new Date().toISOString()
+            };
+            const { data: userData } = await _supabase.auth.getUser();
+            const { error } = await _supabase.from(SUCCESS_STATS_TABLE).upsert({
+                id: 1, enabled: false, allow_downloads: spState.allowDownloads === true,
+                payload, updated_at: payload.updatedAt,
+                updated_by: userData && userData.user ? userData.user.id : null
+            }, { onConflict: 'id' });
+            if (error) throw error;
+            spState.enabled = false; spState.updatedAt = payload.updatedAt;
+            spDirty = false; succData = sxNormalize(null); succConfigPromise = Promise.resolve();
+            updateSuccessStatsEntry(); spFillForm(); spRenderState(); spRenderYears(); spRenderEntries();
+            st.innerHTML = '<span style="color:green">تم إخفاء صفحة الإحصاءات عن الجميع؛ لن تُقرأ الأرقام العامة ما دامت مخفية.</span>';
+        } catch (e) { st.innerHTML = `<span style="color:red">تعذر الإخفاء: ${sxEsc(e.message || e)}</span>`; }
     }
 
     window.initSuccessPublicSheet = initSuccessPublicSheet;

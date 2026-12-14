@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#064e3b">
+  <meta name="robots" content="index,follow">
+  <title>إحصاءات النجاح المنشورة | UNEM ISCAE</title>
+  <meta name="description" content="إحصاءات النجاح المنشورة حسب التخصص والمستوى، من قاعدة بيانات النتائج في ISCAE.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@supabase/supabase-js@2" crossorigin></script>
+  <style>
+    :root{color-scheme:light;--green:#064e3b;--green2:#087349;--mint:#e9f7ef;--line:#d8e9df;--ink:#152b22;--muted:#63756c;--gold:#dcae4b}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#f4faf6 0,#f8faf9 48%,#fff 100%);color:var(--ink);font-family:Cairo,Tajawal,Arial,sans-serif}
+    body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url('/logo.png');background-repeat:repeat;background-size:250px 250px;background-position:35px 30px;opacity:.035}
+    .page{position:relative;z-index:1;max-width:1100px;margin:auto;padding:18px 18px 24px}
+    .topbar{display:flex;align-items:center;gap:14px;padding:14px 18px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 28px rgba(6,78,59,.08)}
+    .brand-logo{width:58px;height:58px;object-fit:contain;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #e0eee5;flex:none}
+    .brand-title{flex:1;min-width:0}.brand-title b{display:block;color:var(--green);font-size:1.05rem}.brand-title small{color:var(--muted);font-weight:700}
+    .back{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 15px;border-radius:12px;background:var(--green);color:#fff;text-decoration:none;font-weight:800;white-space:nowrap}
+    main{margin-top:18px}
+    .hero{position:relative;overflow:hidden;text-align:center;padding:28px 18px 22px;border-radius:24px;background:linear-gradient(135deg,#064e3b,#0d7550);color:white;box-shadow:0 16px 34px rgba(6,78,59,.2)}
+    .hero:after{content:"";position:absolute;width:185px;height:185px;left:5%;top:50%;transform:translateY(-50%);background:url('/logo.png') center/contain no-repeat;opacity:.13;pointer-events:none}
+    .hero h1{position:relative;margin:0 0 5px;font-size:clamp(1.35rem,4vw,2rem);font-weight:900}.hero p{position:relative;margin:0;color:#def3e6;font-weight:700}
+    .stamp-line{position:relative;display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;font-size:.78rem;font-weight:800;color:#fff}
+    .stamp-line img{width:25px;height:25px;object-fit:contain;border-radius:50%;background:#fff}
+    #status{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--muted);text-align:center;font-weight:800;line-height:1.8}
+    #status.error{border-color:#fecaca;background:#fff7f7;color:#991b1b}
+    #page-content[hidden]{display:none!important}
+    .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+    .summary-card{padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:center;box-shadow:0 5px 15px rgba(15,23,42,.035)}
+    .summary-card small{display:block;color:var(--muted);font-weight:700}.summary-card b{display:block;margin-top:4px;color:var(--green);font:900 1.18rem Inter,Cairo,sans-serif;direction:ltr}
+    .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .major-card{position:relative;overflow:hidden;padding:18px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.94);box-shadow:0 8px 22px rgba(15,23,42,.055)}
+    .major-card:after{content:"UNEM";position:absolute;right:-14px;top:43%;transform:rotate(-32deg);font:900 clamp(2rem,5vw,3.7rem) Inter,Arial,sans-serif;letter-spacing:.12em;color:#087349;opacity:.065;pointer-events:none;white-space:nowrap}
+    .major-head{position:relative;z-index:1;display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px dashed #c9dfd0}
+    .major-logo{width:42px;height:42px;object-fit:contain;flex:none}.major-title{flex:1;min-width:0}.major-title b{display:block;color:var(--green);font-size:1.02rem}.major-title small{color:var(--muted);font-weight:700}
+    .rate{padding:6px 10px;border-radius:999px;background:#e5f5eb;color:#087349;font:900 .92rem Inter,Cairo,sans-serif;direction:ltr;white-space:nowrap}
+    .download{position:relative;z-index:2;margin-top:13px;width:100%;border:0;border-radius:12px;padding:11px 14px;background:#075b38;color:#fff;font:800 .9rem Cairo,Arial,sans-serif;cursor:pointer;box-shadow:0 5px 12px rgba(0,92,41,.16)}
+    .download:hover{background:#047857}.download:disabled{opacity:.6;cursor:wait}
+    .download-note{margin:8px 0 0;color:var(--muted);font-size:.72rem;font-weight:700;text-align:center}
+    .rows{position:relative;z-index:1;margin-top:12px;display:grid;gap:8px}
+    .stat-row{display:grid;grid-template-columns:minmax(82px,1.2fr) minmax(48px,.6fr) minmax(70px,.9fr);align-items:center;gap:8px;padding:9px 10px;border-radius:12px;background:#f7faf8;border:1px solid #edf3ef}
+    .row-info b{display:block;font-size:.82rem;color:#33483d}.row-info small{font-size:.7rem;color:var(--muted);font-weight:700}
+    .row-count{text-align:center;white-space:nowrap;font-size:.74rem;font-weight:800;color:#496255;direction:ltr}
+    .row-rate{font:900 .84rem Inter,Cairo,sans-serif;direction:ltr;text-align:left;color:#087349}
+    .bar{height:6px;border-radius:10px;background:#dce9df;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#70c997,#087349)}
+    .note{margin:16px 0;padding:12px 14px;border-radius:14px;background:#f1f6f2;color:#53675b;text-align:center;font-size:.76rem;font-weight:700;line-height:1.8}
+    .footer{display:flex;justify-content:center;align-items:center;gap:12px;margin:20px auto 0;padding:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem;font-weight:700;text-align:center}
+    .mda-mark{width:56px;height:56px;border:2px solid var(--gold);border-radius:50%;display:inline-grid;place-items:center;position:relative;color:var(--green);font:900 1rem Georgia,serif;background:linear-gradient(145deg,#fff,#f8f4e8);box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px #ead59c}
+    .mda-mark:before,.mda-mark:after{content:"";position:absolute;border:1px dotted var(--gold);border-radius:50%;inset:4px}.mda-mark:after{inset:9px}
+    .footer-text{display:flex;flex-direction:column;gap:2px}.footer-text b{color:var(--green)}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:760px){.cards{grid-template-columns:1fr}.page{padding:10px}.topbar{padding:11px}.back{padding:9px 11px;font-size:.8rem}.brand-logo{width:48px;height:48px}.summary{gap:7px}.summary-card{padding:10px 5px}.summary-card b{font-size:1rem}.stat-row{grid-template-columns:minmax(84px,1fr) minmax(48px,.6fr) 67px}.hero:after{left:-28px;opacity:.1}}
+    @media print{body:before{opacity:.12!important}.download,.back{display:none!important}.page{max-width:none}.hero,.major-card,.summary-card{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <img class="brand-logo" src="/logo.png" alt="شعار الاتحاد الوطني لطلبة موريتانيا UNEM">
+      <div class="brand-title"><b>UNEM ISCAE</b><small>الإحصاءات المنشورة للجميع</small></div>
+      <a class="back" href="/resultats" aria-label="العودة إلى صفحة النتائج">العودة للنتائج</a>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <h1 id="page-title">إحصاءات النجاح</h1>
+        <p>حسب التخصص والمستوى والفترة الدراسية</p>
+        <div class="stamp-line"><img src="/logo.png" alt=""><span>UNEM · علامة مائية ظاهرة في الصفحة وفي الصور المنزّلة</span></div>
+      </section>
+      <div id="status" role="status" aria-live="polite">جارٍ تحميل الإحصاءات المنشورة من قاعدة البيانات…</div>
+      <div id="page-content" hidden>
+        <section id="summary" class="summary" aria-label="ملخص الإحصاءات"></section>
+        <section id="cards" class="cards" aria-label="إحصاءات حسب التخصص"></section>
+        <p class="note">النسبة = عدد الناجحين ÷ مجموع الطلاب في كل نتيجة منشورة. لا تعرض هذه الصفحة أسماء أو أرقام تسجيل فردية. إذا أتاح المشرف الرئيسي التنزيل، فكل زر يحفظ صورة PNG موقعة بشعار UNEM لتخصص واحد فقط.</p>
+      </div>
+    </main>
+    <footer class="footer">
+      <span class="mda-mark" aria-label="MDA">MDA</span>
+      <span class="footer-text"><b>MDA</b><span>تذييل صفحة إحصاءات النجاح · تطوير UNEM ISCAE</span></span>
+    </footer>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+    const SUPABASE_URL = 'https://daqcwhcmoqnpxtnpwqil.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhcWN3aGNtb3FucHh0bnB3cWlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxMzY1MTMsImV4cCI6MjA5NzcxMjUxM30.xqdrGPLB_KoJ69JPvY7DhP_bTmVBaW63r2kYt_viMvo';
+    const TABLE = 'success_statistics_publication';
+    const SEM_ORDER = ['S1','S2','S3','S4','S5','S6','ANNUEL'];
+    const LEVEL_ORDER = ['L1','L2','L3','M1','M2'];
+    const MAJOR_LABELS = {
+      BA: 'Banque Assurance (BA)', FC: 'Finance Comptabilité (FC)', GRH: 'Gestion des RH (GRH)',
+      IG: 'Informatique de Gestion (IG)', TCM: 'Techniques Commerciales (TCM)',
+      SAE: 'SAE', DI: 'DI', RT: 'RT', FCFP: 'FCFP', IGFP: 'IGFP'
+    };
+    const status = document.getElementById('status');
+    const fmt = n => `${(Math.round((Number(n) || 0) * 10) / 10).toLocaleString('fr-FR')}%`;
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const rank = (arr, x) => { const i = arr.indexOf(x); return i < 0 ? 99 : i; };
+    const label = code => MAJOR_LABELS[code] || code;
+    const key = g => `${g.y}|${g.m}|${g.l}|${g.s}`;
+    const pct = (p,t) => t > 0 ? (p / t * 100) : 0;
+    const band = p => p >= 65 ? '#087349' : p >= 40 ? '#b7791f' : '#b42318';
+
+    function visibleGroups(config) {
+      if (!config || !config.enabled) return [];
+      const hidden = new Set(Array.isArray(config.hidden) ? config.hidden.map(String) : []);
+      const years = config.years && typeof config.years === 'object' ? config.years : {};
+      const minSample = Math.max(1, parseInt(config.minSample, 10) || 5);
+      return (Array.isArray(config.groups) ? config.groups : []).filter(g => g && g.y && g.m && g.l && g.s && Number(g.t) > 0 &&
+        (years[g.y] || {enabled:true}).enabled !== false && !hidden.has(key(g)) && Number(g.t) >= minSample &&
+        (g.s === 'ANNUEL' ? config.showAnnual !== false : config.showSemester !== false))
+        .map(g => ({y:String(g.y),m:String(g.m),l:String(g.l),s:String(g.s),t:Number(g.t),p:Math.min(Number(g.p)||0,Number(g.t))}));
+    }
+
+    function render(config, groups, allowDownloads) {
+      const total = groups.reduce((a,g)=>a+g.t,0), passed = groups.reduce((a,g)=>a+g.p,0);
+      const majors = Array.from(new Set(groups.map(g=>g.m))).sort((a,b)=>label(a).localeCompare(label(b)));
+      document.getElementById('summary').innerHTML = `
+        <div class="summary-card"><small>التخصصات المنشورة</small><b>${majors.length}</b></div>
+        <div class="summary-card"><small>المجموعات الظاهرة</small><b>${groups.length}</b></div>
+        <div class="summary-card"><small>نسبة النجاح المجمعة</small><b>${fmt(pct(passed,total))}</b></div>`;
+      document.getElementById('cards').innerHTML = majors.map((major,index) => {
+        const rows = groups.filter(g=>g.m===major).sort((a,b)=>b.y.localeCompare(a.y)||rank(LEVEL_ORDER,a.l)-rank(LEVEL_ORDER,b.l)||rank(SEM_ORDER,a.s)-rank(SEM_ORDER,b.s));
+        const t=rows.reduce((a,g)=>a+g.t,0), p=rows.reduce((a,g)=>a+g.p,0), rate=pct(p,t);
+        const rowHtml=rows.map(g=>{
+          const r=pct(g.p,g.t), period=g.s==='ANNUEL'?'سنوي':'فصل '+g.s;
+          return `<div class="stat-row"><div class="row-info"><b>${esc(g.y)} · ${esc(g.l)}</b><small>${esc(period)}</small></div><div class="row-count">${config.showCounts===false?'—':`${g.p} / ${g.t}`}</div><div><div class="row-rate" style="color:${band(r)}">${fmt(r)}</div><div class="bar"><i style="width:${Math.max(0,Math.min(100,r))}%;background:${band(r)}"></i></div></div></div>`;
+        }).join('');
+        const download=allowDownloads ? `<button class="download" type="button" data-major="${esc(major)}" onclick="window.downloadMajorPng(this.dataset.major)">تنزيل صورة هذا التخصص فقط · PNG</button><p class="download-note">الصورة تتضمن ختم UNEM وعلامة مائية؛ لا يوجد خيار تنزيل شامل.</p>` : '';
+        return `<article class="major-card" data-card="${esc(major)}" style="animation-delay:${Math.min(index,8)*40}ms"><div class="major-head"><img class="major-logo" src="/logo.png" alt=""><div class="major-title"><b>${esc(label(major))}</b><small>${rows.length} نتيجة · ${esc(Array.from(new Set(rows.map(g=>g.y))).join('، '))}</small></div><span class="rate" style="color:${band(rate)}">${fmt(rate)}</span></div><div class="rows">${rowHtml}</div>${download}</article>`;
+      }).join('');
+      document.getElementById('page-content').hidden = false;
+      status.style.display = 'none';
+      window.__statsExport = {config,groups,allowDownloads};
+    }
+
+    function roundRect(ctx,x,y,w,h,r,fill,stroke) {
+      ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+      if(fill){ctx.fillStyle=fill;ctx.fill()} if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}
+    }
+    function loadLogo() {
+      return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('تعذر تحميل شعار UNEM'));img.src='/logo.png';});
+    }
+    window.downloadMajorPng = async function (major) {
+      const state=window.__statsExport;
+      if(!state||!state.allowDownloads){alert('التنزيل مغلق حالياً من إعدادات المشرف الرئيسي.');return;}
+      const rows=state.groups.filter(g=>g.m===major).sort((a,b)=>b.y.localeCompare(a.y)||rank(LEVEL_ORDER,a.l)-rank(LEVEL_ORDER,b.l)||rank(SEM_ORDER,a.s)-rank(SEM_ORDER,b.s));
+      if(!rows.length){alert('لا توجد بيانات منشورة لهذا التخصص.');return;}
+      const btn=Array.from(document.querySelectorAll('.download')).find(x=>x.dataset.major===major);if(btn)btn.disabled=true;
+      try {
+        const W=1400, scale=2, rowH=86, top=390, footer=190, H=top+rows.length*rowH+footer;
+        const canvas=document.createElement('canvas');canvas.width=W*scale;canvas.height=H*scale;
+        const ctx=canvas.getContext('2d');if(!ctx)throw new Error('تعذر إعداد الصورة');ctx.scale(scale,scale);
+        const grad=ctx.createLinearGradient(0,0,W,0);grad.addColorStop(0,'#064e3b');grad.addColorStop(1,'#0c7a50');ctx.fillStyle='#f7faf8';ctx.fillRect(0,0,W,H);
+        ctx.fillStyle=grad;ctx.fillRect(0,0,W,245);
+        const logo=await loadLogo();
+        // ختم UNEM واضح في ملف الصورة ومكرر كعلامة مائية حتى يبقى ظاهرًا عند تصوير الصفحة.
+        ctx.save();ctx.globalAlpha=.19;const wm=360;ctx.drawImage(logo,(W-wm)/2,top+rows.length*rowH/2-wm/2,wm,wm);ctx.restore();
+        ctx.save();ctx.globalAlpha=.16;ctx.translate(W/2,top+rows.length*rowH/2);ctx.rotate(-Math.PI/7);ctx.fillStyle='#065f46';ctx.font='900 76px Arial';ctx.textAlign='center';ctx.direction='ltr';ctx.fillText('UNEM · UNEM · UNEM',0,0);ctx.restore();
+        ctx.fillStyle='#fff';ctx.textAlign='center';ctx.direction='rtl';ctx.font='900 42px Cairo,Arial,sans-serif';ctx.fillText('إحصاءات النجاح المنشورة',W/2,70);
+        ctx.font='800 31px Cairo,Arial,sans-serif';ctx.fillText(label(major),W/2,123);
+        ctx.font='700 20px Cairo,Arial,sans-serif';ctx.fillStyle='#dcf3e5';ctx.fillText(`السنوات المنشورة: ${Array.from(new Set(rows.map(g=>g.y))).sort().join(' · ')}`,W/2,164);
+        const total=rows.reduce((a,g)=>a+g.t,0), passed=rows.reduce((a,g)=>a+g.p,0), overall=pct(passed,total);
+        roundRect(ctx,145,190,W-290,82,20,'rgba(255,255,255,.96)');
+        ctx.fillStyle='#064e3b';ctx.font='900 26px Cairo,Arial,sans-serif';ctx.textAlign='center';ctx.fillText(`نسبة النجاح المجمعة: ${fmt(overall)}`,W/2,225);
+        ctx.font='700 18px Cairo,Arial,sans-serif';ctx.fillStyle='#52655a';ctx.fillText(state.config.showCounts===false?'إحصاءات مجمعة منشورة':`الناجحون: ${passed} من ${total}`,W/2,255);
+        ctx.fillStyle='#064e3b';ctx.font='800 20px Cairo,Arial,sans-serif';ctx.textAlign='right';ctx.fillText('السنة · المستوى',W-100,top-29);ctx.fillText('الفترة الدراسية',W-470,top-29);ctx.fillText('الناجحون / المجموع',W-760,top-29);ctx.fillText('نسبة النجاح',110,top-29);
+        rows.forEach((g,i)=>{
+          const y=top+i*rowH;roundRect(ctx,78,y,W-156,rowH-9,14,i%2?'#f1f7f3':'#ffffff','#e2ece5');
+          ctx.fillStyle='#21392c';ctx.font='700 20px Cairo,Arial,sans-serif';ctx.textAlign='right';ctx.fillText(`${g.y} · ${g.l}`,W-100,y+32);
+          ctx.fillStyle='#4e6658';ctx.font='700 18px Cairo,Arial,sans-serif';ctx.fillText(g.s==='ANNUEL'?'سنوي':`فصل ${g.s}`,W-470,y+32);
+          ctx.textAlign='center';ctx.direction='ltr';ctx.fillText(state.config.showCounts===false?'—':`${g.p} / ${g.t}`,W-690,y+32);
+          const r=pct(g.p,g.t);ctx.textAlign='left';ctx.fillStyle=band(r);ctx.font='900 20px Inter,Arial,sans-serif';ctx.fillText(fmt(r),110,y+32);
+          roundRect(ctx,110,y+47,250,8,5,'#e1ebe4');roundRect(ctx,110,y+47,250*Math.max(0,Math.min(100,r))/100,8,5,band(r));
+        });
+        const footY=top+rows.length*rowH+25;
+        ctx.strokeStyle='#b7d9c5';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(80,footY);ctx.lineTo(W-80,footY);ctx.stroke();
+        const logoSize=100;ctx.drawImage(logo,W/2-logoSize/2,footY+20,logoSize,logoSize);
+        ctx.fillStyle='#064e3b';ctx.font='900 17px Cairo,Arial,sans-serif';ctx.textAlign='center';ctx.direction='rtl';ctx.fillText('مختوم بصريًا بشعار الاتحاد الوطني لطلبة موريتانيا UNEM',W/2,footY+143);
+        ctx.fillStyle='#65776d';ctx.font='700 14px Cairo,Arial,sans-serif';ctx.fillText('صورة إحصائية مجمعة منشورة · لا تحتوي بيانات طلاب فردية',W/2,footY+169);
+        const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('تعذر إخراج PNG')),'image/png'));
+        const url=URL.createObjectURL(blob), a=document.createElement('a');
+        const safe=String(label(major)).normalize('NFKD').replace(/[^\w\u0600-\u06FF-]+/g,'_').replace(/^_+|_+$/g,'');
+        a.href=url;a.download=`UNEM-success-statistics-${safe}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      } catch(e){console.error('[UNEM statistics image]',e);alert('تعذر إعداد صورة الإحصاءات: '+(e.message||e));}
+      finally{if(btn)btn.disabled=false;}
+    };
+
+    async function init() {
+      try {
+        if(!window.supabase||!window.supabase.createClient)throw new Error('تعذر تحميل مكتبة الاتصال بقاعدة البيانات.');
+        const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+        const {data,error}=await client.from(TABLE).select('enabled,allow_downloads,payload,updated_at').eq('id',1).maybeSingle();
+        if(error)throw error;
+        if(!data||data.enabled!==true){status.textContent='الإحصاءات غير منشورة حاليًا.';return;}
+        const config={...(data.payload||{}),enabled:data.enabled===true,allowDownloads:data.allow_downloads===true,updatedAt:data.updated_at};
+        const groups=visibleGroups(config);
+        if(!groups.length){status.textContent='لا توجد نتائج منشورة ظاهرة حاليًا.';return;}
+        render(config,groups,data.allow_downloads===true);
+      } catch(e){console.error('[UNEM public statistics]',e);status.classList.add('error');status.textContent='تعذر تحميل الإحصاءات المنشورة. يرجى المحاولة لاحقًا.';}
+    }
+    init();
+  })();
+  </script>
+</body>
+</html>

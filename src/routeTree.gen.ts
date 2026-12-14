@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmploisRouteImport } from './routes/emplois'
 import { Route as MoyenneRouteImport } from './routes/moyenne'
 import { Route as ResultatsRouteImport } from './routes/resultats'
+import { Route as StatistiquesReussiteRouteImport } from './routes/statistiques-reussite'
 import { Route as ApiWebProxyRouteImport } from './routes/api/web-proxy'
 import { Route as ApiPublicCloudinaryConfigRouteImport } from './routes/api/public/cloudinary/config'
 import { Route as ApiPublicCloudinaryDestroyRouteImport } from './routes/api/public/cloudinary/destroy'
@@ -39,6 +40,11 @@ const MoyenneRoute = MoyenneRouteImport.update({
 const ResultatsRoute = ResultatsRouteImport.update({
   id: '/resultats',
   path: '/resultats',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatistiquesReussiteRoute = StatistiquesReussiteRouteImport.update({
+  id: '/statistiques-reussite',
+  path: '/statistiques-reussite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiWebProxyRoute = ApiWebProxyRouteImport.update({
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/emplois': typeof EmploisRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
+  '/statistiques-reussite': typeof StatistiquesReussiteRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/emplois': typeof EmploisRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
+  '/statistiques-reussite': typeof StatistiquesReussiteRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/emplois': typeof EmploisRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
+  '/statistiques-reussite': typeof StatistiquesReussiteRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/emplois'
     | '/moyenne'
     | '/resultats'
+    | '/statistiques-reussite'
     | '/api/web-proxy'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/emplois'
     | '/moyenne'
     | '/resultats'
+    | '/statistiques-reussite'
     | '/api/web-proxy'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/emplois'
     | '/moyenne'
     | '/resultats'
+    | '/statistiques-reussite'
     | '/api/web-proxy'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
@@ -166,6 +178,7 @@ export interface RootRouteChildren {
   EmploisRoute: typeof EmploisRoute
   MoyenneRoute: typeof MoyenneRoute
   ResultatsRoute: typeof ResultatsRoute
+  StatistiquesReussiteRoute: typeof StatistiquesReussiteRoute
   ApiWebProxyRoute: typeof ApiWebProxyRoute
   ApiPublicCloudinaryConfigRoute: typeof ApiPublicCloudinaryConfigRoute
   ApiPublicCloudinaryDestroyRoute: typeof ApiPublicCloudinaryDestroyRoute
@@ -203,6 +216,13 @@ declare module '@tanstack/react-router' {
       path: '/resultats'
       fullPath: '/resultats'
       preLoaderRoute: typeof ResultatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/statistiques-reussite': {
+      id: '/statistiques-reussite'
+      path: '/statistiques-reussite'
+      fullPath: '/statistiques-reussite'
+      preLoaderRoute: typeof StatistiquesReussiteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/web-proxy': {
@@ -262,6 +282,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmploisRoute: EmploisRoute,
   MoyenneRoute: MoyenneRoute,
   ResultatsRoute: ResultatsRoute,
+  StatistiquesReussiteRoute: StatistiquesReussiteRoute,
   ApiWebProxyRoute: ApiWebProxyRoute,
   ApiPublicCloudinaryConfigRoute: ApiPublicCloudinaryConfigRoute,
   ApiPublicCloudinaryDestroyRoute: ApiPublicCloudinaryDestroyRoute,
