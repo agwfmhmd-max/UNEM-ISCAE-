@@ -2738,7 +2738,7 @@ html body header.main-header .hdr-actions .theme-btn[style*="display: none"],htm
 <div class="modal-overlay hidden" id="web-viewer-overlay">
 <div style="width: 100%; height: 100%; display: flex; flex-direction: column;">
 <div class="viewer-header">
-<button onclick="closeWebViewer()" style="background:none; border:none; color:white; font-size:1.1rem; font-weight:800; cursor:pointer;"><i class="fas fa-times"></i> <span data-i18n="btn_close">إغلاق</span></button>
+<button class="viewer-close-btn" type="button" onclick="closeWebViewer()" aria-label="إغلاق عارض الصفحة"><i class="fas fa-times"></i> <span data-i18n="btn_close">إغلاق</span></button>
 <span id="web-viewer-title" style="color:white; font-weight:800; font-size: 1.1rem;"></span>
 <div style="width:30px"></div>
 </div>
@@ -4748,7 +4748,7 @@ function closeAnalyticsDashboard() {
                 try { reg = await navigator.serviceWorker.getRegistration('/'); } catch (_) {}
                 if (!reg) { try { reg = await navigator.serviceWorker.getRegistration(); } catch (_) {} }
                 if (!reg) {
-                    try { reg = await navigator.serviceWorker.register('/sw.js?rev=20261213-2233', { scope: '/' }); }
+                    try { reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' }); }
                     catch (e) { console.warn('SW register (push) failed:', e); }
                 }
                 if (reg && reg.active) return reg;
@@ -7110,12 +7110,14 @@ function closeAnalyticsDashboard() {
          * فتح الملف داخل الموقع (لا تنزيل إطلاقاً):
          * تحديد المصدر → رابط الفتح → عارض Google → iframe داخل الـmodal
          */
-        async function openSmartViewer(fileObj) {
+async function openSmartViewer(fileObj) {
             const safeName = String(fileObj.name || '').replace(/^"|"$/g, '');
             if(typeof gtag === 'function') gtag('event', 'view_file', { 'file_name': safeName });
             logSupabaseAnalytics('فتح ملف', safeName);
 
+            beginInAppViewerHistory();
             document.getElementById('pdf-viewer-overlay').classList.remove('hidden');
+            document.getElementById('pdf-viewer-overlay').setAttribute('aria-hidden', 'false');
             document.getElementById('viewer-filename').textContent = safeName;
             document.getElementById('rendering-msg').style.display = 'block';
             document.getElementById('viewer-action-btn').onclick = (e) => { if (e) e.stopPropagation(); triggerDownload(fileObj); };
@@ -7241,7 +7243,25 @@ function closeAnalyticsDashboard() {
         }
         
         function closeSearch() { hideAll(); document.getElementById('main-menu').classList.remove('hidden'); }
-        function closePdfViewer() { if (viewerFallbackTimer) { clearTimeout(viewerFallbackTimer); viewerFallbackTimer = null; } const area = document.getElementById('pdf-render-area'); if (area) area.dataset.unemTok = String(Date.now()); if (window.__UNEMPdfZoomApi) { window.__UNEMPdfZoomApi.destroy?.(); window.__UNEMPdfZoomApi = null; } document.getElementById('pdf-viewer-overlay').classList.add('hidden'); if (area) area.innerHTML = ""; }
+        let inAppViewerHistoryActive = false;
+        function beginInAppViewerHistory() {
+            if (inAppViewerHistoryActive) return;
+            try {
+                const state = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+                window.history.pushState({ ...state, __unemFileViewer: true }, '', window.location.href);
+                inAppViewerHistoryActive = true;
+            } catch (_) {}
+        }
+        function closePdfViewer(fromHistory) {
+            if (viewerFallbackTimer) { clearTimeout(viewerFallbackTimer); viewerFallbackTimer = null; }
+            const area = document.getElementById('pdf-render-area');
+            if (area) area.dataset.unemTok = String(Date.now());
+            if (window.__UNEMPdfZoomApi) { window.__UNEMPdfZoomApi.destroy?.(); window.__UNEMPdfZoomApi = null; }
+            const overlay = document.getElementById('pdf-viewer-overlay');
+            if (overlay) { overlay.classList.add('hidden'); overlay.setAttribute('aria-hidden', 'true'); }
+            if (area) area.innerHTML = '';
+            if (!fromHistory && inAppViewerHistoryActive) { inAppViewerHistoryActive = false; window.history.back(); }
+        }
         document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !document.getElementById('pdf-viewer-overlay')?.classList.contains('hidden')) closePdfViewer(); });
         function openUnionModal() { document.getElementById('union-modal-overlay').classList.remove('hidden'); }
         
@@ -7269,8 +7289,16 @@ function closeAnalyticsDashboard() {
             document.querySelectorAll('.accordion-btn').forEach(el => { el.classList.remove('active-btn'); el.querySelector('i').className = 'fas fa-chevron-down'; });
         }
         
-        function openWebViewer(url, title) { document.getElementById('web-viewer-title').textContent = title; document.getElementById('web-frame').src = url; document.getElementById('web-viewer-overlay').classList.remove('hidden'); }
-        function closeWebViewer() { document.getElementById('web-viewer-overlay').classList.add('hidden'); document.getElementById('web-frame').src = ''; }
+        function openWebViewer(url, title) { beginInAppViewerHistory(); document.getElementById('web-viewer-title').textContent = title; document.getElementById('web-frame').src = url; document.getElementById('web-viewer-overlay').classList.remove('hidden'); document.getElementById('web-viewer-overlay').setAttribute('aria-hidden', 'false'); }
+        function closeWebViewer(fromHistory) { document.getElementById('web-viewer-overlay').classList.add('hidden'); document.getElementById('web-viewer-overlay').setAttribute('aria-hidden', 'true'); document.getElementById('web-frame').src = ''; if (!fromHistory && inAppViewerHistoryActive) { inAppViewerHistoryActive = false; window.history.back(); } }
+        window.addEventListener('popstate', function() {
+            if (!inAppViewerHistoryActive) return;
+            inAppViewerHistoryActive = false;
+            const pdfOverlay = document.getElementById('pdf-viewer-overlay');
+            const webOverlay = document.getElementById('web-viewer-overlay');
+            if (pdfOverlay && !pdfOverlay.classList.contains('hidden')) closePdfViewer(true);
+            if (webOverlay && !webOverlay.classList.contains('hidden')) closeWebViewer(true);
+        });
         let currentAdminDashPage = null;
         const ADMIN_PERMISSIONS = [
             ['upload_files','رفع الملفات'],['delete_files','حذف الملفات'],['manage_whatsapp','إدارة مجموعات WhatsApp'],
@@ -8862,7 +8890,7 @@ function escapeHtml(value){
       let newWorker;
       if ('serviceWorker' in navigator) {
         const __unemSwBoot = () => {
-          navigator.serviceWorker.register('/sw.js?rev=20261213-2233', { scope: '/' }).then(reg => {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(reg => {
             console.log('SW Registered');
             
             // 1. فحص التحديث فور تشغيل التطبيق المثبت
@@ -8885,79 +8913,62 @@ function escapeHtml(value){
                 reg.update();
             }, 15 * 60 * 1000);
 
+            const readWorkerCacheName = worker => new Promise(resolve => {
+              if (!worker) { resolve(null); return; }
+              const channel = new MessageChannel();
+              const timer = setTimeout(() => { channel.port1.close(); resolve(null); }, 1200);
+              channel.port1.onmessage = event => {
+                clearTimeout(timer);
+                channel.port1.close();
+                resolve(event.data && event.data.cacheName || null);
+              };
+              try { worker.postMessage({ type: 'GET_SW_CACHE_NAME' }, [channel.port2]); }
+              catch (_) { clearTimeout(timer); resolve(null); }
+            });
+            const getActiveCacheName = async (worker, waitingName) => {
+              const reported = await readWorkerCacheName(worker);
+              if (reported) return reported;
+              try {
+                const keys = await caches.keys();
+                return keys.filter(key => /^unem-iscae-v\d+$/i.test(key) && key !== waitingName).sort((a,b) => {
+                  const av = Number((a.match(/v(\d+)/i)||[])[1] || 0);
+                  const bv = Number((b.match(/v(\d+)/i)||[])[1] || 0);
+                  return bv-av;
+                })[0] || null;
+              } catch (_) { return null; }
+            };
+            const showVersionUpdate = versionNumber => {
+              let customMsg = currentLang === 'ar'
+                ? (typeof i18n !== 'undefined' && i18n['ar']['update_msg'] ? i18n['ar']['update_msg'] : 'تحديث جديد متاح للموقع 🔄')
+                : (typeof i18n !== 'undefined' && i18n['fr']['update_msg'] ? i18n['fr']['update_msg'] : 'Une nouvelle mise à jour est disponible 🔄');
+              let semesterNumber = 0;
+              let isAppeal = false;
+              if (versionNumber >= 1000 && versionNumber <= 6000 && versionNumber % 1000 === 0) {
+                semesterNumber = versionNumber / 1000;
+              } else if (versionNumber >= 10000 && versionNumber <= 60000 && versionNumber % 10000 === 0) {
+                semesterNumber = versionNumber / 10000;
+                isAppeal = true;
+              }
+              if (semesterNumber > 0) {
+                customMsg = currentLang === 'ar'
+                  ? (isAppeal ? `نتائج S${semesterNumber} بعد التظلمات أصبحت متاحة 🎓` : `نتائج S${semesterNumber} أصبحت متاحة في الموقع 🎓`)
+                  : (isAppeal ? `Les résultats de S${semesterNumber} après recours sont disponibles 🎓` : `Les résultats de S${semesterNumber} sont disponibles 🎓`);
+              }
+              const updateSpan = document.querySelector('#update-toast > span > span');
+              if (updateSpan) updateSpan.textContent = customMsg;
+              document.getElementById('update-toast')?.classList.add('show');
+            };
             reg.addEventListener('updatefound', () => {
               newWorker = reg.installing;
-              newWorker.addEventListener('statechange', () => {
-                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                  
-                  // --- نظام الفحص الذكي للإصدارات، النتائج، والتظلمات (بالأرقام الصحيحة) ---
-                  fetch('sw.js?t=' + new Date().getTime()) // تجاوز الكاش تماماً
-                    .then(res => res.text())
-                    .then(text => {
-                        
-                        // 1. رسالة التحديث العام الافتراضية
-                        let customMsg = currentLang === 'ar' 
-                            ? (typeof i18n !== 'undefined' && i18n['ar']['update_msg'] ? i18n['ar']['update_msg'] : 'تحديث جديد متاح للموقع 🔄')
-                            : (typeof i18n !== 'undefined' && i18n['fr']['update_msg'] ? i18n['fr']['update_msg'] : 'Une nouvelle mise à jour est disponible 🔄');
-                        
-                        try {
-                            // 2. استخراج السطر الذي يحتوي على CACHE_NAME
-                            const cacheLineMatch = text.match(/CACHE_NAME\s*=\s*['"](.*?)['"]/);
-                            
-                            if (cacheLineMatch && cacheLineMatch[1]) {
-                                const cacheValue = cacheLineMatch[1]; // يستخرج مثلا: unem-iscae-v1000
-                                
-                                // 3. استخراج الرقم بعد حرف v
-                                const numberMatch = cacheValue.match(/[vV](\d+)/);
-                                
-                                if (numberMatch && numberMatch[1]) {
-                                    const versionNumber = parseInt(numberMatch[1], 10);
-                                    
-                                    let semesterNumber = 0;
-                                    let isAppeal = false;
-
-                                    // فحص الأرقام: 1000 إلى 6000 (النتائج العادية)
-                                    if (versionNumber >= 1000 && versionNumber <= 6000 && versionNumber % 1000 === 0) {
-                                        semesterNumber = versionNumber / 1000;
-                                        isAppeal = false;
-                                    } 
-                                    // فحص الأرقام: 10000 إلى 60000 (التظلمات)
-                                    else if (versionNumber >= 10000 && versionNumber <= 60000 && versionNumber % 10000 === 0) {
-                                        semesterNumber = versionNumber / 10000;
-                                        isAppeal = true;
-                                    }
-
-                                    // إذا كان الرقم يطابق الحالات الخاصة بالنتائج والتظلمات
-                                    if (semesterNumber > 0) {
-                                        if (isAppeal) {
-                                            customMsg = currentLang === 'ar' 
-                                                ? `نتائج S${semesterNumber} بعد التظلمات أصبحت متاحة 🎓` 
-                                                : `Les résultats de S${semesterNumber} après recours sont disponibles 🎓`;
-                                        } else {
-                                            customMsg = currentLang === 'ar' 
-                                                ? `نتائج S${semesterNumber} أصبحت متاحة في الموقع 🎓` 
-                                                : `Les résultats de S${semesterNumber} sont disponibles 🎓`;
-                                        }
-                                    }
-                                    // أي رقم آخر (مثل 17، 25، 100) سيحتفظ بالرسالة الافتراضية "تحديث جديد متاح للموقع"
-                                }
-                            }
-                        } catch (e) {
-                            console.log("تم الاعتماد على رسالة التحديث الافتراضية");
-                        }
-                        
-                        // 4. عرض الإشعار
-                        const updateSpan = document.querySelector('#update-toast > span > span');
-                        if (updateSpan) { updateSpan.textContent = customMsg; }
-                        document.getElementById('update-toast').classList.add('show');
-                    })
-                    .catch(err => {
-                        // في حالة فشل القراءة، نعرض إشعار التحديث لتجنب تعطل النظام
-                        document.getElementById('update-toast').classList.add('show');
-                    });
-                  // ------------------------------------------
-
-                }
+              if (!newWorker) return;
+              const installingWorker = newWorker;
+              installingWorker.addEventListener('statechange', async () => {
+                if (installingWorker.state !== 'installed' || !navigator.serviceWorker.controller) return;
+                const waitingName = await readWorkerCacheName(installingWorker);
+                const activeName = await getActiveCacheName(navigator.serviceWorker.controller, waitingName);
+                if (!activeName || !waitingName || activeName === waitingName) return;
+                const versionMatch = waitingName.match(/[vV](\d+)/);
+                showVersionUpdate(versionMatch ? Number(versionMatch[1]) : 0);
               });
             });
           }).catch(err => { console.warn('SW registration failed:', err); });
@@ -9612,6 +9623,30 @@ table{max-width:100%;}
 .study-cycle-grid{width:min(100%,620px)!important;}
 @media(max-width:380px){.study-cycle-grid,.category-grid,#category-grid{grid-template-columns:1fr!important;}}
 .section-box{padding:clamp(8px,2vw,16px);}
+
+/* عارضا الملفات: شريط الإغلاق يبقى ظاهرًا خارج مساحة محتوى iframe وعلى أجهزة iPhone ذات النتوء. */
+#pdf-viewer-overlay,#web-viewer-overlay{
+  position:fixed!important;inset:0!important;width:100vw!important;max-width:100vw!important;
+  height:100vh!important;height:100dvh!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+#pdf-viewer-overlay>div,#web-viewer-overlay>div{width:100%;height:100%;min-height:0;}
+#pdf-viewer-overlay .viewer-header,#web-viewer-overlay .viewer-header{
+  padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) 10px calc(10px + env(safe-area-inset-left,0px));
+}
+#pdf-viewer-overlay .viewer-close-btn,#web-viewer-overlay .viewer-close-btn{
+  min-width:48px;min-height:48px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto;
+}
+@media(max-width:600px){
+  #pdf-viewer-overlay .viewer-header{
+    display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"close filename" "controls controls";
+    align-items:center;gap:8px;min-height:0;
+  }
+  #pdf-viewer-overlay .viewer-close-btn{grid-area:close;justify-self:start;}
+  #pdf-viewer-overlay #viewer-filename{grid-area:filename;max-width:none!important;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:start;}
+  #pdf-viewer-overlay .viewer-controls{grid-area:controls;width:100%;min-width:0;margin:0;justify-content:flex-end;flex-wrap:wrap;}
+  #pdf-viewer-overlay #viewer-action-btn{min-height:44px;padding:8px 12px!important;touch-action:manipulation;}
+  #web-viewer-overlay .viewer-header{min-height:64px;}
+}
 </style>
 <script id="unem-sched-parser">
 /* محلل الجداول الدراسية: يحوّل عناصر نص PDF (مع الإحداثيات) إلى جداول منظمة */

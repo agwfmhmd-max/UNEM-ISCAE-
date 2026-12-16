@@ -1,6 +1,6 @@
 // UNEM ISCAE Service Worker
 // ملاحظة: التطبيق يقرأ رقم الإصدار من CACHE_NAME لعرض رسالة التحديث المناسبة.
-const CACHE_NAME = 'unem-iscae-v43';
+const CACHE_NAME = 'unem-iscae-v44';
 const PRECACHE = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -22,6 +22,11 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'GET_SW_CACHE_NAME') {
+    const port = event.ports && event.ports[0];
+    if (port) port.postMessage({ cacheName: CACHE_NAME });
+    return;
+  }
   if (event.data && (event.data.type === 'SKIP_WAITING' || event.data.action === 'skipWaiting')) self.skipWaiting();
 });
 
