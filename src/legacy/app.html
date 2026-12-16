@@ -2827,7 +2827,7 @@ html body header.main-header .hdr-actions .theme-btn[style*="display: none"],htm
 <button class="admin-dash-card" onclick="adminDashOpen('permissions')"><b>🔐 صلاحيات المشرفين</b><span>حدد ما يظهر لكل مشرف</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('analytics')"><b>📊 الإحصائيات</b><span>متابعة زوار المنصة</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('top-files')"><b>📁 أكثر الملفات تفاعلاً</b><span>التحميلات وعمليات فتح الملفات بالتفصيل</span></button>
-<button class="admin-dash-card" data-dash-key="missing-files" onclick="adminDashOpen('missing-files')"><b>🧩 الملفات الناقصة</b><span>المواد التي لا تحتوي اختباراً أو امتحاناً حسب السنة الدراسية</span></button>
+<button class="admin-dash-card" data-dash-key="missing-files" onclick="adminDashOpen('missing-files')"><b>🧩 الملفات الناقصة</b><span>المواد التي ينقصها Devoir أو Examen حسب المرشحات الدراسية</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('announcements')"><b>📢 الإعلانات</b><span>إدارة شريط الإعلانات</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('notifications')"><b>🔔 الإشعارات</b><span>إرسال ومراجعة الإشعارات</span></button>
 <button class="admin-dash-card" onclick="adminDashOpen('types')"><b>🗂️ أنواع الملفات</b><span>تنظيم أنواع ملفات المواد</span></button>
@@ -7453,55 +7453,101 @@ function escapeHtml(value){
         async function renderMissingFilesAdmin() {
             const c = document.getElementById('admin-dashboard-page-content');
             if (!c || !isAdmin()) return;
-            c.innerHTML = '<div class="admin-page-box"><h3>🧩 الملفات الناقصة</h3><p>اختر السنة الدراسية لعرض المواد التي لا تحتوي على اختبار (Devoir) أو امتحان (Examen).</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0"><label for="missing-files-year" style="font-weight:800">السنة الدراسية</label><select id="missing-files-year" style="min-width:180px"><option value="">⏳ جاري تحميل السنوات...</option></select></div><div id="missing-files-status" class="status-msg">⏳ جاري تحميل البيانات...</div><div id="missing-files-results"></div></div>';
-            const yearSelect = document.getElementById('missing-files-year');
-            const status = document.getElementById('missing-files-status');
-            const results = document.getElementById('missing-files-results');
+            c.innerHTML = `<div class="admin-page-box">
+                <h3>🧩 الملفات الناقصة</h3>
+                <p>حدّد السنة الدراسية والتخصص والمستوى والفصل ونوع الملف لمعرفة المواد التي ينقصها Devoir أو Examen.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:18px 0;padding:16px;border:1px solid var(--border-color);border-radius:14px;background:var(--surface-color,#f8fafc)">
+                    <label style="display:grid;gap:6px;font-weight:800">السنة الدراسية<select id="missing-files-year"><option value="">⏳ جاري التحميل...</option></select></label>
+                    <label style="display:grid;gap:6px;font-weight:800">التخصص<select id="missing-files-specialization" disabled><option value="">اختر السنة أولاً</option></select></label>
+                    <label style="display:grid;gap:6px;font-weight:800">المستوى<select id="missing-files-level" disabled><option value="">اختر التخصص أولاً</option></select></label>
+                    <label style="display:grid;gap:6px;font-weight:800">الفصل<select id="missing-files-semester" disabled><option value="">اختر المستوى أولاً</option></select></label>
+                    <label style="display:grid;gap:6px;font-weight:800">نوع الملف<select id="missing-files-type"><option value="devoir">Devoir</option><option value="examen">Examen</option></select></label>
+                </div>
+                <div id="missing-files-status" class="status-msg">⏳ جاري تحميل البيانات...</div><div id="missing-files-results"></div>
+            </div>`;
+            const byId = id => document.getElementById(id);
+            const yearSelect = byId('missing-files-year'), specSelect = byId('missing-files-specialization'), levelSelect = byId('missing-files-level'), semesterSelect = byId('missing-files-semester'), typeSelect = byId('missing-files-type');
+            const status = byId('missing-files-status'), results = byId('missing-files-results');
+            const setOptions = (el, prompt, values, enabled = true) => {
+                el.innerHTML = `<option value="">${escapeHtml(prompt)}</option>` + values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+                el.disabled = !enabled;
+            };
+            const resetResults = message => { results.innerHTML = ''; status.textContent = message; status.className = 'status-msg'; };
             if (!supabaseClient) { status.textContent = '❌ تعذر الاتصال بقاعدة البيانات.'; status.className = 'status-msg error'; return; }
             try {
                 const { data, error } = await supabaseClient.from('documents')
-                    .select('academic_year,specialization,level,semester,subject,subject_code,file_type,status,name,original_name')
+                    .select('academic_year,specialization,level,semester,subject,subject_code,file_type,file_type_id,scope_type,status,name,original_name')
                     .limit(5000);
                 if (error) throw error;
                 const rows = (data || []).filter(r => (!r.status || r.status === 'active') && r.academic_year);
-                const years = Array.from(new Set(rows.map(r => String(r.academic_year).trim()).filter(y => /^\d{4}-\d{4}$/.test(y))))
-                    .sort((a, b) => b.localeCompare(a));
-                yearSelect.innerHTML = '<option value="">--- اختر السنة الدراسية ---</option>' + years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
-                const normalizeScope = (v) => String(v || '').toUpperCase();
-                const addSubject = (list, seen, spec, level, semester, subject, common) => {
-                    const name = String(subject || '').trim(); if (!name || isArchiveLikeSubject(name)) return;
-                    const key = `${spec}|${level}|${semester}|${getSafeSubjectCode(name)}`;
-                    if (seen.has(key)) return; seen.add(key); list.push({ spec, level, semester, subject: name, common: !!common });
+                const years = Array.from(new Set(rows.map(r => String(r.academic_year).trim()).filter(y => /^\d{4}-\d{4}$/.test(y)))).sort((a,b) => b.localeCompare(a));
+                setOptions(yearSelect, '--- اختر السنة الدراسية ---', years);
+
+                const norm = v => String(v || '').trim().toUpperCase();
+                const addSubject = (list, seen, spec, level, semester, name, common) => {
+                    const subject = String(name || '').trim(), sp = norm(spec), lv = norm(level), sem = norm(semester);
+                    if (!subject || !sp || !lv || !sem || isArchiveLikeSubject(subject)) return;
+                    const key = `${sp}|${lv}|${sem}|${getSafeSubjectCode(subject)}`;
+                    if (!seen.has(key)) { seen.add(key); list.push({ spec: sp, level: lv, semester: sem, subject, common: !!common }); }
                 };
-                const catalogue = [];
-                const seen = new Set();
+                const catalogue = [], seen = new Set();
                 Object.keys(subjectsData || {}).forEach(specKey => {
-                    const spec = normalizeScope(specKey); if (spec === 'COMMON') return;
+                    const spec = norm(specKey); if (spec === 'COMMON') return;
                     Object.keys(subjectsData[specKey] || {}).forEach(semKey => {
-                        const semester = normalizeScope(semKey);
-                        const level = levelForSemester(semester);
+                        const semester = norm(semKey);
+                        const level = isMasterSpecialization(spec) ? ((semester === 'S1' || semester === 'S2') ? 'M1' : ((semester === 'S3' || semester === 'S4') ? 'M2' : '')) : levelForSemester(semester);
                         (subjectsFor(specKey, semester) || []).forEach(subject => addSubject(catalogue, seen, spec, level, semester, subject, false));
                     });
                 });
-                (masterSubjects || []).forEach(m => addSubject(catalogue, seen, 'MASTER_' + normalizeScope(m.specialization), normalizeScope(m.level) === 'M1' ? 'L1' : 'L2', normalizeScope(m.semester), m.name, false));
-                (commonSubjects || []).forEach(m => addSubject(catalogue, seen, 'COMMON', normalizeScope(m.level), normalizeScope(m.semester), m.name, true));
-                const category = value => normalizeFileCategory(value) || getFileCategory(String(value || ''));
-                function renderYear(year) {
-                    const selected = rows.filter(r => String(r.academic_year) === year);
-                    const present = new Set(selected.filter(r => category(r.file_type || r.name) === 'devoir' || category(r.file_type || r.name) === 'examen').flatMap(r => {
-                        const rawSpec = normalizeScope(r.specialization);
-                        const isMasterRow = String(r.subject_code || '').toLowerCase().startsWith('m_');
-                        const spec = rawSpec === 'COMMON' ? 'COMMON' : (isMasterRow ? 'MASTER_' + rawSpec : rawSpec);
-                        const level = normalizeScope(r.level) || levelForSemester(r.semester);
-                        return [`${spec}|${level}|${normalizeScope(r.semester)}|${getSafeSubjectCode(r.subject || r.subject_code)}`, `${spec}|${level}|${normalizeScope(r.semester)}|${getSafeSubjectCode(r.subject)}`];
+                (masterSubjects || []).forEach(m => {
+                    const spec = 'MASTER_' + norm(m.specialization);
+                    const semester = norm(m.semester);
+                    const level = norm(m.level) || ((semester === 'S1' || semester === 'S2') ? 'M1' : 'M2');
+                    addSubject(catalogue, seen, spec, level, semester, m.name, false);
+                });
+                (commonSubjects || []).forEach(m => addSubject(catalogue, seen, 'COMMON', m.level || levelForSemester(m.semester), m.semester, m.name, true));
+
+                const category = row => {
+                    if (typeof getDocumentCategory === 'function') return getDocumentCategory(row);
+                    return normalizeFileCategory(row.file_type || row.name) || getFileCategory(String(row.name || row.original_name || ''));
+                };
+                const specLabel = spec => spec === 'COMMON' ? 'المواد المشتركة' : spec.startsWith('MASTER_') ? `ماستر ${spec.slice(7)}` : spec;
+                const refresh = () => {
+                    const year = yearSelect.value, spec = specSelect.value, level = levelSelect.value, semester = semesterSelect.value, kind = typeSelect.value;
+                    if (!year || !spec || !level || !semester || !kind) { resetResults('اختر جميع المرشحات لعرض تقرير النواقص.'); return; }
+                    const chosen = catalogue.filter(x => x.spec === spec && x.level === level && x.semester === semester);
+                    const inYear = rows.filter(r => String(r.academic_year).trim() === year);
+                    const present = new Set(inYear.filter(r => category(r) === kind).map(r => {
+                        const rawSpec = norm(r.specialization), master = String(r.subject_code || '').toLowerCase().startsWith('m_') || /^M[12]$/.test(norm(r.level));
+                        const rowSpec = rawSpec === 'COMMON' || norm(r.scope_type) === 'COMMON' ? 'COMMON' : master ? 'MASTER_' + rawSpec.replace(/^MASTER_/, '') : rawSpec.replace(/^MASTER_/, '');
+                        const storedLevel = norm(r.level);
+                        const rowLevel = isMasterSpecialization(rowSpec) ? (storedLevel === 'L1' ? 'M1' : storedLevel === 'L2' ? 'M2' : storedLevel || ((norm(r.semester) === 'S1' || norm(r.semester) === 'S2') ? 'M1' : 'M2')) : storedLevel || levelForSemester(r.semester);
+                        return `${rowSpec}|${rowLevel}|${norm(r.semester)}|${getSafeSubjectCode(r.subject || r.subject_code)}`;
                     }));
-                    const missing = catalogue.filter(item => !present.has(`${item.spec}|${item.level}|${item.semester}|${getSafeSubjectCode(item.subject)}`));
-                    status.textContent = `السنة ${year}: ${missing.length} مادة ناقصة من أصل ${catalogue.length}.`;
+                    const missing = chosen.filter(x => !present.has(`${x.spec}|${x.level}|${x.semester}|${getSafeSubjectCode(x.subject)}`));
+                    status.textContent = `${specLabel(spec)} · ${level} · ${semester} · ${kind === 'devoir' ? 'Devoir' : 'Examen'}: ${missing.length} مادة ينقصها الملف من أصل ${chosen.length}.`;
                     status.className = missing.length ? 'status-msg error' : 'status-msg success';
-                    results.innerHTML = missing.length ? `<div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:8px">التخصص</th><th style="text-align:right;padding:8px">المستوى</th><th style="text-align:right;padding:8px">الفصل</th><th style="text-align:right;padding:8px">المادة</th></tr></thead><tbody>${missing.map(x => `<tr><td style="padding:8px;border-top:1px solid var(--border-color)">${escapeHtml(x.spec)}</td><td style="padding:8px;border-top:1px solid var(--border-color)">${escapeHtml(x.level)}</td><td style="padding:8px;border-top:1px solid var(--border-color)">${escapeHtml(x.semester)}</td><td style="padding:8px;border-top:1px solid var(--border-color);font-weight:800">${escapeHtml(x.subject)}</td></tr>`).join('')}</tbody></table></div>` : '<div style="padding:18px;text-align:center;font-weight:800;color:#15803d">✅ كل المواد لها اختبار أو امتحان في هذه السنة.</div>';
-                }
-                yearSelect.onchange = () => yearSelect.value ? renderYear(yearSelect.value) : (results.innerHTML = '', status.textContent = 'اختر سنة دراسية لعرض التقرير.', status.className = 'status-msg');
-                status.textContent = years.length ? 'اختر سنة دراسية لعرض التقرير.' : '⚠️ لا توجد ملفات مرتبطة بسنة دراسية بعد.';
+                    results.innerHTML = missing.length ? `<div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:10px">#</th><th style="text-align:right;padding:10px">المادة</th><th style="text-align:right;padding:10px">التخصص</th><th style="text-align:right;padding:10px">المستوى</th><th style="text-align:right;padding:10px">الفصل</th><th style="text-align:right;padding:10px">الملف الناقص</th></tr></thead><tbody>${missing.map((x,i) => `<tr><td style="padding:10px;border-top:1px solid var(--border-color)">${i+1}</td><td style="padding:10px;border-top:1px solid var(--border-color);font-weight:800">${escapeHtml(x.subject)}</td><td style="padding:10px;border-top:1px solid var(--border-color)">${escapeHtml(specLabel(x.spec))}</td><td style="padding:10px;border-top:1px solid var(--border-color)">${escapeHtml(x.level)}</td><td style="padding:10px;border-top:1px solid var(--border-color)">${escapeHtml(x.semester)}</td><td style="padding:10px;border-top:1px solid var(--border-color)">${kind === 'devoir' ? 'Devoir' : 'Examen'}</td></tr>`).join('')}</tbody></table></div>` : '<div style="padding:18px;text-align:center;font-weight:800;color:#15803d">✅ لا توجد مواد ناقصة لهذا النوع ضمن الاختيارات المحددة.</div>';
+                };
+                yearSelect.onchange = () => {
+                    const specs = Array.from(new Set(catalogue.map(x => x.spec))).sort();
+                    setOptions(specSelect, '--- اختر التخصص ---', specs.map(specLabel), !!yearSelect.value);
+                    // Values remain canonical even where the visible label is localized.
+                    Array.from(specSelect.options).slice(1).forEach((o,i) => { o.value = specs[i]; });
+                    setOptions(levelSelect, 'اختر التخصص أولاً', [], false); setOptions(semesterSelect, 'اختر المستوى أولاً', [], false);
+                    resetResults(yearSelect.value ? 'اختر التخصص لعرض المستويات المتاحة.' : 'اختر سنة دراسية لبدء التقرير.');
+                };
+                specSelect.onchange = () => {
+                    const levels = Array.from(new Set(catalogue.filter(x => x.spec === specSelect.value).map(x => x.level))).sort();
+                    setOptions(levelSelect, '--- اختر المستوى ---', levels, !!specSelect.value); setOptions(semesterSelect, 'اختر المستوى أولاً', [], false);
+                    resetResults('اختر المستوى ثم الفصل ونوع الملف.');
+                };
+                levelSelect.onchange = () => {
+                    const semesters = Array.from(new Set(catalogue.filter(x => x.spec === specSelect.value && x.level === levelSelect.value).map(x => x.semester))).sort();
+                    setOptions(semesterSelect, '--- اختر الفصل ---', semesters, !!levelSelect.value); resetResults('اختر الفصل ونوع الملف لعرض النتائج.');
+                };
+                semesterSelect.onchange = refresh; typeSelect.onchange = refresh;
+                status.textContent = years.length ? 'اختر سنة دراسية لبدء التقرير.' : '⚠️ لا توجد ملفات مرتبطة بسنة دراسية بعد.';
                 status.className = years.length ? 'status-msg' : 'status-msg error';
             } catch (err) { console.error('missing files report', err); status.textContent = '❌ تعذر تحميل تقرير الملفات الناقصة: ' + (err.message || err); status.className = 'status-msg error'; }
         }
