@@ -2432,12 +2432,12 @@ body.fp-open{ overflow:hidden !important; }
                 <div class="as-body">
                     <div class="as-card">
                         <p style="font-size:0.9rem; color:#475569; margin:0 0 14px 0; line-height:1.7;">
-                            تُحسب النسب من النتائج الموجودة في قاعدة البيانات ثم تُنشر في <b>صفحة مستقلة</b> دون أسماء أو بيانات طلابية. لا تظهر الإحصاءات لأي زائر حتى يفعّل المشرف الرئيسي النشر ويحفظ التغيير.
+                            تُحسب النسب من النتائج الموجودة في قاعدة البيانات ثم تُنشر داخل زر <b>«إحصائيات النجاح»</b> أسفل زر نخبة ISCAE دون أسماء أو بيانات طلابية. لا تظهر الإحصاءات لأي زائر حتى يفعّل المشرف الرئيسي النشر ويحفظ التغيير.
                         </p>
                         <div id="sp-state" style="padding:10px 12px; border-radius:12px; background:#f1f5f9; font-size:.85rem; font-weight:700; color:#334155; margin-bottom:14px;">جاري التحميل...</div>
 
                         <div class="form-group">
-                            <label> نشر صفحة إحصاءات النجاح المستقلة لجميع الزوار:</label>
+                            <label> ظهور زر «إحصائيات النجاح» لجميع الزوار (أسفل زر نخبة ISCAE):</label>
                             <select id="sp-enabled" onchange="spFormChanged()" style="width:100%; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-weight:700; font-size:0.95rem;">
                                 <option value="1">ظاهرة للزوار</option>
                                 <option value="0">مخفية عن الزوار</option>
@@ -2457,7 +2457,7 @@ body.fp-open{ overflow:hidden !important; }
                         <div class="form-group" style="padding:12px; border:1px solid #fbbf24; border-radius:12px; background:#fffbeb;">
                             <label style="display:flex; align-items:flex-start; gap:10px; font-weight:800; line-height:1.7; cursor:pointer;">
                                 <input type="checkbox" id="sp-allow-downloads" onchange="spFormChanged()" style="width:20px; height:20px; flex:none; margin-top:2px;">
-                                <span>السماح بتنزيل صورة PNG موقعة بشعار UNEM لكل تخصص على حدة.<small style="display:block; color:#92400e; font-weight:600;">مغلق افتراضياً؛ لا يوجد تنزيل شامل. يُحفظ الإذن مع حالة النشر في قاعدة البيانات.</small></span>
+                                <span>السماح بتنزيل الإحصائيات (PDF أو صورة PNG) لكل تخصص على حدة، موقّعة بشعار UNEM وتوقيع MDA.<small style="display:block; color:#92400e; font-weight:600;">مغلق افتراضياً. يُحفظ الإذن مع حالة النشر في قاعدة البيانات.</small></span>
                             </label>
                         </div>
                         <div class="form-group">
@@ -2668,7 +2668,11 @@ body.fp-open{ overflow:hidden !important; }
             </div>
 
             <div class="btn-group" id="success-stats-entry" style="display:none; margin-top:10px;">
-                <a id="success-stats-link" class="btn-top20" href="/statistiques-reussite" style="display:block; width:100%; text-decoration:none; background:linear-gradient(135deg,#0f766e,#064e3b); color:#fff; box-shadow:0 6px 16px rgba(15,118,110,.26);">إحصاءات النجاح المنشورة</a>
+                <button type="button" class="su-entry" id="success-stats-link" onclick="openSuccessModal()" aria-label="إحصائيات النجاح">
+                    <span class="su-entry-logo"><svg class="su-stat-emblem" aria-hidden="true"><use href="#stats-emblem"/></svg></span>
+                    <span class="su-entry-txt"><b>إحصائيات النجاح</b><small>حسب التخصص والمستوى <bdi id="su-entry-year" dir="ltr"></bdi></small></span>
+                    <span class="su-entry-rate"><strong id="su-entry-rate">—</strong><em>نسبة عامة</em></span>
+                </button>
             </div>
             <div class="btn-group hub-src" id="gr-btn-group" style="margin-top:10px; display:none;">
                 <button type="button" id="gr-public-btn" class="btn-top20" style="background:linear-gradient(135deg,#4338ca,#312e81); color:#fff; box-shadow:0 6px 16px rgba(49,46,129,0.35);" onclick="openGradRankModal()">Classement des Étudiants sortants</button>
@@ -2720,6 +2724,13 @@ body.fp-open{ overflow:hidden !important; }
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="elite-emblem" viewBox="0 0 120 120">
 <circle cx="60" cy="60" r="56" fill="#F4B93A"/>
 <polygon points="60.00,30.00 68.23,50.67 90.43,52.11 73.31,66.33 78.81,87.89 60.00,76.00 41.19,87.89 46.69,66.33 29.57,52.11 51.77,50.67" fill="#2a1a7a" stroke="#2a1a7a" stroke-width="5" stroke-linejoin="round"/>
+</symbol><symbol id="stats-emblem" viewBox="0 0 120 120">
+<circle cx="60" cy="60" r="57" fill="#F4B93A"/>
+<circle cx="60" cy="60" r="50" fill="none" stroke="#0b4a3d" stroke-opacity=".22" stroke-width="2"/>
+<rect x="27" y="62" width="17" height="28" rx="5" fill="#0b4a3d"/>
+<rect x="51.5" y="46" width="17" height="44" rx="5" fill="#0b4a3d"/>
+<rect x="76" y="29" width="17" height="61" rx="5" fill="#0b4a3d"/>
+<path d="M25 96 H95" stroke="#0b4a3d" stroke-width="5" stroke-linecap="round"/>
 </symbol></svg>
 
     <!-- نخبة ISCAE: مدخل موحّد لكل القوائم -->
@@ -2732,6 +2743,39 @@ body.fp-open{ overflow:hidden !important; }
                 <p>المتفوقون وأصحاب المراتب المتميزة</p>
             </div>
             <div class="hub-grid" id="hub-grid"></div>
+        </div>
+    </div>
+
+    <!-- إحصائيات النجاح (داخل الصفحة) -->
+    <div id="succ-modal" class="modal-overlay fullpage" style="display:none;" role="dialog" aria-modal="true" aria-label="إحصائيات النجاح" onclick="if(event.target===this)closeSuccessModal()">
+        <div class="su-wm" id="su-wm" aria-hidden="true"></div>
+        <div class="su-blank" aria-hidden="true">المحتوى محمي — عُد إلى الصفحة لمتابعة العرض</div>
+        <div class="modal-content su-shell">
+            <header class="su-hero">
+                <button type="button" class="su-close" onclick="closeSuccessModal()" aria-label="إغلاق"><i class="ic ic-x"></i></button>
+                <div class="su-logo-wrap su-stat-wrap"><svg class="su-stat-emblem" aria-hidden="true"><use href="#stats-emblem"/></svg></div>
+                <h2>إحصائيات النجاح</h2>
+                <p>Taux de réussite · ISCAE</p>
+                <div class="su-meta" id="su-meta"></div>
+            </header>
+            <div class="su-body">
+                <div class="su-card su-ctl" id="su-controls"></div>
+                <div id="su-summary"></div>
+                <div id="su-dl-status" class="su-dl-status"></div>
+                <div id="su-list"></div>
+                <div id="su-note"></div>
+                <div class="su-signature">
+                    <img class="su-sig-logo" data-unem alt="UNEM">
+                    <div class="su-sig-txt"><b>الاتحاد الوطني لطلبة موريتانيا · UNEM</b><span>UNEM ISCAE — إحصائيات مجمّعة منشورة بلا أي بيانات فردية</span><small id="su-sig-date"></small></div>
+                    <div class="su-sig-mda"><svg class="su-seal" viewBox="0 0 100 100" role="img" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="rgba(0,0,0,.22)" stroke="#f5b942" stroke-width="3"/><circle cx="50" cy="50" r="43" fill="none" stroke="#f5b942" stroke-width=".9" stroke-dasharray="1.2 2.6"/><circle cx="50" cy="50" r="38.5" fill="none" stroke="#f5b942" stroke-width="1"/><path d="M50 21l2.6 4.2L50 29.4l-2.6-4.2z" fill="#f5b942"/><text x="50" y="61" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="27" font-weight="700" fill="#fff7e0" letter-spacing="-.5">MDA</text><path d="M30 70h40" stroke="#f5b942" stroke-width="1.6" stroke-linecap="round"/><circle cx="50" cy="77" r="1.7" fill="#f5b942"/></svg><b>MDA</b></div>
+                </div>
+            </div>
+        </div>
+        <div class="su-sigbar" aria-hidden="true">
+            <img data-unem alt="">
+            <div class="su-sigbar-t"><b>UNEM · ISCAE</b><span>الاتحاد الوطني لطلبة موريتانيا</span></div>
+            <i></i>
+            <div class="su-sigbar-r"><b>MDA</b><span id="su-bar-date"></span></div>
         </div>
     </div>
 
@@ -2815,7 +2859,7 @@ function closeHubModal() {
     if (m) m.style.display = 'none';
     document.body.classList.remove('fp-open');
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHubModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHubModal(); try { closeSuccessModal(); } catch (_) {} } });
 </script>
 
 <script>
@@ -9057,7 +9101,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHubMo
 
     // ============================================================
     //   حالة نشر إحصاءات النجاح — مخزنة في Supabase لا في Cloudinary
-    //   الصفحة العامة مستقلة في /statistiques-reussite، ولا تتبع نخبة ISCAE.
+    //   تُعرض داخل الصفحة الرئيسية عبر زر «إحصائيات النجاح» (ملف واحد، بلا صفحة منفصلة).
     // ============================================================
     const SUCCESS_STATS_TABLE = 'success_statistics_publication';
     const SX_SEM_ORDER = ['S1','S2','S3','S4','S5','S6','ANNUEL'];
@@ -9102,10 +9146,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHubMo
             !hidden.has(sxKey(g)) && g.t >= min &&
             (g.s === 'ANNUEL' ? succData.showAnnual : succData.showSemester));
     }
-    function updateSuccessStatsEntry() {
-        const wrap = document.getElementById('success-stats-entry');
-        if (wrap) wrap.style.display = succData.enabled && succVisibleGroups().length ? 'flex' : 'none';
-    }
     window.succHasVisible = () => !!(succData.enabled && succVisibleGroups().length);
 
     async function loadSuccessPublicConfig() {
@@ -9128,6 +9168,420 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHubMo
         return succConfigPromise;
     }
     window.ensureSuccessStatsReady = loadSuccessPublicConfig;
+
+    // ============================================================
+    //   إحصائيات النجاح داخل الصفحة نفسها (بدون صفحة منفصلة)
+    //   • البيانات من Supabase (success_statistics_publication) كما هي.
+    //   • توقيع UNEM ظاهر دائماً أسفل الشاشة وفي كل بطاقة وفي كل ملف منزَّل.
+    // ============================================================
+    const UNEM_LOGO = 'data:image/png;base64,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';
+    let suUI = { year: '', type: 'annual', sem: 'ALL' };
+
+    function suFmtNum(n) { return (Math.round((Number(n) || 0) * 10) / 10).toLocaleString('fr-FR'); }
+    function suFmt(x) { return suFmtNum(x) + '%'; }
+    function suNow() {
+        const d = new Date();
+        return d.toLocaleDateString('fr-FR') + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+    function suLabel(m) { return sxMajorLabel(m); }
+    const suLtr = (t) => '\u2066' + t + '\u2069';   // يمنع انعكاس 2025-2026 داخل نص عربي
+    function suYears() { return Array.from(new Set(succVisibleGroups().map(g => g.y))).sort((a, b) => b.localeCompare(a)); }
+
+    // نسبة عامة تظهر على الزر: أحدث سنة، السنوي أولاً ثم الفصلي
+    function suHeadline() {
+        const all = succVisibleGroups(); if (!all.length) return null;
+        const y = suYears()[0];
+        let gs = all.filter(g => g.y === y && g.s === 'ANNUEL');
+        if (!gs.length) gs = all.filter(g => g.y === y);
+        const T = gs.reduce((a, g) => a + g.t, 0), P = gs.reduce((a, g) => a + g.p, 0);
+        return T > 0 ? { year: y, rate: sxPct(P, T) } : null;
+    }
+    function suInitLogos(root) { (root || document).querySelectorAll('img[data-unem]').forEach(i => { if (i.getAttribute('src') !== UNEM_LOGO) i.src = UNEM_LOGO; }); }
+
+    function suFixState() {
+        const gs = succVisibleGroups().filter(g => g.y === suUI.year);
+        const hasA = gs.some(g => g.s === 'ANNUEL'), hasS = gs.some(g => g.s !== 'ANNUEL');
+        if (suUI.type === 'annual' && !hasA) suUI.type = 'sem';
+        if (suUI.type === 'sem' && !hasS) suUI.type = 'annual';
+        if (suUI.type === 'annual') suUI.sem = 'ALL';
+        else if (suUI.sem !== 'ALL' && !gs.some(g => g.s === suUI.sem)) suUI.sem = 'ALL';
+    }
+    function suView() {
+        const ys = succVisibleGroups().filter(g => g.y === suUI.year);
+        let rows = ys.filter(g => suUI.type === 'annual' ? g.s === 'ANNUEL' : g.s !== 'ANNUEL');
+        if (suUI.type === 'sem' && suUI.sem !== 'ALL') rows = rows.filter(g => g.s === suUI.sem);
+        const byMajor = {};
+        rows.forEach(g => { (byMajor[g.m] = byMajor[g.m] || []).push(g); });
+        Object.keys(byMajor).forEach(m => byMajor[m].sort((a, b) => (sxRank(SX_LEVEL_ORDER, a.l) - sxRank(SX_LEVEL_ORDER, b.l)) || (sxRank(SX_SEM_ORDER, a.s) - sxRank(SX_SEM_ORDER, b.s))));
+        const majors = Object.keys(byMajor).sort((a, b) => suLabel(a).localeCompare(suLabel(b)));
+        return { year: suUI.year, type: suUI.type, sem: suUI.sem, rows, byMajor, majors, hasA: ys.some(g => g.s === 'ANNUEL'), hasS: ys.some(g => g.s !== 'ANNUEL'), ys };
+    }
+    function suTypeLabel(v) { return v.type === 'annual' ? 'سنوي · Annuelle' : ('فصلي · Semestres' + (v.sem !== 'ALL' ? ' ' + v.sem : '')); }
+
+    async function openSuccessModal() {
+        try { if (typeof ensureSuccessStatsReady === 'function') await ensureSuccessStatsReady(); } catch (_) {}
+        const years = suYears();
+        if (!years.length) return;
+        suUI.year = years[0]; suUI.sem = 'ALL'; suUI.type = 'annual';
+        suFixState(); suRender();
+        const m = document.getElementById('succ-modal');
+        m.style.display = 'flex'; m.scrollTop = 0;
+        document.body.classList.add('fp-open');
+        suActivateProtection();
+    }
+    function closeSuccessModal() {
+        const m = document.getElementById('succ-modal');
+        if (m) m.style.display = 'none';
+        document.body.classList.remove('fp-open');
+        suDeactivateProtection();
+    }
+    function suSetYear(y) { suUI.year = y; suUI.sem = 'ALL'; suFixState(); suRender(); }
+    function suSetType(t) { suUI.type = t; suUI.sem = 'ALL'; suFixState(); suRender(); }
+    function suSetSem(s) { suUI.sem = s; suRender(); }
+
+    const SU_MDA = '<svg class="mda-seal" viewBox="0 0 100 100" role="img" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="rgba(0,0,0,.22)" stroke="#f5b942" stroke-width="3"/><circle cx="50" cy="50" r="43" fill="none" stroke="#f5b942" stroke-width=".9" stroke-dasharray="1.2 2.6"/><circle cx="50" cy="50" r="38.5" fill="none" stroke="#f5b942" stroke-width="1"/><path d="M50 21l2.6 4.2L50 29.4l-2.6-4.2z" fill="#f5b942"/><text x="50" y="61" text-anchor="middle" font-family="Georgia,\'Times New Roman\',serif" font-size="27" font-weight="700" fill="#fff7e0" letter-spacing="-.5">MDA</text><path d="M30 70h40" stroke="#f5b942" stroke-width="1.6" stroke-linecap="round"/><circle cx="50" cy="77" r="1.7" fill="#f5b942"/></svg>';
+
+    function suRender() {
+        const v = suView(), years = suYears(), allow = succData.allowDownloads === true;
+        suInitLogos(document.getElementById('succ-modal'));
+        const stamp = suNow();
+
+        // ترويسة + معلومات
+        const typeLbl = suTypeLabel(v);
+        let upd = '';
+        try { const d = new Date(succData.updatedAt || succData.computedAt); if (!isNaN(d)) upd = d.toLocaleDateString('fr-FR'); } catch (_) {}
+        document.getElementById('su-meta').innerHTML =
+            `<span>السنة الدراسية <bdi dir="ltr">${sxEsc(v.year)}</bdi></span><span>${sxEsc(typeLbl)}</span>` + (upd ? `<span>آخر تحديث ${sxEsc(upd)}</span>` : '');
+
+        // عناصر التحكم
+        let ctl = '';
+        if (years.length > 1) ctl += `<div class="su-lbl">السنة الدراسية</div><div class="su-chips">` +
+            years.map((y, i) => `<button type="button" class="su-chip${y === v.year ? ' on' : ''}" data-v="${sxEsc(y)}" onclick="suSetYear(this.dataset.v)">${sxEsc(y)}${i === 0 ? '<small>الأحدث</small>' : ''}</button>`).join('') + `</div>`;
+        if (v.hasA && v.hasS) ctl += `<div class="su-seg"><button type="button" class="${v.type === 'annual' ? 'on' : ''}" onclick="suSetType('annual')">سنوي · Annuelle</button><button type="button" class="${v.type === 'sem' ? 'on' : ''}" onclick="suSetType('sem')">فصلي · Semestres</button></div>`;
+        if (v.type === 'sem') {
+            const sems = Array.from(new Set(v.ys.filter(g => g.s !== 'ANNUEL').map(g => g.s))).sort((a, b) => sxRank(SX_SEM_ORDER, a) - sxRank(SX_SEM_ORDER, b));
+            if (sems.length > 1) ctl += `<div class="su-chips su-chips-sm"><button type="button" class="su-chip${v.sem === 'ALL' ? ' on' : ''}" onclick="suSetSem('ALL')">كل الفصول</button>` + sems.map(x => `<button type="button" class="su-chip${v.sem === x ? ' on' : ''}" data-v="${x}" onclick="suSetSem(this.dataset.v)">${x}</button>`).join('') + `</div>`;
+        }
+        const ctlEl = document.getElementById('su-controls');
+        ctlEl.innerHTML = ctl; ctlEl.style.display = ctl ? 'block' : 'none';
+
+        // الملخص
+        const T = v.rows.reduce((a, g) => a + g.t, 0), P = v.rows.reduce((a, g) => a + g.p, 0);
+        const rate = sxPct(P, T), band = sxBand(rate);
+        document.getElementById('su-summary').innerHTML = v.rows.length ? `
+            <div class="su-sum su-${band}">
+                <div class="su-ring" style="--p:${rate.toFixed(2)}"><span>${suFmt(rate)}</span></div>
+                <div class="su-sum-txt">
+                    <b>نسبة النجاح العامة</b>
+                    <small>${sxEsc(v.year)} · ${sxEsc(typeLbl)}</small>
+                    <div class="su-tiles">
+                        <div><em>${v.majors.length}</em><span>تخصص</span></div>
+                        <div><em>${v.rows.length}</em><span>نتيجة</span></div>
+                        ${succData.showCounts ? `<div><em>${P} / ${T}</em><span>ناجح / طالب</span></div>` : ''}
+                    </div>
+                </div>
+            </div>` : '';
+
+        // بطاقات التخصصات
+        document.getElementById('su-list').innerHTML = v.majors.map((m, i) => {
+            const items = v.byMajor[m];
+            const mt = items.reduce((a, g) => a + g.t, 0), mp = items.reduce((a, g) => a + g.p, 0), mr = sxPct(mp, mt);
+            const rowsHtml = items.map(g => {
+                const r = sxPct(g.p, g.t), b = sxBand(r);
+                return `<div class="su-row">
+                    <div class="su-lv">${sxEsc(g.l)}${v.type === 'sem' ? `<small>${sxEsc(g.s)}</small>` : ''}</div>
+                    <div class="su-rbody">
+                        <div class="su-rtop"><span class="su-rcnt">${succData.showCounts ? `${g.p} ناجح من ${g.t} طالب` : 'نسبة النجاح'}</span><b class="su-rpct su-t-${b}">${suFmt(r)}</b></div>
+                        <div class="su-bar"><i class="su-${b}" style="width:${Math.max(0, Math.min(100, r)).toFixed(2)}%"></i><u></u></div>
+                    </div>
+                </div>`;
+            }).join('');
+            const dl = allow ? `<div class="su-card-dl"><span>تنزيل هذا التخصص</span><div><button type="button" data-m="${sxEsc(m)}" onclick="suDownload('pdf',this.dataset.m)">PDF</button><button type="button" data-m="${sxEsc(m)}" onclick="suDownload('png',this.dataset.m)">PNG</button></div></div>` : '';
+            return `<article class="su-card" style="animation-delay:${Math.min(i, 8) * 45}ms">
+                <div class="su-card-h"><div class="su-card-name"><b>${sxEsc(suLabel(m))}</b><small>${items.length} نتيجة${succData.showCounts ? ' · ' + mt + ' طالب' : ''}</small></div><span class="su-badge su-${sxBand(mr)}">${suFmt(mr)}</span></div>
+                ${rowsHtml}
+                ${dl}
+                <div class="su-card-sig"><img data-unem alt=""><span>UNEM · ISCAE</span><i></i><span>${sxEsc(v.year)}</span><i></i><span>${sxEsc(stamp)}</span></div>
+            </article>`;
+        }).join('') || '<div class="su-empty">لا توجد بيانات معروضة لهذا الاختيار.</div>';
+
+        document.getElementById('su-note').innerHTML = `نسبة النجاح = عدد الناجحين (Validé / Admis) ÷ عدد الطلاب في نتيجة ذلك التخصص والمستوى. تعرض الصفحة أرقاماً مجمعة فقط، ولا تتضمن أي اسم أو رقم تسجيل. لا تُعرض النتائج التي يقل عدد طلابها عن ${succData.minSample}.`;
+        document.getElementById('su-sig-date').textContent = stamp;
+        document.getElementById('su-bar-date').textContent = stamp;
+        suInitLogos(document.getElementById('succ-modal'));
+        suWatermark(stamp);
+    }
+    window.openSuccessModal = openSuccessModal; window.closeSuccessModal = closeSuccessModal;
+    window.suSetYear = suSetYear; window.suSetType = suSetType; window.suSetSem = suSetSem;
+
+    // ───────────── زر الدخول (تحت نخبة ISCAE) ─────────────
+    function updateSuccessStatsEntry() {
+        const wrap = document.getElementById('success-stats-entry');
+        const show = !!(succData.enabled && succVisibleGroups().length);
+        if (wrap) wrap.style.display = show ? 'flex' : 'none';
+        if (!show) return;
+        suInitLogos(wrap);
+        const h = suHeadline();
+        const rEl = document.getElementById('su-entry-rate'), yEl = document.getElementById('su-entry-year');
+        if (rEl) rEl.textContent = h ? suFmt(h.rate) : '—';
+        if (yEl) yEl.textContent = h ? h.year : '';
+    }
+
+    // ───────────── علامة مائية + حماية العرض (ردع) ─────────────
+    let suProtectOn = false, suBlankTimer = null;
+    function suWatermark(stamp) {
+        const el = document.getElementById('su-wm'); if (!el) return;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="250"><g transform="rotate(-22 170 125)"><image href="${UNEM_LOGO}" x="125" y="38" width="90" height="90" opacity=".09"/><g font-family="Arial,Helvetica,sans-serif" font-weight="800" fill="#065f46" fill-opacity=".13" text-anchor="middle"><text x="170" y="158" font-size="22">UNEM · ISCAE</text><text x="170" y="182" font-size="13" font-weight="700">${stamp}</text></g></g></svg>`;
+        el.style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+    }
+    function suInModal(e) { const m = document.getElementById('succ-modal'); return !!(m && e.target && e.target.nodeType && m.contains(e.target)); }
+    function suBlockEv(e) { if (suProtectOn && suInModal(e)) { e.preventDefault(); e.stopPropagation(); return false; } }
+    function suBlank(ms) {
+        const m = document.getElementById('succ-modal'); if (!m) return;
+        m.classList.add('su-blanked'); clearTimeout(suBlankTimer);
+        if (ms) suBlankTimer = setTimeout(() => { if (!document.hidden) m.classList.remove('su-blanked'); }, ms);
+    }
+    function suUnblank() { const m = document.getElementById('succ-modal'); if (m && !document.hidden) { clearTimeout(suBlankTimer); m.classList.remove('su-blanked'); } }
+    function suKey(e) {
+        if (!suProtectOn) return;
+        const k = (e.key || '').toLowerCase(), mod = e.ctrlKey || e.metaKey;
+        if (k === 'printscreen' || k === 'snapshot') { suBlank(1800); try { navigator.clipboard && navigator.clipboard.writeText(' '); } catch (_) {} return; }
+        if ((mod && ['p', 's', 'u'].includes(k)) || (e.metaKey && e.shiftKey && ['3', '4', '5'].includes(k)) || (e.ctrlKey && e.shiftKey && ['s', 'i'].includes(k)) || k === 'f12') { suBlank(1500); e.preventDefault(); }
+    }
+    function suActivateProtection() {
+        if (suProtectOn) return; suProtectOn = true;
+        if (!window.__suProtectBound) {
+            window.__suProtectBound = true;
+            ['contextmenu', 'copy', 'cut', 'dragstart', 'selectstart'].forEach(ev => document.addEventListener(ev, suBlockEv, true));
+            document.addEventListener('keydown', suKey, true);
+            document.addEventListener('keyup', suKey, true);
+            document.addEventListener('visibilitychange', () => { if (!suProtectOn) return; if (document.hidden) suBlank(0); else setTimeout(suUnblank, 250); });
+            window.addEventListener('blur', () => { if (suProtectOn) suBlank(0); });
+            window.addEventListener('focus', () => { if (suProtectOn) setTimeout(suUnblank, 250); });
+            window.addEventListener('pagehide', () => { if (suProtectOn) suBlank(0); });
+        }
+    }
+    function suDeactivateProtection() { suProtectOn = false; const m = document.getElementById('succ-modal'); if (m) m.classList.remove('su-blanked'); }
+
+    // ───────────── التنزيل الموقّع (PDF / PNG) ─────────────
+    const SU_W = 1240, SU_A4H = 1754, SU_M = 56, SU_FOOT = 230;
+    const SU_FONT = "'Cairo','Tajawal','Segoe UI',Tahoma,Arial,sans-serif";
+    const SU_COL = { hi: ['#34d399', '#059669'], mid: ['#fbbf24', '#d97706'], lo: ['#f87171', '#dc2626'] };
+    const suImg = (src) => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+    function suSealSrc() {
+        const el = document.querySelector('.mda-seal');
+        let x = el ? new XMLSerializer().serializeToString(el) : SU_MDA;
+        if (!/xmlns=/.test(x)) x = x.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+        x = x.replace(/<svg([^>]*)>/, (m, a) => '<svg' + a.replace(/\s(width|height)="[^"]*"/g, '') + ' width="300" height="300">');
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x);
+    }
+    function suRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+    function suTx(c, t, x, y, font, color, align, dir) { c.font = font; c.fillStyle = color; c.textAlign = align || 'right'; c.direction = dir || 'rtl'; c.textBaseline = 'middle'; c.fillText(String(t), x, y); }
+    function suCardH(n) { return 104 + n * 96 + 56; }
+
+    function suDrawStatIcon(c, cx, cy, R) {
+        c.fillStyle = '#F4B93A'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
+        c.strokeStyle = 'rgba(11,74,61,.22)'; c.lineWidth = R * .035; c.beginPath(); c.arc(cx, cy, R * .88, 0, 7); c.stroke();
+        const u = R / 57, D = '#0b4a3d';
+        c.fillStyle = D;
+        [[27, 62, 28], [51.5, 46, 44], [76, 29, 61]].forEach(([x, y, h]) => { suRR(c, cx + (x - 60) * u, cy + (y - 60) * u, 17 * u, h * u, 5 * u); c.fill(); });
+        c.strokeStyle = D; c.lineWidth = 5 * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx + (25 - 60) * u, cy + 36 * u); c.lineTo(cx + 35 * u, cy + 36 * u); c.stroke();
+    }
+    function suDrawHero(c, v, first, scopeLabel, logo) {
+        const W = SU_W, M = SU_M, y = 48, h = first ? 392 : 170;
+        const g = c.createLinearGradient(M, y, W - M, y + h);
+        g.addColorStop(0, '#043d2e'); g.addColorStop(.55, '#0a6a55'); g.addColorStop(1, '#12a08c');
+        c.fillStyle = g; suRR(c, M, y, W - 2 * M, h, 46); c.fill();
+        // زخرفة
+        c.save(); suRR(c, M, y, W - 2 * M, h, 46); c.clip();
+        c.fillStyle = 'rgba(245,185,66,.16)'; c.beginPath(); c.arc(W - M - 40, y - 20, 190, 0, 7); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.07)'; c.beginPath(); c.arc(M + 30, y + h, 170, 0, 7); c.fill();
+        c.restore();
+        const typeLbl = suTypeLabel(v);
+        if (first) {
+            const cx = W / 2, cy = y + 112, R = 74;
+            c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.arc(cx, cy, R + 9, 0, 7); c.fill();
+            suDrawStatIcon(c, cx, cy, R);
+            suTx(c, 'إحصائيات النجاح', W / 2, y + 242, `900 70px ${SU_FONT}`, '#fff', 'center');
+            suTx(c, 'Taux de réussite · ISCAE', W / 2, y + 296, `600 28px ${SU_FONT}`, 'rgba(255,255,255,.85)', 'center', 'ltr');
+            suTx(c, `السنة الدراسية ${suLtr(v.year)}   |   ${typeLbl}`, W / 2, y + 340, `800 30px ${SU_FONT}`, '#ffe9a8', 'center');
+            if (scopeLabel) suTx(c, scopeLabel, W / 2, y + 376, `700 24px ${SU_FONT}`, 'rgba(255,255,255,.85)', 'center');
+        } else {
+            suDrawStatIcon(c, W - M - 80, y + h / 2, 48);
+            suTx(c, `إحصائيات النجاح — ${suLtr(v.year)}`, W - M - 150, y + 66, `900 46px ${SU_FONT}`, '#fff', 'right');
+            suTx(c, typeLbl + (scopeLabel ? '  ·  ' + scopeLabel : ''), W - M - 150, y + 120, `700 26px ${SU_FONT}`, '#ffe9a8', 'right');
+        }
+        return y + h + 28;
+    }
+
+    function suDrawSummary(c, y, T, P, nMajors, nRows, showCounts) {
+        const W = SU_W, M = SU_M, h = 230;
+        c.fillStyle = '#fff'; suRR(c, M, y, W - 2 * M, h, 38); c.fill();
+        c.strokeStyle = '#cdeee9'; c.lineWidth = 3; suRR(c, M, y, W - 2 * M, h, 38); c.stroke();
+        const rate = sxPct(P, T), band = sxBand(rate), col = SU_COL[band][1];
+        const cx = M + 160, cy = y + h / 2;
+        c.lineWidth = 26; c.lineCap = 'round';
+        c.strokeStyle = '#e5ece9'; c.beginPath(); c.arc(cx, cy, 78, 0, 7); c.stroke();
+        c.strokeStyle = col; c.beginPath(); c.arc(cx, cy, 78, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, rate / 100)); c.stroke();
+        suTx(c, suFmt(rate), cx, cy, `900 40px ${SU_FONT}`, '#0f172a', 'center', 'ltr');
+        suTx(c, 'نسبة النجاح العامة', W - M - 50, y + 62, `900 46px ${SU_FONT}`, '#0f172a');
+        suTx(c, `${nMajors} تخصص  ·  ${nRows} نتيجة`, W - M - 50, y + 120, `700 30px ${SU_FONT}`, '#64748b');
+        if (showCounts) suTx(c, `${P} ناجح من أصل ${T} طالب`, W - M - 50, y + 172, `800 32px ${SU_FONT}`, '#0f766e');
+        return y + h + 28;
+    }
+
+    function suDrawCard(c, y, major, items, showCounts, semMode, year) {
+        const W = SU_W, M = SU_M, h = suCardH(items.length);
+        c.fillStyle = '#fff'; suRR(c, M, y, W - 2 * M, h, 34); c.fill();
+        c.strokeStyle = '#d5ece8'; c.lineWidth = 3; suRR(c, M, y, W - 2 * M, h, 34); c.stroke();
+        const mt = items.reduce((a, g) => a + g.t, 0), mp = items.reduce((a, g) => a + g.p, 0), mr = sxPct(mp, mt);
+        suTx(c, suLabel(major), W - M - 38, y + 54, `900 38px ${SU_FONT}`, '#064e3b');
+        const bw = 168, bx = M + 38;
+        c.fillStyle = SU_COL[sxBand(mr)][1]; suRR(c, bx, y + 24, bw, 58, 29); c.fill();
+        suTx(c, suFmt(mr), bx + bw / 2, y + 54, `900 30px ${SU_FONT}`, '#fff', 'center', 'ltr');
+        c.strokeStyle = '#cfe6e2'; c.setLineDash([8, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(M + 38, y + 100); c.lineTo(W - M - 38, y + 100); c.stroke(); c.setLineDash([]);
+        items.forEach((g, i) => {
+            const ry = y + 104 + i * 96 + 48, r = sxPct(g.p, g.t), band = sxBand(r);
+            const cw = 132, cxr = W - M - 38;
+            c.fillStyle = '#e8f7f4'; suRR(c, cxr - cw, ry - 34, cw, 68, 20); c.fill();
+            if (semMode) { suTx(c, g.l, cxr - cw / 2, ry - 9, `900 32px ${SU_FONT}`, '#0f766e', 'center', 'ltr'); suTx(c, g.s, cxr - cw / 2, ry + 19, `700 21px ${SU_FONT}`, '#5b8f88', 'center', 'ltr'); }
+            else suTx(c, g.l, cxr - cw / 2, ry, `900 34px ${SU_FONT}`, '#0f766e', 'center', 'ltr');
+            const x1 = cxr - cw - 28, x0 = M + 38;
+            suTx(c, suFmt(r), x0, ry - 20, `900 36px ${SU_FONT}`, SU_COL[band][1], 'left', 'ltr');
+            if (showCounts) suTx(c, `${g.p} ناجح من ${g.t} طالب`, x1, ry - 20, `700 24px ${SU_FONT}`, '#64748b', 'right');
+            const by = ry + 6, bwid = x1 - x0;
+            c.fillStyle = '#e5ece9'; suRR(c, x0, by, bwid, 22, 11); c.fill();
+            const fw = Math.max(22, bwid * Math.min(1, r / 100));
+            const gr = c.createLinearGradient(x1, 0, x1 - fw, 0); gr.addColorStop(0, SU_COL[band][0]); gr.addColorStop(1, SU_COL[band][1]);
+            c.fillStyle = gr; suRR(c, x1 - fw, by, fw, 22, 11); c.fill();
+            c.fillStyle = 'rgba(15,23,42,.18)'; c.fillRect(x1 - bwid / 2 - 1, by - 3, 2, 28);
+        });
+        suTx(c, `UNEM · ISCAE  —  ${year}`, W / 2, y + h - 26, `700 20px ${SU_FONT}`, '#94a3b8', 'center', 'ltr');
+        return y + h + 26;
+    }
+
+    function suDrawFooter(c, logo, seal, H, page, pages, stamp) {
+        const W = SU_W, M = SU_M, y = H - SU_FOOT + 22, h = 190;
+        const g = c.createLinearGradient(M, y, W - M, y + h);
+        g.addColorStop(0, '#032e23'); g.addColorStop(1, '#0a7a5f');
+        c.fillStyle = g; suRR(c, M, y, W - 2 * M, h, 44); c.fill();
+        c.strokeStyle = 'rgba(245,185,66,.75)'; c.lineWidth = 4; suRR(c, M, y, W - 2 * M, h, 44); c.stroke();
+        const cx = W - M - 112, cy = y + h / 2, R = 66;
+        c.fillStyle = '#f2b93a'; c.beginPath(); c.arc(cx, cy, R + 7, 0, 7); c.fill();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, R + 1, 0, 7); c.fill();
+        if (logo) { c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip(); c.drawImage(logo, cx - R, cy - R, R * 2, R * 2); c.restore(); }
+        const tx = cx - R - 30;
+        suTx(c, 'الاتحاد الوطني لطلبة موريتانيا', tx, y + 52, `900 36px ${SU_FONT}`, '#fff', 'right');
+        suTx(c, 'UNEM · ISCAE', tx, y + 98, `900 34px Inter,${SU_FONT}`, '#ffd978', 'right', 'ltr');
+        suTx(c, 'إحصائيات مجمّعة منشورة — لا تتضمن أي بيانات فردية', tx, y + 142, `600 22px ${SU_FONT}`, 'rgba(255,255,255,.82)', 'right');
+        // يسار: MDA + التاريخ
+        const sx = M + 120;
+        if (seal) c.drawImage(seal, sx - 60, y + 20, 84, 84);
+        suTx(c, 'MDA', sx + 40, y + 62, `900 40px Georgia,'Times New Roman',serif`, '#f5b942', 'left', 'ltr');
+        suTx(c, stamp, M + 46, y + 128, `700 21px ${SU_FONT}`, '#ffe9a8', 'left', 'ltr');
+        suTx(c, `${page} / ${pages}`, M + 46, y + 158, `700 21px ${SU_FONT}`, 'rgba(255,255,255,.75)', 'left', 'ltr');
+    }
+
+    function suDrawWatermark(c, H, logo) {
+        c.save(); c.translate(SU_W / 2, H / 2); c.rotate(-0.36);
+        const diag = Math.hypot(SU_W, H);
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr';
+        for (let yy = -diag / 2, r = 0; yy < diag / 2; yy += 300, r++) {
+            for (let xx = -diag / 2 + (r % 2 ? 230 : 0); xx < diag / 2; xx += 460) {
+                if (logo) { c.globalAlpha = .055; c.drawImage(logo, xx - 55, yy - 95, 110, 110); }
+                c.globalAlpha = 1; c.font = `800 40px ${SU_FONT}`; c.fillStyle = 'rgba(6,95,70,.085)'; c.fillText('UNEM · ISCAE', xx, yy + 50);
+            }
+        }
+        c.restore();
+    }
+
+    function suPlan(v, scope, mode) {
+        const majors = scope === '__ALL__' ? v.majors : v.majors.filter(m => m === scope);
+        const rowsAll = majors.reduce((a, m) => a.concat(v.byMajor[m]), []);
+        const T = rowsAll.reduce((a, g) => a + g.t, 0), P = rowsAll.reduce((a, g) => a + g.p, 0);
+        const heroH = 48 + 392 + 28 + 230 + 28, miniH = 48 + 170 + 28;
+        const cards = majors.map(m => ({ m, items: v.byMajor[m], h: suCardH(v.byMajor[m].length) + 26 }));
+        if (mode === 'png') return { T, P, majors, rows: rowsAll.length, pages: [{ cards, H: heroH + cards.reduce((a, c) => a + c.h, 0) + SU_FOOT + 8 }] };
+        const pages = []; let cur = { cards: [], used: heroH };
+        cards.forEach(cd => {
+            if (cur.used + cd.h + SU_FOOT > SU_A4H && cur.cards.length) { pages.push(cur); cur = { cards: [], used: miniH }; }
+            cur.cards.push(cd); cur.used += cd.h;
+        });
+        pages.push(cur);
+        return { T, P, majors, rows: rowsAll.length, pages: pages.map(p => ({ cards: p.cards, H: SU_A4H })) };
+    }
+
+    function suRenderPage(plan, idx, v, assets, scopeLabel, stamp) {
+        const pg = plan.pages[idx], first = idx === 0;
+        const cv = document.createElement('canvas'); cv.width = SU_W; cv.height = pg.H;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#f2faf7'; c.fillRect(0, 0, SU_W, pg.H);
+        let y = suDrawHero(c, v, first, scopeLabel, assets.logo);
+        if (first) y = suDrawSummary(c, y, plan.T, plan.P, plan.majors.length, plan.rows, succData.showCounts);
+        pg.cards.forEach(cd => { y = suDrawCard(c, y, cd.m, cd.items, succData.showCounts, v.type === 'sem', v.year); });
+        suDrawWatermark(c, pg.H, assets.logo);
+        suDrawFooter(c, assets.logo, assets.seal, pg.H, idx + 1, plan.pages.length, stamp);
+        return cv;
+    }
+
+    function suSave(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
+    }
+    const suBlob = (cv, type) => new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('تعذر إنشاء الصورة')), type));
+    let suBusy = false;
+
+    async function suDownload(kind, scope) {
+        if (suBusy) return;
+        if (!succData.allowDownloads) { alert('التنزيل مغلق حالياً من إعدادات المشرف الرئيسي.'); return; }
+        const btns = Array.from(document.querySelectorAll('#succ-modal .su-dl-btns button, #succ-modal .su-card-dl button'));
+        const note = document.getElementById('su-dl-status');
+        try {
+            suBusy = true; btns.forEach(b => b.disabled = true);
+            const v = suView();
+            if (!v.majors.length || !scope || scope === '__ALL__') return;
+            if (!v.majors.includes(scope)) { alert('لا توجد بيانات لهذا التخصص ضمن الاختيار الحالي.'); return; }
+            if (note) { note.style.display = 'block'; note.textContent = 'جاري تجهيز الملف الموقّع...'; }
+            try { await Promise.all([document.fonts.load('900 40px Cairo'), document.fonts.load('700 30px Cairo'), document.fonts.load('800 30px Inter')]); } catch (_) {}
+            const [logo, seal] = await Promise.all([suImg(UNEM_LOGO), suImg(suSealSrc())]);
+            const assets = { logo, seal }, stamp = suNow();
+            const scopeLabel = scope === '__ALL__' ? '' : suLabel(scope);
+            const plan = suPlan(v, scope, kind === 'png' ? 'png' : 'pdf');
+            if (kind === 'png' && plan.pages[0].H > 15000) throw new Error('الصورة كبيرة جداً، اختر PDF أو تخصصاً واحداً.');
+            const base = `UNEM-ISCAE_Taux-de-reussite_${v.year}_${v.type === 'annual' ? 'Annuelle' : 'Semestres' + (v.sem !== 'ALL' ? '-' + v.sem : '')}_${scope === '__ALL__' ? 'ALL' : scope}`;
+            if (kind === 'png') {
+                const cv = suRenderPage(plan, 0, v, assets, scopeLabel, stamp);
+                const blob = await suBlob(cv, 'image/png'); cv.width = cv.height = 0;
+                suSave(blob, base + '.png');
+            } else {
+                if (!window.PDFLib) throw new Error('مكتبة PDF لم تُحمَّل بعد. أعد المحاولة بعد لحظات أو اختر الصورة.');
+                const doc = await window.PDFLib.PDFDocument.create();
+                doc.setTitle('UNEM ISCAE — Taux de réussite ' + v.year); doc.setAuthor('UNEM ISCAE · MDA'); doc.setCreator('UNEM ISCAE · MDA'); doc.setProducer('UNEM ISCAE · MDA');
+                for (let i = 0; i < plan.pages.length; i++) {
+                    if (note) note.textContent = `جاري تجهيز الصفحة ${i + 1} من ${plan.pages.length}...`;
+                    const cv = suRenderPage(plan, i, v, assets, scopeLabel, stamp);
+                    const png = await suBlob(cv, 'image/png'); cv.width = cv.height = 0;
+                    const img = await doc.embedPng(await png.arrayBuffer());
+                    const page = doc.addPage([595.28, 841.89]);
+                    page.drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
+                    await new Promise(r => setTimeout(r, 0));
+                }
+                suSave(new Blob([await doc.save()], { type: 'application/pdf' }), base + '.pdf');
+            }
+            if (note) { note.textContent = 'تم التنزيل بنجاح.'; setTimeout(() => { note.style.display = 'none'; }, 3500); }
+        } catch (e) {
+            console.error(e);
+            if (note) { note.style.display = 'block'; note.textContent = String(e.message || e); }
+        } finally { suBusy = false; btns.forEach(b => b.disabled = false); }
+    }
+    window.suDownload = suDownload;
+
+    // فتح مباشر من الرابط: #statistiques
+    window.addEventListener('load', () => {
+        if (/statistiques|#stats/i.test(location.hash + location.pathname)) openSuccessModal();
+    });
 
     // ───────────── جانب المشرف الرئيسي ─────────────
     let spState = sxNormalize(null);
@@ -9353,7 +9807,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHubMo
             succConfigPromise = Promise.resolve();
             updateSuccessStatsEntry();
             spDirty = false; spRenderState();
-            st.innerHTML = `<span style="color:green">تم الحفظ في قاعدة البيانات. ${spState.enabled ? 'صفحة الإحصاءات المستقلة ظاهرة الآن للجميع.' : 'الإحصاءات مخفية عن الجميع.'} ${spState.allowDownloads ? 'تنزيل صورة كل تخصص مسموح.' : 'تنزيل الصور مغلق.'}</span>`;
+            st.innerHTML = `<span style="color:green">تم الحفظ في قاعدة البيانات. ${spState.enabled ? 'زر إحصائيات النجاح ظاهر الآن للجميع أسفل نخبة ISCAE.' : 'الإحصاءات مخفية عن الجميع.'} ${spState.allowDownloads ? 'تنزيل كل تخصص (PDF/PNG) موقّعاً مسموح.' : 'التنزيل مغلق.'}</span>`;
         } catch (e) {
             console.error(e);
             st.innerHTML = `<span style="color:red">تعذر النشر: ${sxEsc(e.message || e)}</span>`;
@@ -11212,6 +11666,140 @@ body.fp-open .site-footer { visibility: hidden; }
 #succ-modal .sx-body { -webkit-user-select:none; user-select:none; }
 @media print { #succ-modal { display:none !important; } }
 
+
+/* =====================================================================
+   إحصائيات النجاح — واجهة UNEM الجديدة (داخل الصفحة)
+   ===================================================================== */
+.su-entry { position: relative; overflow: hidden; flex: 1 1 100% !important; width: 100%; display: flex !important; align-items: center; gap: 13px; padding: 13px 15px !important; min-height: 80px; border: 0 !important; border-radius: 22px !important; color: #fff; text-align: right; cursor: pointer;
+  background: linear-gradient(135deg,#043d2e 0%,#0a6a55 55%,#13a58f 100%) !important; box-shadow: 0 14px 30px rgba(6,78,59,.30), inset 0 1px 0 rgba(255,255,255,.22) !important; }
+.su-entry::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 10% 0%, rgba(245,185,66,.30), transparent 46%), repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 9px, transparent 9px 18px); pointer-events: none; }
+.su-entry > * { position: relative; }
+.su-entry-logo { flex: none; width: 56px; height: 56px; border-radius: 50%; padding: 3px; background: linear-gradient(145deg,#fff3c9,#f0b93a); box-shadow: 0 8px 18px rgba(0,0,0,.32); }
+.su-entry-logo img { width: 100%; height: 100%; border-radius: 50%; background: #fff; display: block; }
+.su-entry-txt { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.su-entry-txt b { font-size: 1.07rem; font-weight: 900; }
+.su-entry-txt small { font-size: .74rem; opacity: .86; font-weight: 700; }
+.su-entry-rate { flex: none; display: flex; flex-direction: column; align-items: center; padding: 7px 12px; border-radius: 16px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); }
+.su-entry-rate strong { font: 900 1.28rem Inter,Cairo,sans-serif; direction: ltr; color: #ffe9a8; line-height: 1.15; }
+.su-entry-rate em { font-style: normal; font-size: .62rem; font-weight: 800; opacity: .92; }
+.su-entry:active { transform: scale(.985); }
+
+.modal-overlay.fullpage#succ-modal { background: linear-gradient(180deg,#e6f6f1 0%,#f6fbf9 38%,#ffffff 100%) !important; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#succ-modal * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.su-shell { background: transparent !important; position: relative; }
+.su-hero { position: relative; text-align: center; color: #fff; padding: calc(22px + env(safe-area-inset-top)) 18px 54px !important; background: linear-gradient(150deg,#043d2e 0%,#0a6a55 55%,#12a08c 100%); border-radius: 0 0 42px 42px !important; box-shadow: 0 18px 40px rgba(6,78,59,.28); overflow: hidden; }
+.su-hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 90% -10%, rgba(245,185,66,.34), transparent 46%), radial-gradient(circle at 0% 110%, rgba(255,255,255,.14), transparent 42%), repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 10px, transparent 10px 20px); pointer-events: none; }
+.su-hero > * { position: relative; }
+.su-close { position: absolute !important; top: calc(14px + env(safe-area-inset-top)); left: 14px; flex: none !important; width: 42px; height: 42px; padding: 0 !important; border-radius: 14px !important; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); color: #fff; display: flex; align-items: center; justify-content: center; }
+.su-close .ic { width: 20px; height: 20px; vertical-align: baseline; }
+.su-logo-wrap { width: 108px; height: 108px; margin: 8px auto 10px; border-radius: 50%; padding: 5px; background: linear-gradient(145deg,#fff3c9,#f0b93a); box-shadow: 0 14px 30px rgba(0,0,0,.34), 0 0 0 6px rgba(255,255,255,.12); }
+.su-logo { width: 100%; height: 100%; border-radius: 50%; display: block; background: #fff; }
+.su-hero h2 { margin: 6px 0 2px; font-size: clamp(1.6rem,7vw,2.2rem); font-weight: 900; letter-spacing: .3px; }
+.su-hero p { margin: 0; opacity: .88; font-weight: 700; font-size: .82rem; letter-spacing: 1.2px; direction: ltr; }
+.su-meta { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 14px; }
+.su-meta span { padding: 5px 13px; border-radius: 999px; font-weight: 800; font-size: .76rem; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); }
+.su-body { max-width: 720px; margin: -28px auto 0; width: 100%; padding: 0 14px calc(108px + env(safe-area-inset-bottom)) !important; position: relative; }
+.su-card { margin-bottom: 14px; padding: 15px; border-radius: 22px; background: #fff; border: 1px solid #d3ebe5; box-shadow: 0 8px 22px rgba(6,78,59,.09); animation: slideUp .5s cubic-bezier(.16,1,.3,1) both; }
+.su-ctl { padding: 14px; }
+.su-lbl { text-align: center; font-size: .76rem; font-weight: 900; color: #0f766e; margin-bottom: 8px; }
+.su-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
+.su-chips:last-child, .su-ctl > :last-child { margin-bottom: 0; }
+.su-chip { flex: none !important; width: auto !important; min-height: 0; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px !important; border-radius: 999px !important; border: 1.5px solid #9dd9cf !important; background: #fff; color: #0f766e; font-weight: 900; font-size: .85rem; font-family: 'Inter','Cairo',sans-serif; box-shadow: none !important; direction: ltr; cursor: pointer; }
+.su-chip small { font-family: 'Cairo',sans-serif; font-size: .62rem; background: #0f766e; color: #fff; border-radius: 99px; padding: 1px 7px; }
+.su-chip.on { background: linear-gradient(135deg,#0f766e,#0d9488); color: #fff; border-color: #0f766e !important; box-shadow: 0 6px 14px rgba(15,118,110,.3) !important; }
+.su-chip.on small { background: rgba(255,255,255,.25); }
+.su-chips-sm .su-chip { padding: 6px 12px !important; font-size: .78rem; }
+.su-seg { display: flex; padding: 4px; margin: 0 auto 12px; max-width: 440px; border-radius: 16px; background: #e2f3f0; gap: 4px; }
+.su-seg button { flex: 1; min-height: 0; padding: 10px 8px !important; border-radius: 12px !important; background: transparent; color: #0f766e; font-weight: 900; font-size: .85rem; box-shadow: none !important; border: 0; cursor: pointer; }
+.su-seg button.on { background: #fff; color: #064e3b; box-shadow: 0 4px 10px rgba(15,118,110,.18) !important; }
+
+.su-sum { display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 14px; border-radius: 24px; background: #fff; border: 1px solid #cdeee9; box-shadow: 0 10px 26px rgba(15,118,110,.13); }
+.su-ring { --c: #0d9488; flex: none; width: 104px; height: 104px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: conic-gradient(var(--c) calc(var(--p) * 1%), #e5ece9 0); position: relative; }
+.su-ring::before { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: #fff; }
+.su-ring span { position: relative; font-family: 'Inter',sans-serif; font-weight: 900; font-size: 1.22rem; color: #0f172a; direction: ltr; }
+.su-hi .su-ring { --c: #059669; } .su-mid .su-ring { --c: #d97706; } .su-lo .su-ring { --c: #dc2626; }
+.su-sum-txt { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.su-sum-txt b { font-size: 1.08rem; color: #0f172a; }
+.su-sum-txt > small { color: #64748b; font-weight: 700; font-size: .78rem; direction: ltr; text-align: right; }
+.su-tiles { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.su-tiles div { flex: 1 1 auto; min-width: 70px; text-align: center; padding: 7px 8px; border-radius: 13px; background: #eef8f6; }
+.su-tiles em { display: block; font: 900 .98rem Inter,Cairo,sans-serif; color: #0f766e; font-style: normal; direction: ltr; }
+.su-tiles span { font-size: .68rem; font-weight: 800; color: #5b8f88; }
+
+.su-dl-all { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 14px; margin-bottom: 14px; border-radius: 20px; background: linear-gradient(135deg,#fff8e3,#fff1c4); border: 1px solid #efd37a; }
+.su-dl-all-t { display: flex; flex-direction: column; gap: 2px; }
+.su-dl-all-t b { color: #6b4200; font-size: .98rem; } .su-dl-all-t small { color: #8a6a1c; font-weight: 700; font-size: .74rem; }
+.su-dl-btns { display: flex; gap: 8px; }
+.su-dl-btns button { flex: none !important; min-height: 44px; padding: 0 18px !important; border-radius: 13px !important; font-weight: 900; font-size: .88rem; border: 0; color: #fff; cursor: pointer; }
+.su-btn-pdf { background: linear-gradient(135deg,#0f766e,#064e3b) !important; box-shadow: 0 8px 16px rgba(15,118,110,.3) !important; }
+.su-btn-png { background: linear-gradient(135deg,#d99a1a,#a86c0a) !important; box-shadow: 0 8px 16px rgba(168,108,10,.28) !important; }
+.su-dl-btns button:disabled, .su-card-dl button:disabled { opacity: .55; cursor: wait; }
+.su-dl-status { display: none; margin: -4px 0 12px; text-align: center; font-weight: 800; font-size: .82rem; color: #0f766e; }
+
+.su-card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px dashed #cfe6e2; }
+.su-card-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.su-card-name b { color: #064e3b; font-size: 1rem; direction: ltr; text-align: right; }
+.su-card-name small { color: #6b8a85; font-weight: 700; font-size: .72rem; }
+.su-badge { flex: none; padding: 5px 13px; border-radius: 99px; font: 900 .88rem Inter,sans-serif; direction: ltr; color: #fff; }
+.su-badge.su-hi { background: #059669; } .su-badge.su-mid { background: #d97706; } .su-badge.su-lo { background: #dc2626; }
+.su-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.su-row + .su-row { border-top: 1px solid #eef5f3; }
+.su-lv { flex: none; width: 56px; text-align: center; font-family: 'Inter',sans-serif; font-weight: 900; color: #0f766e; background: #e8f7f4; border-radius: 13px; padding: 8px 4px; line-height: 1.1; }
+.su-lv small { display: block; font-size: .65rem; font-weight: 800; color: #5b8f88; margin-top: 2px; }
+.su-rbody { flex: 1; min-width: 0; }
+.su-rtop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.su-rcnt { color: #64748b; font-weight: 700; font-size: .76rem; }
+.su-rpct { font: 900 1.06rem Inter,sans-serif; direction: ltr; }
+.su-t-hi { color: #047857; } .su-t-mid { color: #b45309; } .su-t-lo { color: #b91c1c; }
+.su-bar { position: relative; height: 11px; border-radius: 99px; background: #e5ece9; overflow: hidden; }
+.su-bar > i { display: block; height: 100%; border-radius: 99px; animation: rcFill 1s cubic-bezier(.2,.8,.2,1) both; }
+.su-bar > i.su-hi { background: linear-gradient(90deg,#34d399,#059669); } .su-bar > i.su-mid { background: linear-gradient(90deg,#fbbf24,#d97706); } .su-bar > i.su-lo { background: linear-gradient(90deg,#f87171,#dc2626); }
+.su-bar > u { position: absolute; top: 0; bottom: 0; right: 50%; width: 2px; background: rgba(15,23,42,.22); }
+.su-card-dl { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 14px; background: #f3faf8; }
+.su-card-dl span { font-weight: 800; font-size: .78rem; color: #0f766e; }
+.su-card-dl > div { display: flex; gap: 6px; }
+.su-card-dl button { flex: none !important; min-height: 34px; padding: 0 14px !important; border-radius: 10px !important; border: 0; font-weight: 900; font-size: .78rem; background: #0f766e; color: #fff; cursor: pointer; box-shadow: none !important; }
+.su-card-dl button + button { background: #b7791f; }
+.su-card-sig { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e3f0ed; color: #5d7f79; font-weight: 800; font-size: .7rem; direction: ltr; flex-wrap: wrap; }
+.su-card-sig img { width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #cfe6e2; }
+.su-card-sig i { width: 4px; height: 4px; border-radius: 50%; background: #9fc3bd; }
+.su-empty { text-align: center; padding: 30px 10px; color: #64748b; font-weight: 700; }
+#su-note { margin: 4px 0 14px; padding: 11px 13px; border-radius: 14px; background: #eef4f2; color: #4b6660; font-size: .74rem; font-weight: 700; line-height: 1.8; text-align: center; }
+
+.su-signature { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 26px; color: #fff; background: linear-gradient(135deg,#032e23,#0a7a5f); border: 1.5px solid rgba(245,185,66,.7); box-shadow: 0 14px 30px rgba(6,78,59,.28); flex-wrap: wrap; justify-content: center; text-align: center; }
+.su-sig-logo { flex: none; width: 76px; height: 76px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #f2b93a; }
+.su-sig-txt { flex: 1; min-width: 190px; display: flex; flex-direction: column; gap: 4px; }
+.su-sig-txt b { font-size: 1.02rem; font-weight: 900; }
+.su-sig-txt span { font-size: .74rem; opacity: .88; font-weight: 700; line-height: 1.6; }
+.su-sig-txt small { color: #ffe9a8; font-weight: 800; font-size: .72rem; direction: ltr; }
+.su-sig-mda { flex: none; display: flex; align-items: center; gap: 8px; }
+.su-sig-mda .su-seal { width: 46px; height: 46px; }
+.su-sig-mda b { font: 900 1.25rem Georgia,serif; letter-spacing: 3px; color: #f5b942; }
+
+.su-sigbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); color: #fff; background: linear-gradient(90deg,#032e23,#0a6a55); border-top: 2px solid #f2b93a; box-shadow: 0 -8px 22px rgba(3,46,35,.35); direction: rtl; pointer-events: none; }
+.su-sigbar img { width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #f2b93a; flex: none; }
+.su-sigbar-t, .su-sigbar-r { display: flex; flex-direction: column; line-height: 1.25; }
+.su-sigbar-t b, .su-sigbar-r b { font: 900 .92rem Inter,Cairo,sans-serif; letter-spacing: 1px; }
+.su-sigbar-r b { color: #f5b942; font-family: Georgia,serif; letter-spacing: 3px; }
+.su-sigbar span { font-size: .66rem; opacity: .85; font-weight: 700; direction: ltr; text-align: right; }
+.su-sigbar i { width: 1px; height: 26px; background: rgba(245,185,66,.6); }
+
+.su-wm { position: fixed; inset: 0; z-index: 6; pointer-events: none; background-repeat: repeat; }
+.su-blank { display: none; position: fixed; inset: 0; z-index: 9; align-items: center; justify-content: center; text-align: center; padding: 30px; background: #0f2f2a; color: #d7f5ee; font-weight: 900; font-size: 1.1rem; line-height: 1.8; }
+#succ-modal.su-blanked .su-shell, #succ-modal.su-blanked .su-wm, #succ-modal.su-blanked .su-sigbar { visibility: hidden; }
+#succ-modal.su-blanked .su-blank { display: flex; }
+@media print { #succ-modal, #success-stats-entry { display: none !important; } }
+@media (max-width: 380px) { .su-ring { width: 88px; height: 88px; } .su-sum { gap: 12px; } .su-dl-btns button { padding: 0 12px !important; } }
+
+.su-entry-txt b { white-space: nowrap; }
+.su-entry-txt small { line-height: 1.5; }
+.su-entry-rate { padding: 6px 11px; }
+
+/* أيقونة الإحصائيات بدل الشعار (الزر + الترويسة) */
+.su-stat-emblem { display: block; width: 100%; height: 100%; overflow: visible; }
+.su-entry-logo { padding: 0 !important; background: none !important; box-shadow: none !important; }
+.su-entry-logo .su-stat-emblem { filter: drop-shadow(0 6px 10px rgba(0,0,0,.3)); }
+.su-logo-wrap.su-stat-wrap { padding: 0 !important; background: none !important; box-shadow: 0 0 0 7px rgba(255,255,255,.14), 0 14px 28px rgba(0,0,0,.3) !important; }
 </style>
 
 <script id="unem-auto-results">
@@ -11472,7 +12060,7 @@ body.fp-open .site-footer { visibility: hidden; }
     isBusy: function () { return running; },
     testMail: function () { mail('✉️ اختبار الرفع التلقائي — ISCAE', 'هذه رسالة تجريبية من نظام الرفع التلقائي.'); }
   };
-  function init() { var cb = $('as-enabled'); if (cb) cb.checked = enabled; schedule(); if (enabled) setTimeout(pass, 8000); }
+  function init() { console.log('[AutoSync] page version 2026-12-15-letter+roles'); var cb = $('as-enabled'); if (cb) cb.checked = enabled; schedule(); if (enabled) setTimeout(pass, 8000); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
