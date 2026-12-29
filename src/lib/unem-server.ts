@@ -2,7 +2,12 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./unem-config";
 
 export type AppRole = "admin" | "uploader" | "user";
 
-export type AuthedCaller = { userId: string; email: string; role: AppRole };
+export type AuthedCaller = {
+  userId: string;
+  email: string;
+  role: AppRole;
+  permissions: Record<string, boolean>;
+};
 
 /** استخراج التوكن من ترويسة الطلب */
 function bearerFrom(request: Request): string | null {
@@ -35,23 +40,31 @@ export async function authenticateCaller(
     return { error: json({ error: "تعذر التحقق من الحساب." }, 401) };
   }
 
-  const roleRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_my_role`, {
-    method: "POST",
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    body: "{}",
-  });
-  if (!roleRes.ok) {
+  const rpc = (name: string) =>
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: "{}",
+    });
+  const [roleRes, permissionRes] = await Promise.all([
+    rpc("get_my_role"),
+    rpc("get_my_supervisor_permissions"),
+  ]);
+  if (!roleRes.ok || !permissionRes.ok) {
     return { error: json({ error: "تعذر قراءة صلاحيات الحساب من قاعدة البيانات." }, 500) };
   }
   const raw = (await roleRes.json()) as unknown;
-  const role: AppRole =
-    raw === "admin" || raw === "uploader" ? raw : "user";
+  const role: AppRole = raw === "admin" || raw === "uploader" ? raw : "user";
 
-  return { caller: { userId: user.id, email: user.email ?? "", role } };
+  const flags: unknown = await permissionRes.json();
+  const permissions: Record<string, boolean> = {};
+  if (flags && typeof flags === "object")
+    for (const [key, value] of Object.entries(flags)) if (value === true) permissions[key] = true;
+  return { caller: { userId: user.id, email: user.email ?? "", role, permissions } };
 }
 
 export function json(body: unknown, status = 200): Response {
@@ -102,9 +115,11 @@ export function cloudinaryNotConfiguredMessage(): string {
   return "❌ إعدادات Cloudinary غير مكتملة على الخادم.";
 }
 
-export function readCloudinaryEnv():
-  | { cloudName: string; apiKey: string; apiSecret: string }
-  | null {
+export function readCloudinaryEnv(): {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+} | null {
   const cloudName = process.env["CLOUDINARY_CLOUD_NAME"];
   const apiKey = process.env["CLOUDINARY_API_KEY"];
   const apiSecret = process.env["CLOUDINARY_API_SECRET"];
@@ -172,7 +187,6 @@ export type DocumentRow = {
   cloudinary_resource_type: string | null;
   source: string;
 };
-
 
 /** يقرأ سجل المستند من قاعدة البيانات بصلاحيات صاحب الجلسة (RLS مفعّل) */
 export async function fetchDocumentRow(

@@ -17,6 +17,7 @@ revoke all on table public.success_statistics_publication from public, anon, aut
 grant select on table public.success_statistics_publication to anon, authenticated;
 grant insert, update on table public.success_statistics_publication to authenticated;
 
+drop policy if exists success_statistics_publication_visible_or_main_admin_read on public.success_statistics_publication;
 create policy success_statistics_publication_visible_or_main_admin_read
   on public.success_statistics_publication
   for select
@@ -26,12 +27,14 @@ create policy success_statistics_publication_visible_or_main_admin_read
     or lower(coalesce(auth.jwt() ->> 'email', '')) = 'agwfmhmd@gmail.com'
   );
 
+drop policy if exists success_statistics_publication_main_admin_insert on public.success_statistics_publication;
 create policy success_statistics_publication_main_admin_insert
   on public.success_statistics_publication
   for insert
   to authenticated
   with check (lower(coalesce(auth.jwt() ->> 'email', '')) = 'agwfmhmd@gmail.com');
 
+drop policy if exists success_statistics_publication_main_admin_update on public.success_statistics_publication;
 create policy success_statistics_publication_main_admin_update
   on public.success_statistics_publication
   for update

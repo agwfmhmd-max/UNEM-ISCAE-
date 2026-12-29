@@ -140,8 +140,8 @@ export const Route = createFileRoute("/api/public/push/send")({
         if ("error" in auth) return auth.error;
         const { caller } = auth;
 
-        if (caller.role !== "admin") {
-          return json({ error: "❌ إرسال الإشعارات متاح للمشرف الرئيسي فقط." }, 403);
+        if (caller.role !== "admin" && !caller.permissions["send_notifications"]) {
+          return json({ error: "❌ ليس لديك إذن إرسال الإشعارات." }, 403);
         }
 
         const token = bearerToken(request);

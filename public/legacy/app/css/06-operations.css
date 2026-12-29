@@ -1,0 +1,167 @@
+.unem-ops {
+  max-width: 980px;
+  margin: auto;
+  text-align: start;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.unem-ops h2,
+.unem-ops h3 {
+  margin-block: 1rem 0.5rem;
+  color: inherit;
+  letter-spacing: normal;
+}
+.unem-ops :is(button, input, select, a) {
+  font: inherit;
+  color: inherit;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.unem-ops :is(input, select) {
+  background: var(--card-bg, #fff);
+  border: 1px solid #9ebcac;
+  min-width: 0;
+}
+.unem-ops button {
+  background: #0f5132;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  border: 0;
+}
+.unem-ops button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.unem-ops .light {
+  background: #e4f3eb;
+  color: #0f5132;
+}
+.unem-ops .danger {
+  background: #ffebe8;
+  color: #972b22;
+}
+.unem-ops article,
+.unem-ops label {
+  padding: 14px;
+  border: 1px solid #91ac9f66;
+  border-radius: 14px;
+  min-width: 0;
+}
+.unem-ops article {
+  margin-block: 10px;
+}
+.unem-ops a {
+  display: inline-block;
+  text-decoration: underline;
+}
+.unem-ops label,
+.unem-ops .ops-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.unem-ops input[type="email"] {
+  flex: 1 1 230px;
+  direction: ltr;
+}
+.unem-ops input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  flex: none;
+  accent-color: #0f5132;
+}
+.unem-ops .ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: 8px;
+}
+.unem-ops .ops-row {
+  margin-block: 16px;
+  flex-wrap: wrap;
+}
+.unem-ops :focus-visible {
+  outline: 3px solid #d2a334;
+  outline-offset: 3px;
+}
+.unem-ops #op-status:empty {
+  display: none;
+}
+@media (max-width: 500px) {
+  .unem-ops button {
+    width: 100%;
+  }
+  .unem-ops label {
+    padding: 10px;
+  }
+  .unem-ops article label {
+    flex-wrap: wrap;
+  }
+  .unem-ops article :is(input, select) {
+    flex: 1 1 120px;
+  }
+  .viewer-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .viewer-controls {
+    max-width: 100%;
+  }
+}
+/* Preserve the original green and gold palette and the existing responsive grid. */
+@layer unem-home {
+  html body:not(.dark-mode){background:#f3f7f5!important}
+  html body:not(.dark-mode) #main-menu{
+    background:transparent!important;border:0!important;box-shadow:none!important;
+    border-radius:0!important;
+  }
+  #main-menu::before,#main-menu::after,#main-menu .wide-card::before,#main-menu .wide-card::after,#main-menu>.home-welcome::after,#main-menu>.home-welcome::before{content:none!important}
+  body:not(.dark-mode) #main-menu .semester-card.wide-card,body:not(.dark-mode) #main-menu #fav-home-bar,body:not(.dark-mode) #main-menu #membership-top-cta{
+    border:1px solid #d9e6df!important;background:white!important;
+    box-shadow:0 3px 8px #0e463409!important;border-radius:16px!important;
+  }
+  body:not(.dark-mode) #main-menu .wide-card h3,body:not(.dark-mode) #main-menu #fav-home-bar b{
+    color:#123a2e!important;text-shadow:none!important;-webkit-text-stroke:0!important;font-size:clamp(.91rem,1.7vw,1.08rem)!important;font-weight:800!important;line-height:1.4!important;
+  }
+  body:not(.dark-mode) #main-menu .wide-card p,body:not(.dark-mode) #main-menu #fav-home-bar small,body:not(.dark-mode) #main-menu #membership-top-cta small{
+    font-size:clamp(.75rem,1.3vw,.88rem)!important;color:#51635c!important;line-height:1.4!important;font-weight:500!important;
+  }
+  #main-menu>.home-welcome{background:linear-gradient(105deg,#0b432f,#126343)!important;box-shadow:none!important;margin-inline:0!important;overflow:hidden!important}
+  #main-menu .hw-glow{display:none!important}
+  #main-menu .hw-text b{font-size:clamp(1.03rem,1.8vw,1.3rem)!important}
+  body:not(.dark-mode) #main-menu .wide-card .icon-box{background:#e5f4eb!important;color:#0a6948!important;border-radius:14px!important;box-shadow:none!important}
+  body:not(.dark-mode) #main-menu .result-card .icon-box{background:#fff3d8!important;color:#92600b!important}
+  body:not(.dark-mode) #main-menu .schedule-card .icon-box{background:#e8f2fb!important;color:#245e8c!important}
+  body:not(.dark-mode) #main-menu .wide-card .icon-box i{color:inherit!important;-webkit-text-fill-color:currentColor!important;font-size:1.32rem!important;background:none!important}
+  #main-menu .wide-card:focus-visible, .hdr-actions button:focus-visible{outline:3px solid #d9a022!important;outline-offset:2px!important}
+  #main-menu .wide-card{transition:box-shadow .16s ease,transform .16s ease!important;height:auto!important;padding:14px 9px!important}
+  #main-menu .wide-card:hover{transform:translateY(-2px)!important;box-shadow:0 5px 13px #0a44311a!important}
+  .hdr-actions{gap:7px!important}
+  .hdr-actions button{width:auto!important;min-height:44px!important;min-width:44px!important}
+  @media(max-width:360px){.hdr-actions{gap:3px!important}.hdr-actions button{padding-inline:5px!important;min-width:40px!important}}
+  @media(min-width:900px){body .container:has(>#main-menu:not(.hidden)){max-width:980px!important;width:92%!important}
+  #main-menu>.home-welcome{padding:22px!important}
+  #main-menu>.semesters-grid{gap:16px!important}
+  #main-menu .wide-card{padding-block:24px!important;min-height:156px!important}}
+  @media(prefers-reduced-motion:reduce){#main-menu *, .hdr-actions *{transition:none!important;animation:none!important}}
+}
+@layer unem-home {
+  #admin-dashboard-overlay .modal-content>div:first-child{background:#0f5132!important;direction:inherit}
+  #admin-dashboard-overlay .admin-session-note{font-size:.82rem!important;line-height:1.5!important;text-align:start!important;padding:10px!important}
+  #admin-dashboard-overlay .admin-dash-card{min-width:0!important;overflow-wrap:anywhere}
+  #admin-dashboard-overlay #admin-dashboard-page{padding:16px!important}
+  #admin-dashboard-overlay .back-btn{min-height:44px!important}
+  body:has(#main-menu:not(.hidden)) .main-footer{position:relative!important;inset:auto!important;margin-top:auto!important}
+  body:has(#main-menu:not(.hidden)) #main-menu:not(.hidden),body:has(#main-menu:not(.hidden)) .container:has(>#main-menu){height:auto!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important}
+  body:has(#main-menu:not(.hidden)){height:auto!important;min-height:100dvh!important;max-height:none!important;overflow-y:auto!important}
+  html:has(#main-menu:not(.hidden)){height:auto!important;overflow-y:auto!important}
+  #main-menu .wide-card p{height:auto!important;max-height:none!important;overflow:visible!important;display:block!important}
+  #main-menu .wide-card{min-width:0!important;overflow-wrap:anywhere}
+  #main-menu>.semesters-grid{height:auto!important;max-height:none!important;grid-auto-rows:auto!important;grid-template-rows:auto!important}
+  @media(max-width:550px){#main-menu>.semesters-grid .wide-card{padding-block:12px!important;min-height:122px!important}
+   .main-footer .social-buttons-container a{font-size:.78rem!important;gap:6px!important;white-space:normal!important}}
+}

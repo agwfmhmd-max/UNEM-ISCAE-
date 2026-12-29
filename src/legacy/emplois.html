@@ -108,6 +108,7 @@ html[dir="ltr"] .field label,html[dir="ltr"] .hint{text-align:left}
   <div class="hero-links"><a href="#excSection" class="hero-link exc" id="frLinkEx" style="display:none"><span data-i18n="ex_link">📚 التفوق الدراسي</span><b class="n" id="frLinkExN"></b></a><a href="#freeRooms" class="hero-link rooms" id="frLink" style="display:none"><span data-i18n="fr_link">🏫 القاعات الفارغة</span></a></div>
 </section>
 
+<section id="official-publications" data-kind="schedules" hidden style="padding:12px 18px;border:1px solid #9ebcac;border-radius:16px;margin:16px auto;text-align:start;max-width:940px"></section>
 <section class="card" id="excSection" style="display:none">
   <div class="admin-title"><h2 data-i18n="ex_h">📚 جدول التفوق الدراسي</h2><span id="exBadge" class="badge"></span></div>
   <p class="hint" data-i18n="ex_hint">جلسات المراجعة والتفوق الدراسي بتواريخها.</p>
@@ -388,11 +389,12 @@ function loadAdminModule(){
 async function accessLevel(session){
   const role=await getRole();
   if(role==='admin')return 'admin';
-  if(role!=='uploader')return '';
+  
   try{
     const email=String((session&&session.user&&session.user.email)||'').toLowerCase();
     if(!email)return '';
-    const {data,error}=await sb.from('supervisor_permissions').select('view_free_rooms').eq('email',email).maybeSingle();
+    const {data,error}=await sb.rpc('get_my_supervisor_permissions');
+    if(!error&&data?.manage_schedules)return data.view_free_rooms?'both':'schedules';
     if(!error&&data&&data.view_free_rooms===true)return 'rooms';
   }catch(_){}
   return '';
@@ -405,12 +407,15 @@ function showRoomsOnly(){
 async function showAccess(level,session){
   if(level==='admin')return showAdminPanel(session);
   if(level==='rooms')return showRoomsOnly();
+  if(level==='both'||level==='schedules')return showAdminPanel(session,level);
 }
-async function showAdminPanel(session){
+async function showAdminPanel(session,scope='admin'){
   try{await loadAdminModule()}catch(_){showStatus('loginStatus','❌ تعذر تحميل وحدة الإدارة (/unem-schedules-admin.js). تأكد من نشر آخر نسخة من المشروع.','err');$('loginCard').style.display='block';return}
   $('loginCard').style.display='none';$('adminPanel').classList.add('show');$('freeRooms').style.display='';$('frLink').style.display='';
   $('admWho').textContent=(session&&session.user&&session.user.email)||'';
   if(!_admMounted){_admMounted=true;window.UNEMSchedAdmin.mount($('usa-host'),{sb:sb,api:p=>p,onChange:()=>{loadSchedules()}})}
+  if(scope==='schedules'){$('freeRooms').style.display='none';$('frLink').style.display='none'}
+  if(scope!=='admin')return;
   try{excAdminMount(session)}catch(e){console.warn('excellence admin',e)}
   try{cfhMount()}catch(e){console.warn('common free hours',e)}
 }
@@ -1045,5 +1050,6 @@ loadSchedules();initAdmin();
 })();
 </script>
 
+<script src="/legacy/app/20-official-feed.js?v=fe738cf6fc"></script>
 </body>
 </html>

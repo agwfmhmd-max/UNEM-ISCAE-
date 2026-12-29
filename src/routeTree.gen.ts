@@ -10,14 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CardAdminRouteImport } from './routes/card-admin'
+import { Route as CommunityRouteImport } from './routes/community'
 import { Route as EmploisRouteImport } from './routes/emplois'
+import { Route as MembershipRouteImport } from './routes/membership'
+import { Route as MembershipAdminRouteImport } from './routes/membership-admin'
 import { Route as MoyenneRouteImport } from './routes/moyenne'
 import { Route as ResultatsRouteImport } from './routes/resultats'
+import { Route as ScanCardRouteImport } from './routes/scan-card'
+import { Route as VerifyCardRouteImport } from './routes/verify-card'
 import { Route as ApiWebProxyRouteImport } from './routes/api/web-proxy'
+import { Route as ApiPublicOfficialRouteImport } from './routes/api/public/official'
 import { Route as ApiPublicCloudinaryConfigRouteImport } from './routes/api/public/cloudinary/config'
 import { Route as ApiPublicCloudinaryDestroyRouteImport } from './routes/api/public/cloudinary/destroy'
 import { Route as ApiPublicCloudinarySignRouteImport } from './routes/api/public/cloudinary/sign'
 import { Route as ApiPublicFcmRegisterRouteImport } from './routes/api/public/fcm/register'
+import { Route as ApiPublicPushActivityRouteImport } from './routes/api/public/push/activity'
+import { Route as ApiPublicPushMentionRouteImport } from './routes/api/public/push/mention'
+import { Route as ApiPublicPushRelayRouteImport } from './routes/api/public/push/relay'
 import { Route as ApiPublicPushSendRouteImport } from './routes/api/public/push/send'
 import { Route as ApiPublicPushVapidKeyRouteImport } from './routes/api/public/push/vapid-key'
 
@@ -26,9 +36,29 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CardAdminRoute = CardAdminRouteImport.update({
+  id: '/card-admin',
+  path: '/card-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunityRoute = CommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmploisRoute = EmploisRouteImport.update({
   id: '/emplois',
   path: '/emplois',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembershipRoute = MembershipRouteImport.update({
+  id: '/membership',
+  path: '/membership',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembershipAdminRoute = MembershipAdminRouteImport.update({
+  id: '/membership-admin',
+  path: '/membership-admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoyenneRoute = MoyenneRouteImport.update({
@@ -41,9 +71,24 @@ const ResultatsRoute = ResultatsRouteImport.update({
   path: '/resultats',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScanCardRoute = ScanCardRouteImport.update({
+  id: '/scan-card',
+  path: '/scan-card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyCardRoute = VerifyCardRouteImport.update({
+  id: '/verify-card',
+  path: '/verify-card',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebProxyRoute = ApiWebProxyRouteImport.update({
   id: '/api/web-proxy',
   path: '/api/web-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOfficialRoute = ApiPublicOfficialRouteImport.update({
+  id: '/api/public/official',
+  path: '/api/public/official',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCloudinaryConfigRoute =
@@ -68,6 +113,21 @@ const ApiPublicFcmRegisterRoute = ApiPublicFcmRegisterRouteImport.update({
   path: '/api/public/fcm/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPushActivityRoute = ApiPublicPushActivityRouteImport.update({
+  id: '/api/public/push/activity',
+  path: '/api/public/push/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPushMentionRoute = ApiPublicPushMentionRouteImport.update({
+  id: '/api/public/push/mention',
+  path: '/api/public/push/mention',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPushRelayRoute = ApiPublicPushRelayRouteImport.update({
+  id: '/api/public/push/relay',
+  path: '/api/public/push/relay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPushSendRoute = ApiPublicPushSendRouteImport.update({
   id: '/api/public/push/send',
   path: '/api/public/push/send',
@@ -81,41 +141,71 @@ const ApiPublicPushVapidKeyRoute = ApiPublicPushVapidKeyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/card-admin': typeof CardAdminRoute
+  '/community': typeof CommunityRoute
   '/emplois': typeof EmploisRoute
+  '/membership': typeof MembershipRoute
+  '/membership-admin': typeof MembershipAdminRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
+  '/scan-card': typeof ScanCardRoute
+  '/verify-card': typeof VerifyCardRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
+  '/api/public/official': typeof ApiPublicOfficialRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
   '/api/public/cloudinary/sign': typeof ApiPublicCloudinarySignRoute
   '/api/public/fcm/register': typeof ApiPublicFcmRegisterRoute
+  '/api/public/push/activity': typeof ApiPublicPushActivityRoute
+  '/api/public/push/mention': typeof ApiPublicPushMentionRoute
+  '/api/public/push/relay': typeof ApiPublicPushRelayRoute
   '/api/public/push/send': typeof ApiPublicPushSendRoute
   '/api/public/push/vapid-key': typeof ApiPublicPushVapidKeyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/card-admin': typeof CardAdminRoute
+  '/community': typeof CommunityRoute
   '/emplois': typeof EmploisRoute
+  '/membership': typeof MembershipRoute
+  '/membership-admin': typeof MembershipAdminRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
+  '/scan-card': typeof ScanCardRoute
+  '/verify-card': typeof VerifyCardRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
+  '/api/public/official': typeof ApiPublicOfficialRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
   '/api/public/cloudinary/sign': typeof ApiPublicCloudinarySignRoute
   '/api/public/fcm/register': typeof ApiPublicFcmRegisterRoute
+  '/api/public/push/activity': typeof ApiPublicPushActivityRoute
+  '/api/public/push/mention': typeof ApiPublicPushMentionRoute
+  '/api/public/push/relay': typeof ApiPublicPushRelayRoute
   '/api/public/push/send': typeof ApiPublicPushSendRoute
   '/api/public/push/vapid-key': typeof ApiPublicPushVapidKeyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/card-admin': typeof CardAdminRoute
+  '/community': typeof CommunityRoute
   '/emplois': typeof EmploisRoute
+  '/membership': typeof MembershipRoute
+  '/membership-admin': typeof MembershipAdminRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
+  '/scan-card': typeof ScanCardRoute
+  '/verify-card': typeof VerifyCardRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
+  '/api/public/official': typeof ApiPublicOfficialRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
   '/api/public/cloudinary/sign': typeof ApiPublicCloudinarySignRoute
   '/api/public/fcm/register': typeof ApiPublicFcmRegisterRoute
+  '/api/public/push/activity': typeof ApiPublicPushActivityRoute
+  '/api/public/push/mention': typeof ApiPublicPushMentionRoute
+  '/api/public/push/relay': typeof ApiPublicPushRelayRoute
   '/api/public/push/send': typeof ApiPublicPushSendRoute
   '/api/public/push/vapid-key': typeof ApiPublicPushVapidKeyRoute
 }
@@ -123,54 +213,94 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/card-admin'
+    | '/community'
     | '/emplois'
+    | '/membership'
+    | '/membership-admin'
     | '/moyenne'
     | '/resultats'
+    | '/scan-card'
+    | '/verify-card'
     | '/api/web-proxy'
+    | '/api/public/official'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
     | '/api/public/cloudinary/sign'
     | '/api/public/fcm/register'
+    | '/api/public/push/activity'
+    | '/api/public/push/mention'
+    | '/api/public/push/relay'
     | '/api/public/push/send'
     | '/api/public/push/vapid-key'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/card-admin'
+    | '/community'
     | '/emplois'
+    | '/membership'
+    | '/membership-admin'
     | '/moyenne'
     | '/resultats'
+    | '/scan-card'
+    | '/verify-card'
     | '/api/web-proxy'
+    | '/api/public/official'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
     | '/api/public/cloudinary/sign'
     | '/api/public/fcm/register'
+    | '/api/public/push/activity'
+    | '/api/public/push/mention'
+    | '/api/public/push/relay'
     | '/api/public/push/send'
     | '/api/public/push/vapid-key'
   id:
     | '__root__'
     | '/'
+    | '/card-admin'
+    | '/community'
     | '/emplois'
+    | '/membership'
+    | '/membership-admin'
     | '/moyenne'
     | '/resultats'
+    | '/scan-card'
+    | '/verify-card'
     | '/api/web-proxy'
+    | '/api/public/official'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
     | '/api/public/cloudinary/sign'
     | '/api/public/fcm/register'
+    | '/api/public/push/activity'
+    | '/api/public/push/mention'
+    | '/api/public/push/relay'
     | '/api/public/push/send'
     | '/api/public/push/vapid-key'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CardAdminRoute: typeof CardAdminRoute
+  CommunityRoute: typeof CommunityRoute
   EmploisRoute: typeof EmploisRoute
+  MembershipRoute: typeof MembershipRoute
+  MembershipAdminRoute: typeof MembershipAdminRoute
   MoyenneRoute: typeof MoyenneRoute
   ResultatsRoute: typeof ResultatsRoute
+  ScanCardRoute: typeof ScanCardRoute
+  VerifyCardRoute: typeof VerifyCardRoute
   ApiWebProxyRoute: typeof ApiWebProxyRoute
+  ApiPublicOfficialRoute: typeof ApiPublicOfficialRoute
   ApiPublicCloudinaryConfigRoute: typeof ApiPublicCloudinaryConfigRoute
   ApiPublicCloudinaryDestroyRoute: typeof ApiPublicCloudinaryDestroyRoute
   ApiPublicCloudinarySignRoute: typeof ApiPublicCloudinarySignRoute
   ApiPublicFcmRegisterRoute: typeof ApiPublicFcmRegisterRoute
+  ApiPublicPushActivityRoute: typeof ApiPublicPushActivityRoute
+  ApiPublicPushMentionRoute: typeof ApiPublicPushMentionRoute
+  ApiPublicPushRelayRoute: typeof ApiPublicPushRelayRoute
   ApiPublicPushSendRoute: typeof ApiPublicPushSendRoute
   ApiPublicPushVapidKeyRoute: typeof ApiPublicPushVapidKeyRoute
 }
@@ -184,11 +314,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/card-admin': {
+      id: '/card-admin'
+      path: '/card-admin'
+      fullPath: '/card-admin'
+      preLoaderRoute: typeof CardAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/community': {
+      id: '/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof CommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/emplois': {
       id: '/emplois'
       path: '/emplois'
       fullPath: '/emplois'
       preLoaderRoute: typeof EmploisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membership': {
+      id: '/membership'
+      path: '/membership'
+      fullPath: '/membership'
+      preLoaderRoute: typeof MembershipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membership-admin': {
+      id: '/membership-admin'
+      path: '/membership-admin'
+      fullPath: '/membership-admin'
+      preLoaderRoute: typeof MembershipAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/moyenne': {
@@ -205,11 +363,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResultatsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/scan-card': {
+      id: '/scan-card'
+      path: '/scan-card'
+      fullPath: '/scan-card'
+      preLoaderRoute: typeof ScanCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-card': {
+      id: '/verify-card'
+      path: '/verify-card'
+      fullPath: '/verify-card'
+      preLoaderRoute: typeof VerifyCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/web-proxy': {
       id: '/api/web-proxy'
       path: '/api/web-proxy'
       fullPath: '/api/web-proxy'
       preLoaderRoute: typeof ApiWebProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/official': {
+      id: '/api/public/official'
+      path: '/api/public/official'
+      fullPath: '/api/public/official'
+      preLoaderRoute: typeof ApiPublicOfficialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/cloudinary/config': {
@@ -240,6 +419,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFcmRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/push/activity': {
+      id: '/api/public/push/activity'
+      path: '/api/public/push/activity'
+      fullPath: '/api/public/push/activity'
+      preLoaderRoute: typeof ApiPublicPushActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/push/mention': {
+      id: '/api/public/push/mention'
+      path: '/api/public/push/mention'
+      fullPath: '/api/public/push/mention'
+      preLoaderRoute: typeof ApiPublicPushMentionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/push/relay': {
+      id: '/api/public/push/relay'
+      path: '/api/public/push/relay'
+      fullPath: '/api/public/push/relay'
+      preLoaderRoute: typeof ApiPublicPushRelayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/push/send': {
       id: '/api/public/push/send'
       path: '/api/public/push/send'
@@ -259,14 +459,24 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CardAdminRoute: CardAdminRoute,
+  CommunityRoute: CommunityRoute,
   EmploisRoute: EmploisRoute,
+  MembershipRoute: MembershipRoute,
+  MembershipAdminRoute: MembershipAdminRoute,
   MoyenneRoute: MoyenneRoute,
   ResultatsRoute: ResultatsRoute,
+  ScanCardRoute: ScanCardRoute,
+  VerifyCardRoute: VerifyCardRoute,
   ApiWebProxyRoute: ApiWebProxyRoute,
+  ApiPublicOfficialRoute: ApiPublicOfficialRoute,
   ApiPublicCloudinaryConfigRoute: ApiPublicCloudinaryConfigRoute,
   ApiPublicCloudinaryDestroyRoute: ApiPublicCloudinaryDestroyRoute,
   ApiPublicCloudinarySignRoute: ApiPublicCloudinarySignRoute,
   ApiPublicFcmRegisterRoute: ApiPublicFcmRegisterRoute,
+  ApiPublicPushActivityRoute: ApiPublicPushActivityRoute,
+  ApiPublicPushMentionRoute: ApiPublicPushMentionRoute,
+  ApiPublicPushRelayRoute: ApiPublicPushRelayRoute,
   ApiPublicPushSendRoute: ApiPublicPushSendRoute,
   ApiPublicPushVapidKeyRoute: ApiPublicPushVapidKeyRoute,
 }

@@ -1,6 +1,6 @@
 // UNEM ISCAE Service Worker
 // ملاحظة: التطبيق يقرأ رقم الإصدار من CACHE_NAME لعرض رسالة التحديث المناسبة.
-const CACHE_NAME = "unem-iscae-v45";
+const CACHE_NAME = "unem-iscae-v48";
 const PRECACHE = ["/", "/manifest.json", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -100,7 +100,7 @@ self.addEventListener("fetch", (event) => {
   // لا نخزن نداءات الـ API إطلاقاً
   if (url.pathname.startsWith("/api/")) return;
 
-  const immutableAsset =
+  const immutableAsset = (/^\/legacy\/app\//.test(url.pathname) && /^[a-f0-9]{10}$/.test(url.searchParams.get("v") || "")) ||
     /^\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|png|webp|svg)$/i.test(url.pathname);
   const canCache = (response) => {
     if (
