@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<script src="/unem-gate.js"></script>
+<script src="/unem-gate.js?v=51"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>مجتمع الطلاب | UNEM ISCAE</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0f5132">
 <meta name="author" content="Mohamed Dah Agove"><meta name="developer" content="MDA — Mohamed Dah Agove">
@@ -243,7 +243,7 @@ ar:{home:'الرئيسية',me:'ملفي',title:'مجتمع الطلاب | UNEM 
  gTitle:'مجموعة دراسة جديدة',gName:'اسم المجموعة',gNamePh:'مثال: مراجعة Analyse 2',gSubj:'المادة',gSubjPh:'Analyse, Comptabilité...',gMax:'الحد الأقصى',gLevel:'المستوى',gSpec:'الشعبة',gDesc:'وصف (اختياري)',gDescPh:'ماذا ستراجعون؟ متى؟',gCreate:'إنشاء المجموعة',gNameErr:'اكتب اسم المجموعة',gStudy:'مجموعة دراسة',
  pFind:'ابحث عن زميل دراسة',pSubjPh:'المادة (مثال: Analyse)',pBodyPh:'ماذا تريد أن تراجع؟ مثال: أبحث عن طالب لمراجعة Analyse غداً',pPost:'نشر الطلب',pPosted:'تم نشر طلبك',pHint:'لا تظهر أرقام الهواتف — التواصل عبر الرسائل الخاصة فقط. الطلب والمنشورات متاحة لمدة 7 أيام.',noPartner:'لا توجد طلبات حالياً',failLoad:'تعذّر التحميل',
  noDms:'لا توجد رسائل. ابدأ محادثة من «زميل دراسة» أو بالضغط على اسم طالب في غرفة.',dmNote:'الرسائل الخاصة تختفي بعد 24 ساعة.',itsYou:'هذا أنت 🙂',dmSub:'رسالة خاصة · تختفي بعد 24 ساعة',
- needLoginT:'يلزم تسجيل الدخول',needLoginD:'للدخول إلى المجتمع، سجّل دخولك بالاسم الكامل ورقم التسجيل.',needLoginB:'تسجيل الدخول',
+ needLoginT:'يلزم تسجيل الدخول',needLoginD:'سجّل دخولك إلى المنصة للمشاركة في المجتمع.',needLoginB:'تسجيل الدخول',
  setupFail:'مجتمع الطلاب قيد التفعيل.<br>يلزم تنفيذ ملفات الترحيل حتى db/20261015090000_community_admin_reports_rooms_avatars.sql في Supabase.',connFail:'تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.',
  sign:'◆ Designed & developed by MDA — Mohamed Dah Agove'},
 fr:{home:'Accueil',me:'Mon profil',title:'Communauté étudiante | UNEM ISCAE',h1:'Communauté <b>étudiante</b>',sub:'Discussions, questions, groupes d’étude et messages — images et audios aussi ; les messages disparaissent après 24 h.',
@@ -263,7 +263,7 @@ fr:{home:'Accueil',me:'Mon profil',title:'Communauté étudiante | UNEM ISCAE',h
  gTitle:'Nouveau groupe d’étude',gName:'Nom du groupe',gNamePh:'Ex. : Révision Analyse 2',gSubj:'Matière',gSubjPh:'Analyse, Comptabilité...',gMax:'Maximum',gLevel:'Niveau',gSpec:'Filière',gDesc:'Description (facultatif)',gDescPh:'Que réviserez-vous ? Quand ?',gCreate:'Créer le groupe',gNameErr:'Saisissez le nom du groupe',gStudy:'Groupe d’étude',
  pFind:'Trouver un binôme d’étude',pSubjPh:'Matière (ex. : Analyse)',pBodyPh:'Que voulez-vous réviser ? Ex. : Je cherche un étudiant pour réviser Analyse demain',pPost:'Publier la demande',pPosted:'Votre demande a été publiée',pHint:'Les numéros de téléphone ne sont pas affichés — échange par messages privés. La demande et les publications restent 7 jours.',noPartner:'Aucune demande pour le moment',failLoad:'Chargement impossible',
  noDms:'Aucun message. Démarrez une conversation depuis « Binôme d’étude » ou en appuyant sur le nom d’un étudiant dans un salon.',dmNote:'Les messages privés disparaissent après 24 h.',itsYou:'C’est vous 🙂',dmSub:'Message privé · disparaît après 24 h',
- needLoginT:'Connexion requise',needLoginD:'Pour accéder à la communauté, connectez-vous avec votre nom complet et votre numéro d’inscription.',needLoginB:'Se connecter',
+ needLoginT:'Connexion requise',needLoginD:'Connectez-vous à la plateforme pour participer à la communauté.',needLoginB:'Se connecter',
  setupFail:'La communauté étudiante est en cours d’activation.<br>Exécutez les migrations dans l’ordre jusqu’à db/20261015090000_community_admin_reports_rooms_avatars.sql.',connFail:'Connexion au serveur impossible. Vérifiez Internet puis réessayez.',
  sign:'◆ Designed & developed by MDA — Mohamed Dah Agove'}
 };
@@ -307,7 +307,7 @@ const KINDS=()=>Object.fromEntries(KIND_KEYS.map(k=>[k,t(k)]));
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 if(localStorage.getItem('unem_theme')==='dark')document.body.classList.add('dark-mode');
 let sb;try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
-let TK=localStorage.getItem('unem_community_token');if(!TK||TK.length<30){TK=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem('unem_community_token',TK)}
+let TK=localStorage.getItem('unem_community_token');if((!TK||TK.length<30)&&(!window.UNEM_GATE?.guest()||localStorage.getItem('unem_gate_staff'))){TK=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem('unem_community_token',TK)}
 let me=null,tab='posts',fKind='',timer=null,room=null,lastId=0,MEDIA=null,REC=null,ROOM_LOCKED=false,ROOM_CAN_MANAGE=false,saved=JSON.parse(localStorage.getItem('unem_community_saved')||'[]');
 const ERR_KEYS=['card_disabled','no_card','announcement_forbidden','bad_kind','mention_all_forbidden','post_media_forbidden','report_staff','rate','report_rate','banned','full','empty','not_member','forbidden','bad_media','media_too_large','student_not_found','room_locked','mention_not_member','upload'];
 function toast(m){const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(e._h);e._h=setTimeout(()=>e.style.display='none',2800)}
@@ -343,19 +343,19 @@ $('#langBtn').onclick=()=>{LANG=LANG==='ar'?'fr':'ar';localStorage.setItem('unem
 /* ===== ملفي: الاسم والتخصص والمستوى من حساب الطالب (للقراءة فقط) ===== */
 function profile(){
   const st=(window.UNEM_STUDENT||{}),reg=st.reg?`<label>${t('pReg')}</label><input value="${esc(st.reg)}" readonly dir="ltr" style="text-align:start">`:'';
-  sheet(`<h3>${t('profile')}</h3><label>${t('pName')}</label><input value="${esc(me?.name||'')}" readonly>${reg}
+  sheet(`<h3>${t('profile')}</h3>${st.reg?`<a class="btn" style="display:block;text-align:center;margin:12px 0" href="/student">${LANG==='fr'?'Mon espace étudiant':'فضائي الدراسي'}</a><div class="row"><a class="btn alt" href="/student#results">${LANG==='fr'?'Mes résultats':'نتائجي'}</a><a class="btn alt" href="/student#schedule">${LANG==='fr'?'Mon emploi du temps':'جدولي الدراسي'}</a></div>`:''}<label>${t('pName')}</label><input value="${esc(me?.name||'')}" readonly>${reg}
 <div class="row"><div><label>${t('pSpec')}</label><input value="${esc(SPECS[me?.spec]||me?.spec||'')}" readonly></div><div><label>${t('pLevel')}</label><input value="${esc(me?.level||'')}" readonly></div></div>
 <p class="note">${t('pNote')}</p><label>${t('avatar')}</label><div class="ph" style="margin:8px 0">${av(me?.name,me?.avatar_data)}<input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"></div><p class="note">${t('avatarHint')}</p><button class="btn alt" id="avatarSave" type="button">${t('avatarSave')}</button>${me&&!me.admin&&me.card_enabled?`<button class="btn" id="pCard" type="button" style="width:100%;margin-top:10px"><i class="fas fa-id-card"></i> ${t('cardBtn')}</button>`:''}<div class="row" style="margin-top:10px"><button class="btn alt" id="pOut" type="button">${t('pSwitch')}</button><button class="btn" id="pOk" type="button">${t('pClose')}</button></div>`);
   $('#pOk').onclick=shut;
   if($('#pCard'))$('#pCard').onclick=()=>{shut();openCard()};
   $('#avatarSave').onclick=async()=>{const f=$('#avatarFile').files?.[0];if(!f)return toast(t('e_empty'));if(f.size>1024*1024)return toast(t('avatarHint'));try{const data=await new Promise((resolve,reject)=>{const im=new Image(),url=URL.createObjectURL(f);im.onload=()=>{const c=document.createElement('canvas'),size=192;c.width=size;c.height=size;const ctx=c.getContext('2d'),side=Math.min(im.width,im.height),x=(im.width-side)/2,y=(im.height-side)/2;ctx.drawImage(im,x,y,side,side,0,0,size,size);URL.revokeObjectURL(url);resolve(c.toDataURL('image/jpeg',.72))};im.onerror=reject;im.src=url});const out=await api('avatar',{data});if(out?.avatar_data)me.avatar_data=out.avatar_data;cacheAvatar();paintHeaderAvatar();toast(t('avatarOk'));profile()}catch(e){toast(t('e_conn'))}};
-  $('#pOut').onclick=async()=>{if(!confirm(t('pSwitchQ')))return;try{await Promise.race([pushUnlink(),new Promise(r=>setTimeout(r,1500))])}catch(e){}shut();me=null;if(window.UNEM_GATE)window.UNEM_GATE.logout(true);else{localStorage.removeItem('unem_student');location.href='/'}};
+  $('#pOut').onclick=async()=>{if(!confirm(t('pSwitchQ')))return;try{await Promise.race([pushUnlink(),new Promise(r=>setTimeout(r,1500))])}catch(e){}shut();me=null;if(window.UNEM_GATE)window.UNEM_GATE.logout(false);else{localStorage.removeItem('unem_student');location.href='/'}};
 }
 $('#meBtn').onclick=()=>{if(me&&me.id)profile()};
 function needLogin(){
   localStorage.removeItem('unem_student');clearInterval(timer);
   $('#main').innerHTML=`<div class="empty"><i class="fas fa-user-lock fa-2x"></i><h3>${t('needLoginT')}</h3><p>${t('needLoginD')}</p><button class="btn" style="max-width:260px" id="nlB" type="button">${t('needLoginB')}</button></div>`;
-  $('#nlB').onclick=()=>{if(window.UNEM_GATE)window.UNEM_GATE.logout(true);else location.href='/'};
+  $('#nlB').onclick=()=>window.UNEM_GATE ? window.UNEM_GATE.login() : location.assign('/login');
 }
 const BASE_TABS=[['posts','t_posts','fa-newspaper'],['rooms','t_rooms','fa-hashtag'],['groups','t_groups','fa-users'],['partner','t_partner','fa-handshake'],['dms','t_dms','fa-comments']];
 function render(){const tabs=me&&me.admin?BASE_TABS.concat([['admin','t_admin','fa-shield-halved']]):BASE_TABS;$('#tabs').innerHTML=tabs.map(x=>`<button class="${x[0]==tab?'on':''}" onclick="tab='${x[0]}';render()"><i class="fas ${x[2]}"></i> ${t(x[1])}</button>`).join('');$('#main').innerHTML='<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';({posts:vPosts,rooms:vRooms,groups:vGroups,partner:vPartner,dms:vDms,admin:vAdmin})[tab]()}
@@ -666,7 +666,7 @@ $('#chIn').addEventListener('input',updateMentionSuggestions);$('#chIn').addEven
 /* توقيع MDA: 3 نقرات سريعة تُظهر رسالة (مثل الصفحة الرئيسية) */
 (function(){const s=document.querySelector('.mda-sign');if(!s)return;let n=0,h;s.addEventListener('click',()=>{n++;clearTimeout(h);h=setTimeout(()=>n=0,900);if(n>=3){n=0;toast(t('sign'))}})})();
 applyLang();
-async function boot(){try{if(window.__UNEM_COMMUNITY_ACCESS__){const accessAllowed=await window.__UNEM_COMMUNITY_ACCESS__;if(accessAllowed!==true)return}const d=await api('me');if(d&&!d.need_register){me=d;cacheAvatar();if(me.admin){try{window.UNEM_GATE&&window.UNEM_GATE.staffPass&&window.UNEM_GATE.staffPass()}catch(e){}}applyLang();render();deepLink();cardNotice();loadMutes().then(()=>{bellUi();if(tab==='posts'||tab==='partner')render()});pushSync();startMentionAlerts()}else{try{localStorage.removeItem('unem_gate_staff')}catch(e){}needLogin()}}catch(e){const m=String(e.message||e);if(/device_banned/i.test(m)){try{localStorage.removeItem('unem_student');localStorage.removeItem('unem_student_avatar')}catch(x){}me=null;needLogin();return}$('#main').innerHTML=`<div class="empty"><i class="fas fa-triangle-exclamation fa-2x"></i><p>${/community_api|PGRST202|schema cache/.test(m)?t('setupFail'):t('connFail')}</p></div>`}}
-window.addEventListener('unem:student',()=>{if(!me)boot()});   /* بعد دخول الطالب من البوابة */
+async function boot(){try{if(window.__UNEM_COMMUNITY_ACCESS__){const accessAllowed=await window.__UNEM_COMMUNITY_ACCESS__;if(accessAllowed!==true)return}if(window.UNEM_GATE?.guest()&&!localStorage.getItem('unem_gate_staff')){needLogin();return}const d=await api('me');if(d&&!d.need_register){me=d;cacheAvatar();if(me.admin){try{window.UNEM_GATE&&window.UNEM_GATE.staffPass&&window.UNEM_GATE.staffPass()}catch(e){}}applyLang();render();deepLink();cardNotice();loadMutes().then(()=>{bellUi();if(tab==='posts'||tab==='partner')render()});pushSync();startMentionAlerts()}else{try{localStorage.removeItem('unem_gate_staff')}catch(e){}needLogin()}}catch(e){const m=String(e.message||e);if(/device_banned/i.test(m)){try{localStorage.removeItem('unem_student');localStorage.removeItem('unem_student_avatar')}catch(x){}me=null;needLogin();return}$('#main').innerHTML=`<div class="empty"><i class="fas fa-triangle-exclamation fa-2x"></i><p>${/community_api|PGRST202|schema cache/.test(m)?t('setupFail'):t('connFail')}</p></div>`}}
+window.addEventListener('unem:student',e=>{if(!e.detail){me=null;clearInterval(timer);$('#main').replaceChildren()}});
 boot();
 </script></body></html>

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, newPage } from './helpers.mjs';
 
-const SUPABASE_STUB = `
+export const SUPABASE_STUB = `
 (function(){
   function proxy(){ const f=function(){return proxy()};
     return new Proxy(f,{get(t,k){ if(k==='then')return (res,rej)=>Promise.resolve({data:[],error:null,count:0}).then(res,rej);
@@ -16,6 +16,7 @@ const SUPABASE_STUB = `
 
 export async function loadApp(html, { extraRoutes, initScript } = {}) {
   const pg = await newPage({ viewport: { width: 390, height: 844 } });
+  await pg.addInitScript(() => sessionStorage.setItem('unem_guest','1'));
   if (initScript) await pg.addInitScript(initScript);
   pg.console = []; pg.failed = []; pg.loaded = [];
   pg.on('console', (m) => { if (m.type() === 'error') pg.console.push(m.text()); });

@@ -2,7 +2,7 @@
 
 <html dir="rtl" lang="ar">
 <head>
-<script src="/unem-gate.js"></script>
+<script src="/unem-gate.js?v=51"></script>
 <!-- Developer: Mohamed Dah Agove | Master IG M2 and curriculum enhancements -->
 <meta charset="utf-8"/>
 <meta name="author" content="Mohamed Dah Agove"/>
@@ -22,7 +22,7 @@
 <!-- طبقة الرفع الموحّدة: توقيع UNEM للـ PDF + ضغط ذكي + دعم Office والصور -->
 <script src="/legacy/app/01-upload-embedded.js?v=9a838a89ae"></script>
 <!-- مكتبة الرسوم البيانية للإحصائيات -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <!-- كود جوجل أناليتكس كدعم إضافي للمستقبل -->
 <script async="" src="https://www.googletagmanager.com/gtag/js?id=G-PDTFN9Y84M"></script>
 <script>
@@ -35,7 +35,7 @@
 <script id="unem-search-early">try{document.documentElement.classList.add("unem-search-off")}catch(e){}</script>
 <link rel="stylesheet" href="/legacy/app/css/02-favorites-header-home.css?v=aea04db986"/>
 
-<link rel="stylesheet" href="/legacy/app/union/portal.css?v=df0d6d3337">
+<link rel="stylesheet" href="/legacy/app/union/portal.css?v=85f8e380b4">
 </head>
 <body class="unem-portal">
 <!-- مقدمة ترحيبية متحركة عند دخول المنصة -->
@@ -115,6 +115,10 @@
 <div class="hw-hi"><span class="hw-emoji" id="hw-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 9 12 4 2 9l10 5 10-5Z"/><path d="M6 11.2V16c0 1.3 2.7 3 6 3s6-1.7 6-3v-4.8"/><path d="M22 9v6"/></svg></span><div class="hw-text"><span class="hw-kicker" id="hw-kicker"></span><b id="hw-line">مرحباً بك في منصة UNEM ISCAE</b><div class="hw-chips" id="hw-chips"></div><small id="hw-sub"></small></div></div>
 <div class="hw-stats" id="hw-stats" style="display:none"><div class="hw-visits" id="hw-visits" style="display:none" title="إجمالي زوار المنصة"><i class="fas fa-users" aria-hidden="true"></i><div><b id="hw-visits-n">0</b><small id="hw-visits-l">إجمالي زوار المنصة</small></div></div><div class="hw-visits" id="hw-regs" style="display:none" title="عدد المسجّلين في المنصة"><i class="fas fa-user-check" aria-hidden="true"></i><div><b id="hw-regs-n">0</b><small id="hw-regs-l">عدد المسجّلين في المنصة</small></div></div></div>
 </section>
+<nav class="student-access" aria-label="حساب الطالب">
+<a id="student-link" href="/login"><i aria-hidden="true" class="fas fa-user-graduate"></i> <span id="student-link-text">تسجيل الدخول</span></a>
+<button hidden id="student-exit" type="button"></button>
+</nav>
 <div class="portal-section"><h2 data-i18n="portal_services">الخدمات الطلابية</h2>
 <button type="button" class="fav-home-bar" id="fav-home-bar" onclick="openFavorites()" aria-label="المفضلة">
 <span class="fav-bar-icon"><svg aria-hidden="true" class="lucide lucide-bookmark" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /> </svg></span>
@@ -908,8 +912,8 @@
 <script id="mda-subject-descriptions" src="/legacy/app/07-mda-subject-descriptions.js?v=4c60815921"></script>
 <script id="unem-master-curriculum-enhancements" src="/legacy/app/08-master-curriculum-enhancements.js?v=b2cc85f288"></script>
 <link rel="stylesheet" href="/legacy/app/css/04-mda-responsive-schedules.css?v=a80de6a2eb"/>
-<script id="unem-sched-parser" src="/legacy/app/09-sched-parser.js?v=1675d89090"></script>
-<script id="unem-schedules-admin" src="/legacy/app/10-schedules-admin.js?v=8a564362a8"></script>
+<script id="unem-sched-parser" src="/legacy/app/09-sched-parser.js?v=4ea20c2fd1"></script>
+<script id="unem-schedules-admin" src="/legacy/app/10-schedules-admin.js?v=2120f06d3e"></script>
 <script id="mda-layer-js" src="/legacy/app/11-mda-layer.js?v=6b19006e3e"></script>
 <script id="unem-favorites" src="/legacy/app/12-favorites.js?v=471b260979"></script>
 <script id="unem-search-visibility" src="/legacy/app/13-search-visibility.js?v=e42ff26244"></script>
@@ -936,7 +940,12 @@ html:not([data-push-prompt="on"]) #push-onboarding-modal{display:none!important}
 </style>
 <script id="unem-prompts-guard">
 (function(){
-  var shared=null;
+  var shared=null, statsRequest=null;
+  // Counters and onboarding use the same public snapshot at startup.
+  window.unemReadStats=function(){
+    if(!statsRequest) statsRequest=Promise.resolve(supabaseClient.rpc('get_public_platform_stats')).finally(function(){statsRequest=null});
+    return statsRequest;
+  };
   function fetchFlags(){
     return new Promise(function(resolve){
       var HIDDEN={install:false,push:false,reset:0},tries=0,finished=false;
@@ -944,7 +953,7 @@ html:not([data-push-prompt="on"]) #push-onboarding-modal{display:none!important}
       setTimeout(function(){ done(HIDDEN); },10000);
       (function go(){
         if(typeof supabaseClient==='undefined'||!supabaseClient){ if(++tries<40) return setTimeout(go,250); return done(HIDDEN); }
-        supabaseClient.rpc('get_public_platform_stats').then(function(r){
+        window.unemReadStats().then(function(r){
           var d=r&&r.data; if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(e){} } if(Array.isArray(d)) d=d[0];
           if(!d||(r&&r.error)) return done(HIDDEN);
           done({install:d.show_install_prompt===true,push:d.show_push_prompt===true,reset:Number(d.prompts_reset_at)||0});
@@ -994,7 +1003,7 @@ html:not([data-push-prompt="on"]) #push-onboarding-modal{display:none!important}
   #main-menu>.home-welcome .hw-stats .hw-visits{flex:1 1 0!important;width:auto!important;min-width:0}
 }
 </style>
-<script id="home-welcome-script" src="/legacy/app/18-home-welcome.js?v=dcca4de81c"></script>
+<script id="home-welcome-script" src="/legacy/app/18-home-welcome.js?v=70b65fe788"></script>
 <div id="upload-preview-overlay" class="upload-preview-overlay hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="upload-preview-title">
   <section class="upload-preview-dialog">
     <header class="upload-preview-header"><h2 id="upload-preview-title">معاينة الملف</h2><button type="button" id="upload-preview-close" aria-label="إغلاق المعاينة">إغلاق</button></header>
@@ -1026,7 +1035,7 @@ html:not([data-push-prompt="on"]) #push-onboarding-modal{display:none!important}
   }
 </style>
 <link rel="stylesheet" href="/legacy/app/css/06-operations.css?v=e173941750"/>
-<script src="/legacy/app/19-operations.js?v=986e9e12b7"></script>
+<script src="/legacy/app/19-operations.js?v=fe83c99a5f"></script>
 <script>
 (function(){
  document.getElementById('main-menu').addEventListener('keydown',e=>{

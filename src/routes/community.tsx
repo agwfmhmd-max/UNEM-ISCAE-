@@ -1,17 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import communityHtml from "../legacy/community.html?raw";
+import html from "../legacy/community.html?raw";
+import { legacyHtmlResponse } from "../lib/legacy-html-response";
 
-// مجتمع الطلاب — مسار مستقل مثل /emplois و /moyenne.
 export const Route = createFileRoute("/community")({
   server: {
     handlers: {
-      GET: () =>
-        new Response(communityHtml, {
-          headers: {
-            "content-type": "text/html; charset=utf-8",
-            "cache-control": "no-store",
-          },
-        }),
+      GET: () => {
+        const response = legacyHtmlResponse(html);
+        response.headers.set("X-Robots-Tag", "noindex, nofollow");
+        response.headers.set("Referrer-Policy", "same-origin");
+        return response;
+      },
     },
   },
 });

@@ -20,10 +20,10 @@ export default async function run() {
         const out = await handler(body);
         return r.fulfill({ status: out.http || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(out.body) });
       }
-      if (u.endsWith('/community')) return r.fulfill({ status: 200, contentType: 'text/html', body: '<html><head><meta charset="utf-8"></head><body></body></html>' });
+      if (u.endsWith('/login') || u==='http://localhost/') return r.fulfill({ status: 200, contentType: 'text/html', body: '<html><head><meta charset="utf-8"></head><body></body></html>' });
       return r.fulfill({ status: 200, body: '' });
     });
-    await pg.goto('http://localhost/community');   // البوابة تطلب التسجيل في صفحة المجتمع فقط
+    await pg.goto('http://localhost/login');   // نموذج واحد للمنصة
     await pg.addScriptTag({ content: gate });
     await pg.waitForSelector('#ug-form', { timeout: 5000 });
     return pg;
@@ -38,7 +38,7 @@ export default async function run() {
   });
   await pg.fill('#ug-name', 'Mohamed Dah Agove'); await pg.fill('#ug-reg', 'I21567');
   await pg.click('#ug-go');
-  await pg.waitForFunction(() => !document.getElementById('ug-form'), null, { timeout: 5000 });
+  await pg.waitForURL('http://localhost/');
   const stu = await pg.evaluate(() => JSON.parse(localStorage.getItem('unem_student') || 'null'));
   s.check('الدخول يحفظ الطالب ويزيل شاشة البوابة', stu && stu.status === 'approved' && stu.reg === 'I21567' && stu.level === 'L3', stu);
   s.eq('تسلسل الاستدعاءات: lookup ثم login', pg.rpcCalls.map((c) => c.p_action).filter((a) => a !== 'status'), ['lookup', 'login']);
@@ -71,7 +71,7 @@ export default async function run() {
   s.check('إنشاء الحساب يرسل الاسم والرقم والتخصص والمستوى', create && create.p_args.name === 'New Student' && create.p_args.reg === 'I18077' && create.p_args.spec === 'FC' && create.p_args.level === 'L1', create);
   s.check('شاشة «بانتظار موافقة المشرف»', true);
   approved = true; await pg.click('#ug-chk');
-  await pg.waitForFunction(() => !document.getElementById('ug-chk'), null, { timeout: 5000 });
+  await pg.waitForURL('http://localhost/');
   s.eq('بعد الموافقة يدخل الطالب', await pg.evaluate(() => JSON.parse(localStorage.getItem('unem_student') || '{}').status), 'approved');
   await pg.context().close();
 

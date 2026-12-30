@@ -1011,3 +1011,27 @@ html body.unem-portal #main-menu > #home-welcome.home-welcome {
   margin: 18px auto 24px !important;
   width: 100% !important;
 }
+
+.unem-portal .student-access {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-block: 14px;
+  font: 700 0.9rem/1.5 var(--uni-font);
+}
+.student-access a, .student-access button {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.student-access a { color: white; background: #086344 }
+.student-access button { color: var(--uni-text); border: 1px solid var(--uni-rule); background: var(--uni-surface) }
+.student-access button[hidden] { display: none }
+.student-access a:hover { background: #094e38 }

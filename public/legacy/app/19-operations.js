@@ -156,16 +156,43 @@ window.UNEMOperations = (() => {
             return;
           saving = true;
           try {
-            await request(
-              supabaseClient.rpc("save_supervisor", {
-                p_email: target,
-                p_grants: Object.fromEntries(
-                  Object.entries(inputs).map(([k, v]) => [k, v.checked]),
-                ),
-                p_suspend: suspend,
-                p_expected: row?.updated_at ?? null,
-              }),
+            const grants = Object.fromEntries(
+              Object.entries(inputs).map(([k, v]) => [k, v.checked]),
             );
+            const saved = await supabaseClient.rpc("save_supervisor", {
+              p_email: target,
+              p_grants: grants,
+              p_suspend: suspend,
+              p_expected: row?.updated_at ?? null,
+            });
+            if (saved.error?.code === "PGRST202" && isAdmin() && !suspend && !row?.suspended) {
+              // Older installations use the original admin-only, RLS-protected upsert.
+              const legacy = Object.fromEntries(
+                Object.entries(grants).filter(([key]) =>
+                  row
+                    ? Object.hasOwn(row, key)
+                    : ![
+                        "manage_community",
+                        "manage_registrations",
+                        "manage_supervisors",
+                        "view_audit",
+                        "manage_automations",
+                      ].includes(key),
+                ),
+              );
+              if (Object.keys(grants).some((key) => grants[key] && !Object.hasOwn(legacy, key)))
+                throw Error(
+                  tr(
+                    "يلزم تحديث صلاحيات قاعدة البيانات أولاً.",
+                    "Mettez à jour les droits de la base de données.",
+                  ),
+                );
+              await request(
+                supabaseClient
+                  .from("supervisor_permissions")
+                  .upsert({ email: target, ...legacy }, { onConflict: "email" }),
+              );
+            } else if (saved.error) throw saved.error;
             await rights();
             document.getElementById("op-status").textContent = tr(
               "حُفظ التغيير.",

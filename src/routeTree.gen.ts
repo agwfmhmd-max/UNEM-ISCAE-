@@ -13,14 +13,18 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CardAdminRouteImport } from './routes/card-admin'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as EmploisRouteImport } from './routes/emplois'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as MembershipAdminRouteImport } from './routes/membership-admin'
 import { Route as MoyenneRouteImport } from './routes/moyenne'
 import { Route as ResultatsRouteImport } from './routes/resultats'
 import { Route as ScanCardRouteImport } from './routes/scan-card'
+import { Route as StudentRouteImport } from './routes/student'
 import { Route as VerifyCardRouteImport } from './routes/verify-card'
+import { Route as ApiStudentRouteImport } from './routes/api/student'
 import { Route as ApiWebProxyRouteImport } from './routes/api/web-proxy'
 import { Route as ApiPublicOfficialRouteImport } from './routes/api/public/official'
+import { Route as ApiPublicSchedulesRouteImport } from './routes/api/public/schedules'
 import { Route as ApiPublicCloudinaryConfigRouteImport } from './routes/api/public/cloudinary/config'
 import { Route as ApiPublicCloudinaryDestroyRouteImport } from './routes/api/public/cloudinary/destroy'
 import { Route as ApiPublicCloudinarySignRouteImport } from './routes/api/public/cloudinary/sign'
@@ -51,6 +55,11 @@ const EmploisRoute = EmploisRouteImport.update({
   path: '/emplois',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MembershipRoute = MembershipRouteImport.update({
   id: '/membership',
   path: '/membership',
@@ -76,9 +85,19 @@ const ScanCardRoute = ScanCardRouteImport.update({
   path: '/scan-card',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudentRoute = StudentRouteImport.update({
+  id: '/student',
+  path: '/student',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VerifyCardRoute = VerifyCardRouteImport.update({
   id: '/verify-card',
   path: '/verify-card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStudentRoute = ApiStudentRouteImport.update({
+  id: '/api/student',
+  path: '/api/student',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiWebProxyRoute = ApiWebProxyRouteImport.update({
@@ -89,6 +108,11 @@ const ApiWebProxyRoute = ApiWebProxyRouteImport.update({
 const ApiPublicOfficialRoute = ApiPublicOfficialRouteImport.update({
   id: '/api/public/official',
   path: '/api/public/official',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSchedulesRoute = ApiPublicSchedulesRouteImport.update({
+  id: '/api/public/schedules',
+  path: '/api/public/schedules',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCloudinaryConfigRoute =
@@ -144,14 +168,18 @@ export interface FileRoutesByFullPath {
   '/card-admin': typeof CardAdminRoute
   '/community': typeof CommunityRoute
   '/emplois': typeof EmploisRoute
+  '/login': typeof LoginRoute
   '/membership': typeof MembershipRoute
   '/membership-admin': typeof MembershipAdminRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
   '/scan-card': typeof ScanCardRoute
+  '/student': typeof StudentRoute
   '/verify-card': typeof VerifyCardRoute
+  '/api/student': typeof ApiStudentRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
   '/api/public/official': typeof ApiPublicOfficialRoute
+  '/api/public/schedules': typeof ApiPublicSchedulesRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
   '/api/public/cloudinary/sign': typeof ApiPublicCloudinarySignRoute
@@ -167,14 +195,18 @@ export interface FileRoutesByTo {
   '/card-admin': typeof CardAdminRoute
   '/community': typeof CommunityRoute
   '/emplois': typeof EmploisRoute
+  '/login': typeof LoginRoute
   '/membership': typeof MembershipRoute
   '/membership-admin': typeof MembershipAdminRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
   '/scan-card': typeof ScanCardRoute
+  '/student': typeof StudentRoute
   '/verify-card': typeof VerifyCardRoute
+  '/api/student': typeof ApiStudentRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
   '/api/public/official': typeof ApiPublicOfficialRoute
+  '/api/public/schedules': typeof ApiPublicSchedulesRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
   '/api/public/cloudinary/sign': typeof ApiPublicCloudinarySignRoute
@@ -191,14 +223,18 @@ export interface FileRoutesById {
   '/card-admin': typeof CardAdminRoute
   '/community': typeof CommunityRoute
   '/emplois': typeof EmploisRoute
+  '/login': typeof LoginRoute
   '/membership': typeof MembershipRoute
   '/membership-admin': typeof MembershipAdminRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
   '/scan-card': typeof ScanCardRoute
+  '/student': typeof StudentRoute
   '/verify-card': typeof VerifyCardRoute
+  '/api/student': typeof ApiStudentRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
   '/api/public/official': typeof ApiPublicOfficialRoute
+  '/api/public/schedules': typeof ApiPublicSchedulesRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
   '/api/public/cloudinary/sign': typeof ApiPublicCloudinarySignRoute
@@ -216,14 +252,18 @@ export interface FileRouteTypes {
     | '/card-admin'
     | '/community'
     | '/emplois'
+    | '/login'
     | '/membership'
     | '/membership-admin'
     | '/moyenne'
     | '/resultats'
     | '/scan-card'
+    | '/student'
     | '/verify-card'
+    | '/api/student'
     | '/api/web-proxy'
     | '/api/public/official'
+    | '/api/public/schedules'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
     | '/api/public/cloudinary/sign'
@@ -239,14 +279,18 @@ export interface FileRouteTypes {
     | '/card-admin'
     | '/community'
     | '/emplois'
+    | '/login'
     | '/membership'
     | '/membership-admin'
     | '/moyenne'
     | '/resultats'
     | '/scan-card'
+    | '/student'
     | '/verify-card'
+    | '/api/student'
     | '/api/web-proxy'
     | '/api/public/official'
+    | '/api/public/schedules'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
     | '/api/public/cloudinary/sign'
@@ -262,14 +306,18 @@ export interface FileRouteTypes {
     | '/card-admin'
     | '/community'
     | '/emplois'
+    | '/login'
     | '/membership'
     | '/membership-admin'
     | '/moyenne'
     | '/resultats'
     | '/scan-card'
+    | '/student'
     | '/verify-card'
+    | '/api/student'
     | '/api/web-proxy'
     | '/api/public/official'
+    | '/api/public/schedules'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
     | '/api/public/cloudinary/sign'
@@ -286,14 +334,18 @@ export interface RootRouteChildren {
   CardAdminRoute: typeof CardAdminRoute
   CommunityRoute: typeof CommunityRoute
   EmploisRoute: typeof EmploisRoute
+  LoginRoute: typeof LoginRoute
   MembershipRoute: typeof MembershipRoute
   MembershipAdminRoute: typeof MembershipAdminRoute
   MoyenneRoute: typeof MoyenneRoute
   ResultatsRoute: typeof ResultatsRoute
   ScanCardRoute: typeof ScanCardRoute
+  StudentRoute: typeof StudentRoute
   VerifyCardRoute: typeof VerifyCardRoute
+  ApiStudentRoute: typeof ApiStudentRoute
   ApiWebProxyRoute: typeof ApiWebProxyRoute
   ApiPublicOfficialRoute: typeof ApiPublicOfficialRoute
+  ApiPublicSchedulesRoute: typeof ApiPublicSchedulesRoute
   ApiPublicCloudinaryConfigRoute: typeof ApiPublicCloudinaryConfigRoute
   ApiPublicCloudinaryDestroyRoute: typeof ApiPublicCloudinaryDestroyRoute
   ApiPublicCloudinarySignRoute: typeof ApiPublicCloudinarySignRoute
@@ -335,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmploisRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/membership': {
       id: '/membership'
       path: '/membership'
@@ -370,11 +429,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScanCardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/student': {
+      id: '/student'
+      path: '/student'
+      fullPath: '/student'
+      preLoaderRoute: typeof StudentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/verify-card': {
       id: '/verify-card'
       path: '/verify-card'
       fullPath: '/verify-card'
       preLoaderRoute: typeof VerifyCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/student': {
+      id: '/api/student'
+      path: '/api/student'
+      fullPath: '/api/student'
+      preLoaderRoute: typeof ApiStudentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/web-proxy': {
@@ -389,6 +462,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/official'
       fullPath: '/api/public/official'
       preLoaderRoute: typeof ApiPublicOfficialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/schedules': {
+      id: '/api/public/schedules'
+      path: '/api/public/schedules'
+      fullPath: '/api/public/schedules'
+      preLoaderRoute: typeof ApiPublicSchedulesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/cloudinary/config': {
@@ -462,14 +542,18 @@ const rootRouteChildren: RootRouteChildren = {
   CardAdminRoute: CardAdminRoute,
   CommunityRoute: CommunityRoute,
   EmploisRoute: EmploisRoute,
+  LoginRoute: LoginRoute,
   MembershipRoute: MembershipRoute,
   MembershipAdminRoute: MembershipAdminRoute,
   MoyenneRoute: MoyenneRoute,
   ResultatsRoute: ResultatsRoute,
   ScanCardRoute: ScanCardRoute,
+  StudentRoute: StudentRoute,
   VerifyCardRoute: VerifyCardRoute,
+  ApiStudentRoute: ApiStudentRoute,
   ApiWebProxyRoute: ApiWebProxyRoute,
   ApiPublicOfficialRoute: ApiPublicOfficialRoute,
+  ApiPublicSchedulesRoute: ApiPublicSchedulesRoute,
   ApiPublicCloudinaryConfigRoute: ApiPublicCloudinaryConfigRoute,
   ApiPublicCloudinaryDestroyRoute: ApiPublicCloudinaryDestroyRoute,
   ApiPublicCloudinarySignRoute: ApiPublicCloudinarySignRoute,

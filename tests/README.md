@@ -5,7 +5,7 @@
 ```bash
 cd tests
 npm install && npx playwright install chromium
-npm test                       # كل اختبارات الواجهة (10 مجموعات)
+npm test                       # كل اختبارات الواجهة (11 مجموعة)
 PGURL=postgres://postgres@localhost/postgres npm test     # + اختبارات قاعدة البيانات
 ```
 
@@ -40,3 +40,8 @@ npm run test:classifier
 ```
 
 يُستخدم رابط الإنتاج `https://unem-iscae2-test.vercel.app/api/public/upload/classify` افتراضياً. يمكن اختبار نشر آخر عبر `CLASSIFIER_API_URL`. الصيغ المقبولة JPG وPNG وWebP، والحد الأقصى 6 MiB. لا تُدرج رمز الجلسة في الأوامر المحفوظة أو السجلات؛ استخدم متغير بيئة آمن.
+
+
+## فضاء الطالب
+
+يشمل الاختبار `student-space` استمرار الجلسة بين المجتمع والرئيسية والملف، دخول الضيف، تسجيل الخروج، النتائج والجدول ومجموعات الدراسة على الهاتف والحاسوب. بعد بناء Vercel شغّل `node tests/api/student.mjs` من جذر المشروع لفحص عزل النتائج وتزامن الطلبات ببيانات تجريبية.

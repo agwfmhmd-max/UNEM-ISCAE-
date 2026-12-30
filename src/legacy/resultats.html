@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" dir="ltr">
 <head>
-<script src="/unem-gate.js"></script>
+<script src="/unem-gate.js?v=51"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ISCAE Résultats</title>
@@ -2158,8 +2158,26 @@ body.fp-open{ overflow:hidden !important; }
                     <div class="as-title"> الرفع التلقائي من ISCAE</div>
                     <span style="width:60px;"></span>
                 </div>
-                <div class="as-body"><div class="as-card"><a href="/#official-review" class="admin-btn" style="display:block;background:#0f5132;color:white;padding:16px">فتح سجل الفحص ومراجعة الوثائق في لوحة المنصة</a></div></div>
+                <div class="as-body">
+                    <div class="as-card"><a href="/#official-review" class="admin-btn" style="display:block;background:#0f5132;color:white;padding:16px">فتح سجل الفحص ومراجعة الوثائق في لوحة المنصة</a></div>
+                    <div class="as-card">
+                        <p style="font-size:0.9rem; color:#475569; margin:0 0 12px 0; line-height:1.7;">
+                            يفحص <b>iscae.mr/resultats</b> كل 20 ثانية. عند ظهور نتائج Semestre أو Résultat Annuel جديدة (غير موجودة في النظام، ومنشورة خلال آخر 14 يوماً) يتم تنزيلها ومعالجتها ورفعها بنفس خط الرفع الجماعي، ويظهر تقرير الفحص هنا للمشرف.
+                            <br> يعمل ما دامت هذه الصفحة مفتوحة وأنت مسجّل كمشرف.
+                        </p>
+                        <label style="display:flex; align-items:center; gap:8px; font-weight:800; margin-bottom:10px;">
+                            <input type="checkbox" id="as-enabled" onchange="UnemAutoSync.setEnabled(this.checked)"> تفعيل المراقبة التلقائية (كل 20 ثانية)
+                        </label>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="admin-btn" style="background:#0ea5e9; color:#fff;" onclick="UnemAutoSync.runNow()"> فحص الآن</button>
+                            <button type="button" class="admin-btn" style="background:#64748b; color:#fff;" onclick="UnemAutoSync.copyReport()"> نسخ تقرير الفحص</button>
+                        </div>
+                        <div id="as-status" style="margin-top:12px; font-weight:700; font-size:0.9rem;">—</div>
+                        <div id="as-log" style="margin-top:10px; font-size:0.8rem; max-height:300px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px;"></div>
+                    </div>
+                </div>
             </div>
+
             <!-- ===================== FULL-PAGE SHEET: BULK UPLOAD ===================== -->
             <div id="sheet-bulk-upload" class="admin-sheet">
                 <div class="as-header as-hdr-upload">
@@ -11778,24 +11796,19 @@ body.fp-open .site-footer { visibility: hidden; }
 </style>
 
 <script id="unem-auto-results">
-/* UNEM ISCAE — الطالب المسجَّل في المجتمع: يُملأ رقم تسجيله ويُنفَّذ البحث عن نتائجه مباشرة عند دخول القسم. */
+/* UNEM ISCAE — الطالب المسجَّل في المنصة: يُملأ رقم تسجيله ويُنفَّذ البحث عن نتائجه مباشرة عند دخول القسم. */
 (function () {
   'use strict';
   var done = false, tries = 0;
-  function student() {
-    try {
-      var s = JSON.parse(localStorage.getItem('unem_student') || 'null');
-      if (s && s.status === 'approved' && s.reg && String(s.reg).trim()) return s;
-    } catch (e) {}
-    return null;
-  }
+  var verified = null;
+  function student() { return verified; }
   function note(reg) {
     var form = document.getElementById('searchForm');
     if (!form || document.getElementById('unem-auto-note')) return;
     var n = document.createElement('div');
     n.id = 'unem-auto-note';
     n.style.cssText = 'margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:.82rem;font-weight:700;text-align:center';
-    n.textContent = '✅ تم البحث تلقائياً برقم تسجيلك: ' + reg;
+    n.textContent = (document.documentElement.lang === 'fr' ? 'Recherche avec votre matricule ' : 'تم البحث برقم تسجيلك ') + reg;
     form.appendChild(n);
   }
   function run() {
@@ -11803,6 +11816,7 @@ body.fp-open .site-footer { visibility: hidden; }
     var s = student();
     if (!s) return;
     var input = document.getElementById('matricule');
+    if (input && input.value && input.value !== s.reg) return;
     if (!input || typeof window.searchAllSemesters !== 'function') {
       if (++tries < 60) setTimeout(run, 250);
       return;
@@ -11821,11 +11835,12 @@ body.fp-open .site-footer { visibility: hidden; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
   window.addEventListener('load', run);
-  window.addEventListener('unem:student', run);
+  window.UNEM_GATE?.ready.then(function(account) { if (account?.status === 'approved') { verified = account; run(); } });
 })();
 </script>
 
 
+<script defer src="/legacy/results-sync.js?v=dbfaef94a4"></script>
 <script id="success-stats-privacy-friction">
 (function(){
   function modalOpen(){const m=document.getElementById('succ-modal');return !!m&&getComputedStyle(m).display!=='none';}

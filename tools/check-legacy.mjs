@@ -45,6 +45,8 @@ if (fix) {
 }
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+for (const f of ['unem-gate.js', 'student.js', 'sw.js']) syntax(f, fs.readFileSync(path.join(root,'public',f),'utf8'));
+css('student.css', fs.readFileSync(path.join(root,'public/student.css'),'utf8'));
 for (const f of walk(path.join(root, 'public/legacy')).filter((x) => x.endsWith('.js'))) syntax(path.relative(root, f), fs.readFileSync(f, 'utf8'));
 for (const f of walk(path.join(root, 'public/legacy')).filter((x) => x.endsWith('.css'))) css(path.relative(root, f), fs.readFileSync(f, 'utf8'));
 for (const f of fs.readdirSync(path.join(root, 'src/legacy')).filter((x) => x.endsWith('.html'))) {

@@ -5,7 +5,7 @@ var loading=null;
 function load(){
   if(window.UNEMSchedAdmin)return Promise.resolve();
   if(loading)return loading;
-  loading=new Promise(function(res,rej){var s=document.createElement('script');s.src='/unem-schedules-admin.js?v=31';s.onload=res;s.onerror=function(){loading=null;rej(new Error('load'));};document.head.appendChild(s);});
+  loading=new Promise(function(res,rej){var s=document.createElement('script');s.src='/unem-schedules-admin.js?v=32';s.onload=res;s.onerror=function(){loading=null;rej(new Error('load'));};document.head.appendChild(s);});
   return loading;
 }
 window.openSchedulesAdmin=function(){

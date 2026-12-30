@@ -1,8 +1,8 @@
 
 /* UNEM ISCAE — ترحيب الطالب بالاسم المسجَّل في المجتمع + إجمالي زوار المنصة. Developer: MDA */
 (function(){'use strict';
-var T={ar:{hello:'مرحباً بك في منصة UNEM ISCAE',helloName:'مرحباً بك',kick:'مرحباً بك',welcomeSub:'يسعدنا وجودك معنا — اطّلع على الملخصات والنتائج والجداول والمجتمع.',guestSub:'سجّل في مجتمع الطلاب ليظهر اسمك هنا.',membershipGuestSub:'تحقق من بطاقة انتسابك السنوية من زر الانتساب.',visits:'إجمالي زوار المنصة',regs:'عدد المسجّلين في المنصة'},
-fr:{hello:'Bienvenue sur la plateforme UNEM ISCAE',helloName:'Bienvenue',kick:'Bienvenue',welcomeSub:'Ravis de vous revoir — résumés, résultats, emplois du temps et communauté.',guestSub:'Inscrivez-vous à la communauté pour voir votre nom ici.',membershipGuestSub:'Vérifiez votre carte d’adhésion annuelle depuis le bouton d’adhésion.',visits:'Total des visiteurs de la plateforme',regs:'Étudiants inscrits sur la plateforme'}};
+var T={ar:{hello:'مرحباً بك في منصة UNEM ISCAE',helloName:'مرحباً بك',kick:'مرحباً بك',welcomeSub:'يسعدنا وجودك معنا — اطّلع على الملخصات والنتائج والجداول والمجتمع.',guestSub:'سجّل دخولك إلى المنصة للاطلاع على نتائجك وجدولك.',membershipGuestSub:'تحقق من بطاقة انتسابك السنوية من زر الانتساب.',visits:'إجمالي زوار المنصة',regs:'عدد المسجّلين في المنصة'},
+fr:{hello:'Bienvenue sur la plateforme UNEM ISCAE',helloName:'Bienvenue',kick:'Bienvenue',welcomeSub:'Ravis de vous revoir — résumés, résultats, emplois du temps et communauté.',guestSub:'Connectez-vous pour consulter vos résultats et votre emploi du temps.',membershipGuestSub:'Vérifiez votre carte d’adhésion annuelle depuis le bouton d’adhésion.',visits:'Total des visiteurs de la plateforme',regs:'Étudiants inscrits sur la plateforme'}};
 var visits=null,regs=null,flags={v:true,r:true},reportStatus=null,reportLoading=false;
 function reportNoticeKey(r){return r&&r.id&&r.status?'unem_report_notice:'+String(r.id)+':'+String(r.status):''}
 function reportNoticeSeen(r){var k=reportNoticeKey(r);if(!k)return false;try{return localStorage.getItem(k)==='1'}catch(e){return false}}
@@ -53,6 +53,15 @@ function syncAvatar(n){
 function fmt(n){try{return Number(n).toLocaleString(lang()==='fr'?'fr-FR':'en-US')}catch(e){return String(n)}}
 function render(){
   var l=lang(),t=T[l],box=$('home-welcome');if(!box)return;
+  var access=$('student-link'), exit=$('student-exit'), account=student();
+  if(access && exit){
+    access.href=account?'/student':'/login';
+    var label=account?(l==='fr'?'Mon espace étudiant':'فضائي الدراسي'):(l==='fr'?'Se connecter':'تسجيل الدخول');
+    if($('student-link-text').textContent!==label)$('student-link-text').textContent=label;
+    exit.hidden=!account;
+    exit.textContent=l==='fr'?'Déconnexion':'تسجيل الخروج';
+    exit.onclick=function(){exit.disabled=true;window.UNEM_GATE.logout()};
+  }
   var st=student(),line=$('hw-line'),sub=$('hw-sub'),av=$('hw-avatar'),kick=$('hw-kicker'),chips=$('hw-chips');
   if(!av.__cap)av.__cap=av.innerHTML;
   if(st){
@@ -82,8 +91,8 @@ function countTo(key,to){
   var el=$(key==='regs'?'hw-regs-n':'hw-visits-n'),from=0,t0=null,dur=900;if(!el)return;
   function set(x){if(key==='regs')regs=x;else visits=x}
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){set(to);render();return}
-  function step(ts){if(t0===null)t0=ts;var p=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-p,3);set(Math.round(from+(to-from)*e));render();if(p<1)requestAnimationFrame(step)}
-  requestAnimationFrame(step);
+  function step(ts){if(t0===null)t0=ts;var p=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-p,3);set(Math.round(from+(to-from)*e));if(el)el.textContent=fmt(key==='regs'?regs:visits);if(p<1)requestAnimationFrame(step)}
+  set(from);requestAnimationFrame(step);
 }
 function countUp(to){countTo('visits',to)}
 function applyStats(o){
@@ -108,7 +117,7 @@ function loadVisits(){
   var tries=0;(function go(){
     if(typeof supabaseClient==='undefined'||!supabaseClient){if(++tries<20)return setTimeout(go,500);return}
     var retry=function(){if(++tries<6)setTimeout(go,2500)};
-    supabaseClient.rpc('get_public_platform_stats').then(function(r){
+    (window.unemReadStats?window.unemReadStats():supabaseClient.rpc('get_public_platform_stats')).then(function(r){
       if(r.error||!r.data){legacyVisits(retry);return}
       var d=r.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){}}if(Array.isArray(d))d=d[0];
       if(!d){legacyVisits(retry);return}
@@ -131,7 +140,7 @@ function init(){
   document.querySelectorAll('.community-card,#membership-top-cta').forEach(function(el){promptObserver.observe(el,{attributes:true,attributeFilter:['class','hidden','style']})});
   window.addEventListener('unem:student',function(){render();syncAvatar()});
   window.addEventListener('unem:avatar',function(){render()});
-  window.addEventListener('pageshow',function(){render();syncAvatar();loadReportStatus()});
+  window.addEventListener('pageshow',function(e){if(e.persisted){render();syncAvatar();loadReportStatus()}});
   var lastSync=Date.now();
   function softSync(){if(Date.now()-lastSync<15000)return;lastSync=Date.now();syncAvatar()}
   document.addEventListener('visibilitychange',function(){if(!document.hidden)softSync()});

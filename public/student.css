@@ -1,0 +1,449 @@
+@font-face {
+  font-family: Union;
+  src: url(/legacy/app/union/alexandria-arabic-wght-normal.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: Union;
+  src: url(/legacy/app/union/manrope-latin-wght-normal.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  font-family: Union, Tahoma, sans-serif;
+  line-height: 1.65;
+  background: #f4f7f5;
+  --ink: #0e3d30;
+  --dim: #52685f;
+  --line: #dce8e2;
+  --paper: #fff;
+  --tint: #edf7f1;
+  --accent: #066746;
+  color: var(--ink);
+}
+body {
+  margin: 0;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+button,
+select {
+  font: inherit;
+  cursor: pointer;
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 15px;
+  min-height: 44px;
+}
+:focus-visible {
+  outline: 3px solid #e1a127;
+  outline-offset: 3px;
+}
+.entry {
+  background: #074835;
+  color: #fff;
+  min-height: 100dvh;
+}
+html #unem-gate {
+  background:
+    radial-gradient(ellipse at 78% 5%, #116949 0, transparent 55%),
+    linear-gradient(125deg, #063527, #075440);
+  font-family: Union, Tahoma, sans-serif;
+  align-items: safe center;
+  padding: 24px 14px;
+}
+html #unem-gate::before,
+.identity::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: repeating-radial-gradient(
+    ellipse at 0 115%,
+    transparent 0 28px,
+    #f1d79327 29px,
+    transparent 30px 48px
+  );
+  mask-image: linear-gradient(45deg, black, transparent 70%);
+}
+html #unem-gate .g-card {
+  position: relative;
+  max-width: 100%;
+  width: 452px;
+  border-radius: 24px;
+  padding: 28px 32px 22px;
+  color: var(--ink);
+  box-shadow: 0 22px 70px #002d2650;
+  border-top: 4px solid #ebb642;
+}
+html #unem-gate .g-logo {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+  box-shadow: none;
+  border-radius: 50%;
+}
+html #unem-gate h2 {
+  font-size: 1.35rem;
+  margin: 8px 0;
+  line-height: 1.45;
+}
+html #unem-gate p.s {
+  font-size: 0.84rem;
+  line-height: 1.8;
+  max-width: 37em;
+  margin-inline: auto;
+}
+html #unem-gate .g-btn:not(.alt) {
+  background: #076347;
+  box-shadow: none;
+}
+html #unem-gate .g-btn:not(.alt):hover {
+  background: #084e39;
+}
+html #unem-gate .g-btn {
+  font-size: 0.93rem;
+  min-height: 46px;
+  padding: 12px;
+}
+html #unem-gate #ug-guest {
+  font-size: 0.86rem;
+  border-color: #9bbcb0;
+  margin-top: 16px;
+}
+html #unem-gate label {
+  margin-top: 14px;
+}
+html #unem-gate input {
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+html #unem-gate .g-link {
+  min-height: 42px;
+  padding-inline: 6px;
+  border: 0;
+}
+html #unem-gate .g-top {
+  margin-top: 8px;
+}
+html #unem-gate.dk .g-note {
+  color: #cbd5e1;
+}
+html #unem-gate #ug-name {
+  direction: ltr;
+}
+.space.night {
+  background: #0c201c;
+  --paper: #132e26;
+  --ink: #f3faf6;
+  --tint: #1f3b32;
+  --dim: #c2d4cd;
+  --line: #345149;
+  --accent: #8cdfbc;
+  color: var(--ink);
+  color-scheme: dark;
+}
+.space {
+  min-height: 100dvh;
+  font-size: 0.94rem;
+}
+.space header,
+.space main {
+  width: min(94%, 1020px);
+  margin: auto;
+}
+.space main {
+  padding-bottom: 70px;
+}
+header,
+nav,
+.brand,
+.identity,
+.heading,
+.grade,
+.lesson,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header,
+.identity,
+.grade {
+  justify-content: space-between;
+}
+header {
+  padding: 20px 0;
+}
+.brand {
+  font-size: 1.13rem;
+  gap: 10px;
+  color: var(--ink);
+  direction: ltr;
+}
+.brand span {
+  color: var(--accent);
+}
+header nav {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.identity {
+  border-radius: 24px;
+  background: linear-gradient(120deg, #064031, #0f7250);
+  position: relative;
+  color: white;
+  padding: 30px 34px;
+  isolation: isolate;
+  overflow: hidden;
+}
+.identity::before {
+  z-index: -1;
+}
+.identity h1 {
+  color: #ffda83;
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+.identity h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 3.7vw, 2rem);
+  line-height: 1.4;
+  text-align: inherit;
+}
+.identity p {
+  margin: 6px 0 0;
+  color: #d5f4e7;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  text-align: inherit;
+}
+.identity > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+[dir="rtl"] .identity h2,
+[dir="rtl"] .identity p {
+  text-align: right;
+}
+.identity button {
+  background: #ffffff0b;
+  border-color: #ffffff66;
+  font-size: 0.8rem;
+  flex: none;
+}
+.identity button:hover {
+  background: #ffffff21;
+}
+.sections {
+  display: none;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 20px;
+}
+.panel {
+  scroll-margin-top: 14px;
+  padding: 24px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 8px 28px #103c3205;
+  overflow-wrap: anywhere;
+}
+.heading {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+  margin-bottom: 8px;
+}
+.heading h2 {
+  font-size: 1.16rem;
+  margin: 0;
+}
+.heading svg {
+  width: 28px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.panel small,
+.panel p,
+.lesson,
+.filters {
+  color: var(--dim);
+  font-size: 0.84rem;
+}
+.panel small {
+  display: block;
+  line-height: 1.6;
+}
+.panel p {
+  line-height: 1.95;
+}
+.grade {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  direction: inherit;
+}
+.mark {
+  text-align: center;
+  min-width: 88px;
+  background: var(--tint);
+  border-radius: 12px;
+  padding: 5px 10px;
+}
+.mark strong {
+  font-size: 1.2rem;
+  color: var(--accent);
+}
+.filters {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.filters label {
+  flex: auto;
+  padding-top: 8px;
+}
+.filters select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.schedule-card {
+  padding-top: 14px;
+}
+.schedule-card small {
+  margin-bottom: 14px;
+}
+.schedule-card a,
+.more {
+  display: block;
+  color: var(--accent);
+  padding: 12px;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+  border-radius: 12px;
+  margin-top: 14px;
+  background: var(--tint);
+}
+.more {
+  background: transparent;
+  border: 1px solid var(--line);
+}
+details {
+  border-bottom: 1px solid var(--line);
+  font-size: 0.87rem;
+}
+summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+  padding: 13px 0;
+}
+.lesson {
+  padding: 6px 0 12px;
+  align-items: baseline;
+}
+.lesson b {
+  white-space: nowrap;
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  .space header,
+  .space main {
+    width: 92%;
+  }
+  header {
+    padding: 14px 0;
+    gap: 6px;
+  }
+  .brand {
+    font-size: 0.94rem;
+    gap: 6px;
+  }
+  .brand img {
+    width: 36px;
+    height: 36px;
+  }
+  header nav {
+    gap: 10px;
+    font-size: 0.8rem;
+  }
+  header button {
+    padding-inline: 11px;
+  }
+  .identity {
+    display: block;
+    padding: 20px;
+    border-radius: 18px;
+  }
+  .identity button {
+    margin-top: 14px;
+    font-size: 0.79rem;
+    padding: 7px 13px;
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 0;
+  }
+  .sections {
+    display: flex;
+    gap: 6px;
+    padding: 8px 0;
+    justify-content: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .sections a {
+    padding: 12px 8px;
+    text-align: center;
+    flex: auto;
+  }
+  .panel {
+    padding: 18px;
+  }
+}
+@media (max-width: 450px), (max-height: 650px) {
+  html #unem-gate .g-card {
+    padding: 20px 18px 14px;
+  }
+  html #unem-gate .g-logo {
+    width: 62px;
+    height: 62px;
+  }
+  html #unem-gate {
+    padding: 14px 12px;
+  }
+  html #unem-gate h2 {
+    font-size: 1.18rem;
+  }
+  html #unem-gate .g-note {
+    font-size: 0.72rem;
+  }
+}
