@@ -9,7 +9,7 @@ export default async function run() {
   const raw = read('src/legacy/app.html');
   const srcs = [...raw.matchAll(/<(?:script|link|img)[^>]*\b(?:src|href)="(\/legacy\/[^"?]+)\?v=[0-9a-f]+"/g)].map((m) => m[1]);
   const nJs = srcs.filter((x) => x.endsWith('.js')).length, nCss = srcs.filter((x) => x.endsWith('.css')).length;
-  s.check('ملفات JS وCSS والصور المفصولة مرجعة في app.html بأرقام إصدار', nJs >= 18 && nCss === 6 && srcs.some((x) => x.endsWith('.png')), { nJs, nCss });
+  s.check('ملفات JS وCSS والصور المفصولة مرجعة في app.html بأرقام إصدار', nJs >= 18 && nCss === 7 && srcs.includes('/legacy/app/union/campus.webp') && srcs.some((x) => x.endsWith('.png')), { nJs, nCss });
   const chk = spawnSync('node', [path.join(ROOT, 'tools/bump-legacy.mjs'), '--check']);
   s.check('أرقام الإصدار ?v= حديثة (وإلا شغّل: node tools/bump-legacy.mjs)', chk.status === 0, String(chk.stderr));
   const pg = await loadApp(raw);

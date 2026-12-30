@@ -35,8 +35,10 @@
 <script id="unem-search-early">try{document.documentElement.classList.add("unem-search-off")}catch(e){}</script>
 <link rel="stylesheet" href="/legacy/app/css/02-favorites-header-home.css?v=aea04db986"/>
 
+<link rel="preload" href="/legacy/app/union/campus.webp?v=35d7067319" as="image">
+<link rel="stylesheet" href="/legacy/app/union/portal.css?v=7ceb435dc8">
 </head>
-<body>
+<body class="unem-portal">
 <!-- مقدمة ترحيبية متحركة عند دخول المنصة -->
 <div aria-label="شاشة الترحيب" aria-live="polite" id="welcome-splash" role="dialog">
 <div aria-hidden="true" class="welcome-scene"></div>
@@ -76,6 +78,13 @@
 </div>
 <div class="hdr-titles"><h1 data-i18n="header_title">UNEM <small class="hdr-iscae">ISCAE</small></h1></div>
 </div>
+<nav class="portal-nav" aria-label="UNEM ISCAE">
+<button type="button" class="portal-index" data-i18n="btn_home" onclick="goBackToMainMenu();window.scrollTo(0,0)">الرئيسية</button>
+<button type="button" data-i18n="nav_archive" onclick="showStudyCycleSelection()">المكتبة</button>
+<button type="button" data-i18n="nav_results" onclick="document.querySelector('#main-menu .result-card').click()">النتائج</button>
+<button type="button" data-i18n="nav_schedule" onclick="document.querySelector('#main-menu .schedule-card').click()">الجداول</button>
+<button type="button" data-i18n="card_about" onclick="openUnionModal()">عن الاتحاد</button>
+</nav>
 <div class="hdr-actions">
 <button class="lang-btn" id="lang-toggle">FR</button>
 <button class="theme-btn" id="push-toggle-btn" onclick="togglePushNotifications()" title="الإشعارات"><i class="fas fa-bell-slash" id="push-toggle-icon"></i></button>
@@ -93,54 +102,61 @@
 </div>
 <!-- 1. القائمة الرئيسية -->
 <div class="section-box" id="main-menu">
+<section class="union-cover" aria-labelledby="union-name">
+<div class="union-art"><img src="/legacy/app/union/campus.webp?v=35d7067319" width="1774" height="887" alt="" fetchpriority="high"></div>
+<div class="union-copy">
+<div class="union-branch"><span></span><b data-i18n="union_section">قسم المعهد العالي للمحاسبة وإدارة المؤسسات</b></div>
+<h2 id="union-name"><span data-i18n="union_top">الاتحاد الوطني</span> <strong data-i18n="union_bottom">لطلبة موريتانيا</strong></h2>
+<p data-i18n="slogan">الوطني، يد تبني وأخرى تناضل</p>
+<div class="union-actions">
+<a class="membership-top-cta" id="membership-top-cta" href="/membership"><svg aria-hidden="true" class="lucide lucide-id-card" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 19a4 4 0 0 0-8 0" /> <path d="M16 10h2" /> <path d="M16 14h2" /> <circle cx="9" cy="12" r="3" /> <rect x="2" y="5" width="20" height="14" rx="2" /> </svg><b data-i18n="membership_cta_title">الانتساب السنوي</b></a>
+<button type="button" class="union-learn" onclick="openUnionModal()"><span data-i18n="card_about">عن الاتحاد</span><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></button>
+</div></div></section>
 <section class="home-welcome" id="home-welcome" aria-live="polite">
 <div class="hw-glow" aria-hidden="true"></div>
 <div class="hw-hi"><span class="hw-emoji" id="hw-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 9 12 4 2 9l10 5 10-5Z"/><path d="M6 11.2V16c0 1.3 2.7 3 6 3s6-1.7 6-3v-4.8"/><path d="M22 9v6"/></svg></span><div class="hw-text"><span class="hw-kicker" id="hw-kicker"></span><b id="hw-line">مرحباً بك في منصة UNEM ISCAE</b><div class="hw-chips" id="hw-chips"></div><small id="hw-sub"></small></div></div>
 <div class="hw-stats" id="hw-stats" style="display:none"><div class="hw-visits" id="hw-visits" style="display:none" title="إجمالي زوار المنصة"><i class="fas fa-users" aria-hidden="true"></i><div><b id="hw-visits-n">0</b><small id="hw-visits-l">إجمالي زوار المنصة</small></div></div><div class="hw-visits" id="hw-regs" style="display:none" title="عدد المسجّلين في المنصة"><i class="fas fa-user-check" aria-hidden="true"></i><div><b id="hw-regs-n">0</b><small id="hw-regs-l">عدد المسجّلين في المنصة</small></div></div></div>
 </section>
-<a class="membership-top-cta" id="membership-top-cta" href="/membership"><span class="membership-top-icon"><i class="fas fa-id-card"></i></span><span><b data-i18n="membership_cta_title">الانتساب السنوي</b><small data-i18n="membership_cta_desc">تحقق من حالتك وأكمل بيانات بطاقة الانتساب</small></span><i class="fas fa-chevron-left"></i></a>
+<div class="portal-section"><h2 data-i18n="portal_services">الخدمات الطلابية</h2>
 <button type="button" class="fav-home-bar" id="fav-home-bar" onclick="openFavorites()" aria-label="المفضلة">
-<span class="fav-bar-icon"><i class="fas fa-heart"></i></span>
+<span class="fav-bar-icon"><svg aria-hidden="true" class="lucide lucide-bookmark" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /> </svg></span>
 <span class="fav-bar-text"><b data-i18n="card_favorites">المفضلة</b><small data-i18n="card_favorites_desc">ملخصاتك وأرشيفك وجداولك المحفوظة في مكان واحد</small></span>
 <span class="fav-bar-count is-zero" id="fav-count-badge">0</span>
-<i class="fas fa-chevron-left fav-bar-arrow"></i>
 </button>
-<div class="semesters-grid">
-
-
-
-
-<!-- تم التعديل هنا ليوجه لـ /resultats مباشرة -->
-
-<!-- زر حساب المعدل — يوجه لـ /moyenne -->
-
-
-<div role="button" tabindex="0" class="semester-card wide-card archive-card" onclick="showStudyCycleSelection()">
-<div class="icon-box"><i class="fas fa-book-reader"></i></div>
-<h3 data-i18n="card_summaries">الملخصات والأرشيف</h3>
-<p data-i18n="card_summaries_desc">جميع التخصصات (L1, L2, L3)</p>
-</div><div role="button" tabindex="0" class="semester-card wide-card result-card" onclick="(async()=&gt;{ try{ await logSupabaseAnalytics('دخول قسم', 'النتائج'); }catch(e){} if(typeof window.mdaOpenResults==='function'){ await window.mdaOpenResults(); } else { window.location.href='/resultats'; } })()">
-<div class="icon-box"><i class="fas fa-graduation-cap"></i></div>
+</div>
+<div class="semesters-grid portal-deck">
+<div role="button" tabindex="0" class="semester-card wide-card result-card" onclick="(async()=&gt;{ try{ await logSupabaseAnalytics('دخول قسم', 'النتائج'); }catch(e){} if(typeof window.mdaOpenResults==='function'){ await window.mdaOpenResults(); } else { window.location.href='/resultats'; } })()">
+<div class="icon-box"><i class="fas fa-graduation-cap"></i><svg aria-hidden="true" class="lucide lucide-graduation-cap" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /> </svg></div><span class="portal-arrow"><svg aria-hidden="true" class="lucide lucide-arrow-up-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 17V7h10" /> <path d="M17 17 7 7" /> </svg></span>
 <h3 data-i18n="card_results">نتائج المعهد</h3>
 <p data-i18n="card_results_desc">الاستعلام عن النتائج</p>
-</div><div role="button" tabindex="0" class="semester-card wide-card schedule-card" onclick="(async()=>{try{await logSupabaseAnalytics('دخول قسم','الجداول الدراسية');}catch(e){} window.location.href='/emplois';})()" style="--theme-color:#0f766e; --theme-light:rgba(15,118,110,.18); background-color:rgba(15,118,110,.045);">
-<div class="icon-box" style="color:#0f766e;"><i class="fas fa-calendar-alt"></i></div>
+</div>
+<div role="button" tabindex="0" class="semester-card wide-card schedule-card" onclick="(async()=>{try{await logSupabaseAnalytics('دخول قسم','الجداول الدراسية');}catch(e){} window.location.href='/emplois';})()" style="--theme-color:#0f766e; --theme-light:rgba(15,118,110,.18); background-color:rgba(15,118,110,.045);">
+<div class="icon-box" style="color:#0f766e;"><i class="fas fa-calendar-alt"></i><svg aria-hidden="true" class="lucide lucide-calendar-days" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /> <path d="M8 13h.01" /> <path d="M12 13h.01" /> <path d="M16 13h.01" /> <path d="M8 17h.01" /> <path d="M12 17h.01" /> <path d="M16 17h.01" /> </svg></div><span class="portal-arrow"><svg aria-hidden="true" class="lucide lucide-arrow-up-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 17V7h10" /> <path d="M17 17 7 7" /> </svg></span>
 <h3 data-i18n="card_schedule">الجداول الدراسية</h3>
 <p data-i18n="card_schedule_desc">الجداول حسب التخصص والمستوى والمجموعة</p>
-</div><div role="button" tabindex="0" class="semester-card wide-card whatsapp-card" onclick="openWhatsAppHub()" style="--theme-color:#25D366; --theme-light:rgba(37,211,102,0.18); background-color:rgba(37,211,102,0.045);">
-<div class="icon-box" style="color:#25D366;"><i class="fab fa-whatsapp"></i></div>
-<h3 data-i18n="card_whatsapp">مجموعات WhatsApp</h3>
-<p data-i18n="card_whatsapp_desc">اختر المستوى ثم التخصص للوصول إلى مجموعتك</p>
-</div><div role="button" tabindex="0" class="semester-card wide-card gpa-card" onclick="logSupabaseAnalytics('دخول قسم', 'حساب المعدل'); window.location.href='/moyenne'" style="--theme-color:#7c3aed; --theme-light:rgba(124,58,237,0.2); background-color:rgba(124,58,237,0.04);">
-<div class="icon-box"><i class="fas fa-calculator"></i></div>
+</div>
+<div role="button" tabindex="0" class="semester-card wide-card archive-card" onclick="showStudyCycleSelection()">
+<div class="icon-box"><i class="fas fa-book-reader"></i><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /> </svg></div><span class="portal-arrow"><svg aria-hidden="true" class="lucide lucide-arrow-up-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 17V7h10" /> <path d="M17 17 7 7" /> </svg></span>
+<h3 data-i18n="card_summaries">الملخصات والأرشيف</h3>
+<p data-i18n="card_summaries_desc">جميع التخصصات (L1, L2, L3)</p>
+</div>
+<div role="button" tabindex="0" class="semester-card wide-card gpa-card" onclick="logSupabaseAnalytics('دخول قسم', 'حساب المعدل'); window.location.href='/moyenne'" style="--theme-color:#7c3aed; --theme-light:rgba(124,58,237,0.2); background-color:rgba(124,58,237,0.04);">
+<div class="icon-box"><i class="fas fa-calculator"></i><svg aria-hidden="true" class="lucide lucide-calculator" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <rect width="16" height="20" x="4" y="2" rx="2" /> <line x1="8" x2="16" y1="6" y2="6" /> <line x1="16" x2="16" y1="14" y2="18" /> <path d="M16 10h.01" /> <path d="M12 10h.01" /> <path d="M8 10h.01" /> <path d="M12 14h.01" /> <path d="M8 14h.01" /> <path d="M12 18h.01" /> <path d="M8 18h.01" /> </svg></div><span class="portal-arrow"><svg aria-hidden="true" class="lucide lucide-arrow-up-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 17V7h10" /> <path d="M17 17 7 7" /> </svg></span>
 <h3 data-i18n="card_gpa">حساب المعدل</h3>
 <p data-i18n="card_gpa_desc">احسب معدلك الفصلي مسبقاً</p>
-</div><div role="button" tabindex="0" class="semester-card wide-card community-card" onclick="(async()=>{try{await logSupabaseAnalytics('دخول قسم','مجتمع الطلاب');}catch(e){} window.location.href='/community';})()" style="--theme-color:#f59e0b; --theme-light:rgba(245,158,11,0.2); background-color:rgba(245,158,11,0.05);">
-<div class="icon-box" style="color:#f59e0b;"><i class="fas fa-people-group"></i></div>
+</div>
+<div role="button" tabindex="0" class="semester-card wide-card whatsapp-card" onclick="openWhatsAppHub()" style="--theme-color:#25D366; --theme-light:rgba(37,211,102,0.18); background-color:rgba(37,211,102,0.045);">
+<div class="icon-box" style="color:#25D366;"><i class="fab fa-whatsapp"></i><svg aria-hidden="true" class="lucide lucide-message-circle" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /> </svg></div><span class="portal-arrow"><svg aria-hidden="true" class="lucide lucide-arrow-up-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 17V7h10" /> <path d="M17 17 7 7" /> </svg></span>
+<h3 data-i18n="card_whatsapp">مجموعات WhatsApp</h3>
+<p data-i18n="card_whatsapp_desc">اختر المستوى ثم التخصص للوصول إلى مجموعتك</p>
+</div>
+<div role="button" tabindex="0" class="semester-card wide-card community-card" onclick="(async()=>{try{await logSupabaseAnalytics('دخول قسم','مجتمع الطلاب');}catch(e){} window.location.href='/community';})()" style="--theme-color:#f59e0b; --theme-light:rgba(245,158,11,0.2); background-color:rgba(245,158,11,0.05);">
+<div class="icon-box" style="color:#f59e0b;"><i class="fas fa-people-group"></i><svg aria-hidden="true" class="lucide lucide-users-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 21a8 8 0 0 0-16 0" /> <circle cx="10" cy="8" r="5" /> <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" /> </svg></div><span class="portal-arrow"><svg aria-hidden="true" class="lucide lucide-arrow-up-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 17V7h10" /> <path d="M17 17 7 7" /> </svg></span>
 <h3 data-i18n="card_community">مجتمع الطلاب</h3>
 <p data-i18n="card_community_desc">نقاش، أسئلة ومجموعات دراسة مع زملائك</p>
-</div><div role="button" tabindex="0" class="semester-card wide-card about-card" onclick="openUnionModal()" style="--theme-color:#16a34a; --theme-light:rgba(22,163,74,0.2); background-color:rgba(22,163,74,0.04);">
-<div class="icon-box"><i class="fas fa-info-circle"></i></div>
+</div>
+<div role="button" tabindex="0" class="semester-card wide-card about-card" onclick="openUnionModal()" style="--theme-color:#16a34a; --theme-light:rgba(22,163,74,0.2); background-color:rgba(22,163,74,0.04);">
+<div class="icon-box"><i class="fas fa-info-circle"></i><svg aria-hidden="true" class="lucide lucide-landmark" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /> </svg></div><span class="portal-arrow"><svg aria-hidden="true" class="lucide lucide-arrow-up-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 17V7h10" /> <path d="M17 17 7 7" /> </svg></span>
 <h3 data-i18n="card_about">عن الاتحاد</h3>
 <p data-i18n="card_about_desc">نبذة تعريفية وتاريخية</p>
 </div></div>
@@ -855,6 +871,7 @@
 </div>
 </div>
 <footer class="main-footer">
+<div class="union-signature"><b dir="ltr">UNEM <span>ISCAE</span></b><small data-i18n="slogan">الوطني، يد تبني وأخرى تناضل</small></div>
 <div class="social-buttons-container">
 <a class="social-btn fb-btn" href="https://www.facebook.com/share/1Ce3zTEpvC/" target="_blank"><i class="fab fa-facebook"></i> <span data-i18n="fb_link">صفحتنا على فيسبوك</span></a>
 <a class="social-btn wa-btn" href="https://chat.whatsapp.com/DBg3bcBQP2q8ERsoHkRY6N" target="_blank"><i class="fab fa-whatsapp"></i> <span data-i18n="wa_link">مجتمعنا على واتساب</span></a>
@@ -863,7 +880,7 @@
 <div class="mda-sign" title="MDA" aria-label="MDA — Mohamed Dah Agove"><svg class="mda-seal" viewBox="0 0 100 100" role="img" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="rgba(0,0,0,.22)" stroke="#f5b942" stroke-width="3"/><circle cx="50" cy="50" r="43" fill="none" stroke="#f5b942" stroke-width=".9" stroke-dasharray="1.2 2.6"/><circle cx="50" cy="50" r="38.5" fill="none" stroke="#f5b942" stroke-width="1"/><path d="M50 21l2.6 4.2L50 29.4l-2.6-4.2z" fill="#f5b942"/><text x="50" y="61" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="27" font-weight="700" fill="#fff7e0" letter-spacing="-.5">MDA</text><path d="M30 70h40" stroke="#f5b942" stroke-width="1.6" stroke-linecap="round"/><circle cx="50" cy="77" r="1.7" fill="#f5b942"/></svg></div>
 </footer>
 <!-- سكربت الترجمة والوضع الليلي -->
-<script src="/legacy/app/02-i18n.js?v=3a85b4d36f"></script>
+<script src="/legacy/app/02-i18n.js?v=8e6a8b0c0c"></script>
 <script src="/legacy/app/03-main-01-functions.js?v=11d048828d"></script>
 <script src="/legacy/app/03-main-02-functions.js?v=7e1ee7cbb2"></script>
 <script src="/legacy/app/03-main-03-functions.js?v=dc5a42a5ea"></script>
@@ -1010,7 +1027,7 @@ html:not([data-push-prompt="on"]) #push-onboarding-modal{display:none!important}
     body .main-footer .mda-sign{margin-top:12px!important;padding:6px 18px;}
   }
 </style>
-<link rel="stylesheet" href="/legacy/app/css/06-operations.css?v=67d69e0b31"/>
+<link rel="stylesheet" href="/legacy/app/css/06-operations.css?v=e173941750"/>
 <script src="/legacy/app/19-operations.js?v=986e9e12b7"></script>
 <script>
 (function(){

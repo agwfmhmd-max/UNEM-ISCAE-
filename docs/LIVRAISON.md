@@ -1,5 +1,7 @@
 # UNEM ISCAE | Revue de la version du 29 décembre 2026
 
+**Mise à jour du 30 décembre** — Voir [la nouvelle recette de l’interface et de la collecte](REVUE-UNEM.md). Les chiffres ci-dessous décrivent la première itération.
+
 **Décision proposée — garder la version en prévisualisation.** Le build passe. Le contrôle des droits anonymes en base locale reste en échec. Les services de messagerie, le minuteur et le projet des notes demandent encore une recette isolée. Aucun déploiement de production, envoi de mail, envoi push ni changement de données réelles pendant cette intervention.
 
 ## Ce qui a changé
@@ -55,11 +57,11 @@ PGURL=postgres://postgres@127.0.0.1/postgres bash tests/db/run.sh
 ## Préparation de la mise en service
 
 1. **Séparer les environnements.** Partir de deux projets de recette, sans dossiers réels. Vérifier les références de projet et clés publiques dans la configuration serveur et les pages autonomes. Prévoir une sauvegarde restaurable de la base, des objets et de la configuration avant toute opération risquée. Vérifier la restauration sur une instance distincte.
-2. **Base principale.** Comparer son schéma et son historique aux prérequis de chaque migration. Les scripts historiques reconstitués et `db/MANIFEST.txt` servent à la base jetable uniquement. Ne pas rejouer tout le répertoire sur le service actif. Après validation, tester dans l’ordre [la délégation](../supabase/migrations/20261229160413_delegated_access.sql) puis [les publications](../supabase/migrations/20261229160415_official_publications.sql). Vérifier le bucket privé iscae-originals, le rôle serveur et les paramètres des anciennes fonctions. Conserver la validation bloquante des droits tant que le contrat n’est pas établi.
+2. **Base principale.** Comparer son schéma et son historique aux prérequis de chaque migration. Les scripts historiques reconstitués et `db/MANIFEST.txt` servent à la base jetable uniquement. Ne pas rejouer tout le répertoire sur le service actif. Après validation, tester dans l’ordre [la délégation](../supabase/migrations/20261229160413_delegated_access.sql) puis [les publications](../supabase/migrations/20261229160415_official_publications.sql). Ajouter ensuite [l’index des pages](../supabase/migrations/20261230090000_official_page_index.sql) avant d’utiliser le nouveau collecteur. Vérifier le bucket privé iscae-originals, le rôle serveur et les paramètres des anciennes fonctions. Conserver la validation bloquante des droits tant que le contrat n’est pas établi.
 3. **Projet des résultats.** La migration [des statistiques](../supabase/migrations/20261214230000_create_success_statistics_publication.sql) est à rapprocher du projet qui héberge les résultats, indépendamment de la base principale. Vérifier d’abord si la table y existe. Aucun envoi global de migrations.
 4. **Continuité de l’administration.** Le responsable conserve son rôle existant. Dans la gestion des droits, rechercher l’adresse d’un compte Auth ordinaire préalablement créé et vérifié. Choisir les droits et enregistrer. Tester deux personnes de confiance avec des sessions séparées et la revue des journaux. Le bouton global sélectionne les 22 droits opérationnels. Il ne transfère pas la propriété. La suspension porte sur la délégation et ne supprime pas le compte Auth. Vérifier les réglages réservés au propriétaire et la procédure de récupération avant ouverture.
 5. **Serveur web.** Vérifier les paramètres existants dans [.env.example](../.env.example) pour Supabase, Cloudinary, VAPID et FCM. Conserver les clés privées uniquement dans les secrets serveur. Vérifier les parcours étudiant, superviseur et responsable sur la préproduction avant approbation du déploiement.
-6. **Collecteur.** Utiliser un seul hôte Linux avec Python, poppler-utils, tesseract-ocr et ses modèles fra, ara, eng. Copier le dossier worker dans /opt/unem/worker. Créer le venv /opt/unem/venv et y installer requirements.txt. Les fichiers [service](../worker/unem-iscae.service) et [timer](../worker/unem-iscae.timer) se placent dans /etc/systemd/system. Le minuteur proposé tourne toutes les 15 minutes indépendamment des visiteurs. Il reste désactivé à la livraison.
+6. **Collecteur.** Utiliser un seul hôte Linux avec Python, poppler-utils, tesseract-ocr et ses modèles fra, ara, eng. Copier le dossier worker dans /opt/unem/worker. Créer le venv /opt/unem/venv et y installer requirements.txt. Les fichiers [service](../worker/unem-iscae.service) et [timer](../worker/unem-iscae.timer) se placent dans /etc/systemd/system. Le minuteur proposé tourne toutes les 5 minutes indépendamment des visiteurs. Il reste désactivé à la livraison.
 
 ### Paramètres du collecteur
 
@@ -71,7 +73,7 @@ Conserver /etc/unem/monitor.env sous contrôle de root, mode 0600, hors du dép�
 | SITE_URL | Origine HTTPS du portail choisi, utilisée pour le lien de validation. |
 | SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_FROM | Fournisseur SMTP avec TLS sur le port 465 et adresse d’expédition validée. Destinataire de supervision défini dans monitor.py. Utiliser un serveur de capture sans livraison externe en recette. |
 | OCR_LANG | fra+ara+eng après installation des trois modèles. |
-| UNEM_AUTO_PUBLISH | 0 par défaut. La valeur 1 autorise la publication des documents textuels dont les métadonnées concordent sur toutes les pages et avec le titre. Les scans et cas ambigus restent soumis à validation. |
+| UNEM_AUTO_PUBLISH | 1 par défaut dans la version du 30 décembre. Utiliser 0 pour imposer la revue manuelle. La valeur 1 autorise la publication des documents textuels dont les métadonnées concordent sur toutes les pages et avec le titre. Les scans et cas ambigus restent soumis à validation. |
 
 Sans option, monitor.py lit les sources sans écrire ni envoyer de courrier. Les options `--only results` et `--only schedules` ciblent une source. L’option `--commit` active la persistance et le traitement de la file d’envoi. Le premier passage peut ajouter des documents déjà visibles sur le site officiel. Contrôler ce lot en recette. Les demandes de relance de la console seront prises en charge au prochain passage.
 

@@ -38,3 +38,7 @@ dist-ssr
 .vercel/
 supabase/.temp/
 __pycache__/
+
+# Private local monitor runs belong outside the web root
+monitor.sqlite*
+public-validators.json

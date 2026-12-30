@@ -78,3 +78,4 @@ supabase/migrations/20261207190000_documents_academic_year.sql
 supabase/migrations/20261214230000_create_success_statistics_publication.sql
 supabase/migrations/20261229160413_delegated_access.sql
 supabase/migrations/20261229160415_official_publications.sql
+supabase/migrations/20261230090000_official_page_index.sql

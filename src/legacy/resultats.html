@@ -1882,8 +1882,9 @@ body.fp-open{ overflow:hidden !important; }
 .mda-seal{width:22px;height:22px;display:block;flex:none;opacity:.42;filter:none;transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .3s,filter .3s}
 .mda-sign:hover .mda-seal{transform:rotate(360deg);opacity:.9}
 </style>
+<link rel="stylesheet" href="/legacy/app/union/documents.css?v=1e5aaea6af">
 </head>
-<body>
+<body class="union-results">
 
 <header id="main-header">
     <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
@@ -1894,17 +1895,7 @@ body.fp-open{ overflow:hidden !important; }
         </div>
         <div style="text-align: center; flex: 2;">
             <h1 class="logo-lockup" aria-label="ISCAE Résultats">
-                <span class="logo-emblem" aria-hidden="true">
-                    <svg viewBox="0 0 64 64" width="100%" height="100%">
-                        <defs>
-                            <linearGradient id="lgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#f5b942"/><stop offset="1" stop-color="#c98a12"/></linearGradient>
-                        </defs>
-                        <path d="M32 11 L60 25 L32 39 L4 25 Z" fill="url(#lgGold)"/>
-                        <path d="M16 33.5 V45 C16 50 48 50 48 45 V33.5 L32 41.5 Z" fill="#fff" opacity=".95"/>
-                        <path d="M56 28 V43" stroke="#ffe9a8" stroke-width="2.6" stroke-linecap="round"/>
-                        <circle cx="56" cy="46" r="3.2" fill="#f5b942"/>
-                    </svg>
-                </span>
+                <span class="logo-emblem" aria-hidden="true"><img src="/legacy/app/img/unem-logo-192.png?v=c0a1457c6b" alt="UNEM"></span>
                 <span class="logo-text">
                     <span class="logo-main">ISCAE</span>
                     <span class="logo-sub">Résultats</span>
@@ -2629,13 +2620,13 @@ body.fp-open{ overflow:hidden !important; }
 </div>
 
 <div class="container">
-    <section id="official-publications" data-kind="results" hidden style="padding:12px 18px;border:1px solid #9ebcac;border-radius:16px;margin:16px auto;text-align:start;max-width:940px"></section>
+    <section id="official-publications" data-kind="results" hidden></section>
 <div class="search-box">
-        <h3 style="color:var(--primary); margin-top:0;">استعلام سريع عن النتائج</h3>
+        <h3 style="color:var(--primary); margin-top:0;">نتائجي الدراسية</h3>
         <p style="color:#666; font-size:0.9rem; margin-bottom:20px;">أدخل رقم التسجيل الخاص بك للبحث في جميع الفصول المتاحة.</p>
         <form id="searchForm">
             <div class="form-group"><input type="text" id="matricule" placeholder="رقم التسجيل (مثال: I21567)" style="text-transform: uppercase; text-align: center; direction: ltr; font-size:1.2rem; padding:15px; font-weight:bold;"></div>
-            <div class="btn-group"><button type="button" class="btn-search" onclick="searchAllSemesters()"><i class="ic ic-search"></i> إبحث عن نتائجي</button></div>
+            <div class="btn-group"><button type="button" class="btn-search" onclick="searchAllSemesters()"><i class="ic ic-search"></i> ابحث عن نتائجي</button></div>
             <div id="top20-btn-group" class="btn-group hub-src" style="margin-top: 10px; display: none;">
                 <button type="button" id="top20-sem-btn" class="btn-top20" onclick="openTop20Modal()" style="display:none;">الأوائل (par semestre)</button>
                 <button type="button" id="top20-ann-btn" class="btn-top20" style="background:#7c3aed; display:none;" onclick="openAnnualTop20Modal()">الأوائل (Annuelle)</button>
@@ -11845,6 +11836,6 @@ body.fp-open .site-footer { visibility: hidden; }
   },true);
 })();
 </script>
-<script src="/legacy/app/20-official-feed.js?v=fe738cf6fc"></script>
+<script src="/legacy/app/20-official-feed.js?v=6e1b3f0064"></script>
 </body>
 </html>

@@ -5,6 +5,9 @@ After=network-online.target
 [Service]
 Type=oneshot
 DynamicUser=yes
+StateDirectory=unem-iscae
+StateDirectoryMode=0700
+UMask=0077
 WorkingDirectory=/opt/unem/worker
 EnvironmentFile=/etc/unem/monitor.env
 ExecStart=/opt/unem/venv/bin/python -B monitor.py --commit

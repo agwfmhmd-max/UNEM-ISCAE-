@@ -1,0 +1,1010 @@
+/* UNEM ISCAE. Keep the identity layer scoped to the existing portal. */
+@font-face {
+  font-family: Union;
+  src: url(./alexandria-arabic-wght-normal.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: Union;
+  src: url(./manrope-latin-wght-normal.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F;
+}
+body.unem-portal {
+  --uni-bg: #f6f8f6;
+  --uni-surface: #fff;
+  --uni-text: #103e32;
+  --uni-muted: #62766f;
+  --uni-rule: #dee7e2;
+  --uni-accent: #087150;
+  --uni-tint: #e9f5ee;
+  --uni-gold: #ecac2a;
+  --uni-font: Union, Tahoma, Arial, sans-serif;
+  --portal-width: min(1160px, 92%);
+  background: var(--uni-bg) !important;
+  font-family: var(--uni-font) !important;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+body.unem-portal.dark-mode {
+  --uni-bg: #0c1917;
+  --uni-surface: #142a25;
+  --uni-text: #eff8f5;
+  --uni-muted: #b1c8c0;
+  --uni-rule: #28433a;
+  --uni-accent: #8de5c0;
+  --uni-tint: #224338;
+}
+.unem-portal .main-header *:not(i),
+.unem-portal #main-menu *:not(i),
+.unem-portal .main-footer *:not(i) {
+  font-family: var(--uni-font) !important;
+  letter-spacing: normal;
+}
+.unem-portal :is(button, a, [role="button"]):focus-visible {
+  outline: 3px solid var(--uni-gold) !important;
+  outline-offset: 3px;
+}
+/* Navigation */
+html body.unem-portal header.main-header {
+  padding: 0 !important;
+  background: var(--uni-surface) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--uni-rule) !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  position: relative !important;
+  top: 0 !important;
+  overflow: visible;
+  z-index: 110;
+}
+html body.unem-portal header.main-header::before,
+html body.unem-portal header.main-header::after,
+html body.unem-portal header.main-header > p {
+  display: none !important;
+}
+html body.unem-portal header.main-header .hdr-bar {
+  width: var(--portal-width) !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  flex-direction: row !important;
+  direction: inherit !important;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 8px 0 !important;
+}
+html body.unem-portal header.main-header .hdr-brand {
+  direction: inherit !important;
+  flex: 0 0 auto !important;
+  gap: 10px;
+  align-items: center;
+}
+html body.unem-portal header.main-header .logo-container {
+  height: 54px !important;
+  width: 54px !important;
+  border: 0 !important;
+  box-shadow: 0 0 0 1px #ccddd3 !important;
+  padding: 0 !important;
+  background: #fff;
+}
+html body.unem-portal header.main-header .logo-container img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+html body.unem-portal header.main-header h1 {
+  color: var(--uni-text) !important;
+  font-size: 21px !important;
+  font-weight: 850 !important;
+  text-shadow: none !important;
+  letter-spacing: 0.2px;
+  direction: ltr;
+  line-height: 1.12 !important;
+  text-align: left !important;
+  margin: 0 !important;
+}
+html body.unem-portal header.main-header h1 .hdr-iscae {
+  display: block !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: var(--uni-accent) !important;
+  letter-spacing: 3px !important;
+  margin: 4px 0 0 !important;
+  line-height: 1.1 !important;
+}
+.portal-nav,
+.portal-nav button {
+  display: flex;
+  align-items: center;
+}
+.portal-nav {
+  align-self: stretch;
+  gap: clamp(16px, 2.4vw, 38px);
+}
+.portal-nav button {
+  cursor: pointer;
+  color: var(--uni-muted);
+  background: none;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  font-weight: 550;
+  align-self: stretch;
+  position: relative;
+}
+.portal-nav button:hover,
+.unem-portal:has(#main-menu:not(.hidden)) .portal-index {
+  color: var(--uni-accent);
+}
+.unem-portal:has(#main-menu:not(.hidden)) .portal-index:after {
+  content: "";
+  height: 3px;
+  inset-inline: 0;
+  position: absolute;
+  bottom: -8px;
+  background: var(--uni-accent);
+  border-radius: 8px 8px 0 0;
+}
+html body.unem-portal header.main-header .hdr-actions {
+  gap: 8px;
+  flex: none;
+  direction: ltr;
+}
+html body.unem-portal header.main-header .hdr-actions :is(.theme-btn, .lang-btn) {
+  background: var(--uni-bg) !important;
+  color: var(--uni-text) !important;
+  border: 1px solid var(--uni-rule) !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  width: 42px !important;
+  font-size: 16px !important;
+  padding: 0 !important;
+  text-shadow: none !important;
+}
+html body.unem-portal header.main-header .hdr-actions :is(.theme-btn, .lang-btn):hover {
+  background: var(--uni-tint) !important;
+  color: var(--uni-accent) !important;
+}
+html body.unem-portal header.main-header .hdr-actions #lang-toggle {
+  width: auto !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  gap: 7px;
+}
+html body.unem-portal header.main-header .hdr-actions #hdr-menu-btn {
+  background: #07533e !important;
+  color: white !important;
+}
+html body.unem-portal .main-header #hdr-menu {
+  inset-inline-start: auto !important;
+  inset-inline-end: max(4%, calc(50% - 580px)) !important;
+  top: calc(100% - 3px) !important;
+  text-align: start;
+}
+html body.unem-portal:has(#main-menu:not(.hidden)) > .container {
+  max-width: none !important;
+  width: var(--portal-width) !important;
+  overflow: visible !important;
+  padding: 26px 0 34px !important;
+  margin: 0 auto !important;
+  flex: 1 0 auto !important;
+  display: block !important;
+}
+html body.unem-portal #main-menu:not(.hidden) {
+  display: block !important;
+  position: relative !important;
+  overflow: visible !important;
+  max-width: none !important;
+  width: 100% !important;
+  max-height: none !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  background: none !important;
+  border: 0 !important;
+  text-align: start;
+}
+.unem-portal #home-welcome:not(:has(.is-student)):not(:has(.hw-stats:not([style*="none"]))),
+.unem-portal #home-welcome:not(:has(.is-student)) .hw-hi {
+  display: none !important;
+}
+.unem-portal #home-welcome:has(.hw-stats:not([style*="none"])):not(:has(.is-student)) {
+  padding: 0 !important;
+  margin: 16px 0 !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  justify-content: center;
+}
+.unem-portal #home-welcome:not(:has(.is-student)) :is(.hw-visits, .hw-visits *) {
+  color: var(--uni-text) !important;
+}
+.unem-portal #home-welcome {
+  margin: 16px 0 !important;
+}
+.unem-portal #home-welcome:not(:has(.is-student)) .hw-glow {
+  display: none;
+}
+/* The artwork and the typographic lockup share a single cover */
+.union-cover {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #034332;
+  color: white;
+  overflow: hidden;
+  border-radius: 25px;
+  min-height: 318px;
+}
+.union-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(45deg, transparent 48%, #fcdb8520 49%, #fcdb8520 51%, transparent 52%),
+    linear-gradient(-45deg, transparent 48%, #fcdb8520 49%, #fcdb8520 51%, transparent 52%);
+  background-size: 27px 27px;
+  mask-image: linear-gradient(90deg, transparent 73%, black 135%);
+  z-index: -2;
+}
+.union-cover:dir(ltr)::before {
+  transform: scaleX(-1);
+}
+.union-art {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 59%;
+  z-index: -1;
+  mask-image: linear-gradient(to right, #000 74%, transparent 100%);
+}
+.union-art:dir(ltr) {
+  mask-image: linear-gradient(to left, #000 73%, transparent 100%);
+}
+.union-art img {
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+  object-fit: cover;
+  object-position: 50% 40%;
+  display: block;
+}
+.union-copy {
+  padding: 30px clamp(30px, 4.5vw, 64px);
+  padding-inline-end: 0;
+  width: 46%;
+  text-align: start;
+}
+.union-branch {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #e6f5e9;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.union-branch b {
+  font-weight: 450;
+}
+.union-branch span {
+  background: #ffc151;
+  height: 2px;
+  width: 30px;
+  flex: none;
+}
+#main-menu #union-name {
+  font-size: clamp(34px, 3.7vw, 50px);
+  color: white !important;
+  line-height: 1.32;
+  font-weight: 780;
+  margin: 12px 0;
+  text-align: start;
+}
+#union-name strong {
+  display: block;
+  font-weight: inherit;
+  color: #ffc354;
+}
+.union-copy > p {
+  font-size: 16px !important;
+  line-height: 1.75 !important;
+  font-weight: 430;
+  color: #eaf7ed !important;
+  margin: 0 !important;
+  text-align: start !important;
+}
+.union-actions {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+#main-menu .union-actions :is(a, button) {
+  box-shadow: none !important;
+  text-decoration: none;
+  border: 1px solid #ffffff70;
+  min-height: 45px;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #ffffff0a;
+  color: white;
+  margin: 0;
+  cursor: pointer;
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+.union-actions .union-learn {
+  display: inline-flex;
+}
+#main-menu .union-actions #membership-top-cta {
+  background: #ffbf4c;
+  color: #123b2b;
+  border-color: transparent;
+}
+#main-menu .union-actions #membership-top-cta:hover {
+  background: #ffd378;
+}
+#main-menu .union-actions #membership-top-cta b {
+  font-size: inherit;
+  font-weight: 650;
+  color: inherit;
+}
+#main-menu .union-actions button:hover {
+  background: #ffffff1c;
+}
+.union-actions svg {
+  width: 20px;
+  height: 20px;
+}
+html[lang="fr"] #main-menu #union-name {
+  font-size: clamp(26px, 3vw, 40px);
+  line-height: 1.09;
+}
+html[lang="fr"] .union-copy > p {
+  font-size: 14px !important;
+}
+html[lang="fr"] .union-actions :is(a, button) {
+  padding: 7px 12px !important;
+  font-size: 13px !important;
+}
+html[dir="ltr"] :is(.union-learn, .portal-arrow) svg {
+  transform: scaleX(-1);
+}
+/* Services */
+.portal-section {
+  margin: 26px 0 17px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.portal-section h2 {
+  color: var(--uni-text);
+  font-size: 23px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  font-weight: 750;
+}
+.portal-section h2:before {
+  content: "";
+  background: var(--uni-gold);
+  width: 5px;
+  height: 23px;
+  border-radius: 5px;
+}
+html body.unem-portal #main-menu #fav-home-bar {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 11px !important;
+  margin: 0 !important;
+  padding: 5px 8px !important;
+  display: inline-flex !important;
+  width: auto !important;
+  gap: 7px !important;
+  min-height: 42px;
+  align-items: center;
+  color: var(--uni-accent) !important;
+}
+#main-menu #fav-home-bar :is(.fav-bar-text small, .fav-bar-arrow) {
+  display: none !important;
+}
+#main-menu #fav-home-bar .fav-bar-text b {
+  color: inherit !important;
+  font-size: 14px !important;
+  font-weight: 550 !important;
+  white-space: nowrap;
+}
+#main-menu #fav-home-bar .fav-bar-icon {
+  width: auto !important;
+  height: auto !important;
+  background: none !important;
+  color: inherit !important;
+  display: flex;
+}
+.fav-bar-icon svg {
+  width: 20px;
+  height: 20px;
+}
+html body.unem-portal #main-menu > .semesters-grid.portal-deck {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-rows: auto !important;
+  gap: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card {
+  --t: #0c7151;
+  --bg: #e3f4e9;
+  position: relative;
+  grid-column: auto !important;
+  flex-direction: column !important;
+  align-items: start !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  padding: 22px 20px !important;
+  padding-inline-start: 96px !important;
+  border-radius: 18px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 116px !important;
+  max-height: none !important;
+  margin: 0 !important;
+  text-align: start !important;
+  box-shadow: 0 4px 14px #07352304 !important;
+  border: 1px solid var(--uni-rule) !important;
+  background: var(--uni-surface) !important;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease !important;
+  overflow: hidden;
+}
+html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card::before,
+html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card::after {
+  content: none !important;
+}
+html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card.schedule-card {
+  --t: #2661a1;
+  --bg: #e9f2ff;
+}
+html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card.archive-card {
+  --t: #a75d01;
+  --bg: #fff2d9;
+}
+html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card.gpa-card {
+  --t: #7441a6;
+  --bg: #f2ecfb;
+}
+html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card.whatsapp-card {
+  --t: #07815b;
+  --bg: #e2f8ef;
+}
+html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card.about-card {
+  --t: #9f5338;
+  --bg: #faeae2;
+}
+html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card .icon-box {
+  position: absolute !important;
+  inset-inline-start: 20px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  display: grid !important;
+  place-items: center !important;
+  background: var(--bg) !important;
+  color: var(--t) !important;
+  width: 58px !important;
+  height: 58px !important;
+  margin: 0 !important;
+  border-radius: 17px !important;
+  box-shadow: none !important;
+  border: none !important;
+  animation: none !important;
+}
+.portal-deck .icon-box svg {
+  width: 30px;
+  height: 30px;
+}
+.portal-deck .icon-box i {
+  display: none !important;
+}
+.portal-deck .portal-arrow {
+  position: absolute;
+  inset-inline-end: 16px;
+  top: 16px;
+  display: grid;
+  color: var(--uni-muted);
+  opacity: 0.8;
+}
+.portal-deck .portal-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card :is(h3, p) {
+  color: var(--uni-text) !important;
+  text-align: start !important;
+  padding: 0 !important;
+  line-height: 1.65 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  max-width: none !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  display: block !important;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card p {
+  color: var(--uni-muted) !important;
+  font-size: 12px !important;
+  font-weight: 420 !important;
+  margin-top: 4px !important;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card h3 {
+  padding-inline-end: 16px !important;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--uni-accent) !important;
+  box-shadow: 0 6px 16px #0c45370d !important;
+}
+html body.unem-portal .main-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  flex-direction: row !important;
+  padding: 18px max(4%, calc(50% - 580px)) !important;
+  gap: 10px !important;
+  background: var(--uni-surface) !important;
+  color: var(--uni-muted) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-top: 1px solid var(--uni-rule) !important;
+  border-radius: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+html
+  body.unem-portal
+  .main-footer
+  :is(.social-buttons-container, .copyright, .mda-sign, .social-btn) {
+  margin: 0 !important;
+  padding: 0 !important;
+  color: inherit !important;
+}
+html body.unem-portal .main-footer .social-btn {
+  display: flex;
+  align-items: center;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  min-height: 40px !important;
+  color: var(--uni-accent) !important;
+  font-size: 12px !important;
+}
+.main-footer .union-signature {
+  text-align: start;
+  color: var(--uni-text);
+  display: grid;
+}
+.union-signature b {
+  font-weight: 850;
+  font-size: 19px;
+}
+.union-signature b span {
+  color: var(--uni-accent);
+}
+.union-signature small {
+  font-size: 11px;
+  color: var(--uni-muted);
+}
+html body.unem-portal .main-footer .mda-sign {
+  opacity: 0.75 !important;
+}
+.main-footer .social-buttons-container {
+  gap: 18px !important;
+}
+@media (max-width: 1060px) {
+  .portal-nav {
+    gap: 15px;
+  }
+  .portal-nav button {
+    font-size: 12px;
+  }
+  .union-copy {
+    width: 50%;
+    padding-inline-start: 28px;
+  }
+  .union-art {
+    width: 55%;
+  }
+  .union-branch {
+    font-size: 11px;
+  }
+  html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card {
+    padding: 18px 13px !important;
+    padding-inline-start: 78px !important;
+  }
+  html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card .icon-box {
+    width: 48px !important;
+    height: 48px !important;
+    inset-inline-start: 14px !important;
+  }
+  html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card h3 {
+    font-size: 15px !important;
+  }
+  html body.unem-portal .main-footer {
+    justify-content: center !important;
+    column-gap: 24px !important;
+  }
+}
+@media (max-width: 900px) {
+  .portal-nav {
+    display: none;
+  }
+  .union-branch span {
+    display: none;
+  }
+  .union-cover {
+    min-height: 260px;
+  }
+  .union-actions {
+    gap: 7px;
+  }
+  #main-menu .union-actions :is(a, button) {
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+  }
+  .union-copy > p {
+    font-size: 14px !important;
+  }
+  html body.unem-portal #main-menu > .semesters-grid.portal-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+  html body.unem-portal .main-footer .union-signature {
+    width: 100%;
+    text-align: center;
+  }
+}
+@media (max-width: 700px) {
+  html body.unem-portal {
+    --portal-width: calc(100% - 32px);
+  }
+  html body.unem-portal header.main-header .hdr-bar {
+    min-height: 66px !important;
+    gap: 4px;
+  }
+  html body.unem-portal header.main-header .hdr-actions {
+    gap: 6px;
+  }
+  html body.unem-portal header.main-header .hdr-actions :is(.theme-btn, .lang-btn) {
+    height: 39px !important;
+    min-width: 39px !important;
+    width: 39px !important;
+    font-size: 15px !important;
+    border-radius: 11px !important;
+  }
+  html body.unem-portal header.main-header .hdr-actions #lang-toggle {
+    padding: 0 9px !important;
+    font-size: 12px !important;
+  }
+  html body.unem-portal header.main-header .hdr-brand {
+    gap: 8px;
+  }
+  html body.unem-portal header.main-header .logo-container {
+    height: 42px !important;
+    width: 42px !important;
+  }
+  html body.unem-portal header.main-header h1 {
+    font-size: 17px !important;
+  }
+  html body.unem-portal header.main-header h1 .hdr-iscae {
+    font-size: 11px !important;
+    letter-spacing: 2.1px !important;
+  }
+  html body.unem-portal:has(#main-menu:not(.hidden)) > .container {
+    padding: 15px 0 22px !important;
+  }
+  .union-cover {
+    flex-direction: column;
+    align-items: stretch;
+    background: #003f30;
+    border-radius: 20px;
+    max-height: none;
+  }
+  .union-art,
+  .union-art:dir(ltr) {
+    position: relative;
+    height: clamp(158px, 46vw, 258px);
+    width: 100%;
+    mask-image: linear-gradient(to bottom, #000 74%, transparent);
+  }
+  .union-art img {
+    object-position: 50% 33%;
+  }
+  .union-copy {
+    padding: 0 14px 20px;
+    margin-top: -7px;
+    width: 100%;
+    text-align: center;
+  }
+  .union-branch {
+    font-size: clamp(10px, 2.8vw, 13px);
+    justify-content: center;
+  }
+  #main-menu #union-name,
+  html[lang="fr"] #main-menu #union-name {
+    font-size: clamp(18px, 5.4vw, 28px);
+    text-align: center;
+    line-height: 1.4;
+    margin: 7px 0 4px;
+  }
+  #union-name strong {
+    display: inline;
+  }
+  html[lang="fr"] #main-menu #union-name {
+    font-size: clamp(18px, 5.2vw, 25px);
+    line-height: 1.22;
+  }
+  .union-copy > p,
+  html[lang="fr"] .union-copy > p {
+    font-size: 12px !important;
+    text-align: center !important;
+  }
+  .union-actions {
+    justify-content: center;
+    margin-top: 13px;
+    gap: 9px;
+  }
+  #main-menu .union-actions :is(a, button),
+  html[lang="fr"] #main-menu .union-actions :is(a, button) {
+    min-height: 41px;
+    font-size: 12px !important;
+    gap: 7px;
+    padding: 6px 13px !important;
+  }
+  .union-actions svg {
+    width: 18px;
+    height: 18px;
+  }
+  .portal-section {
+    margin: 13px 0 9px;
+  }
+  .portal-section h2 {
+    font-size: 17px;
+    gap: 7px;
+  }
+  .portal-section h2:before {
+    width: 4px;
+    height: 18px;
+  }
+  #main-menu #fav-home-bar .fav-bar-text b {
+    font-size: 12px !important;
+  }
+  .fav-bar-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+  html body.unem-portal #main-menu #fav-home-bar {
+    gap: 4px !important;
+    padding: 0 2px !important;
+  }
+  html body.unem-portal #main-menu > .semesters-grid.portal-deck {
+    gap: 11px !important;
+  }
+  html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card {
+    padding: 15px !important;
+    justify-content: flex-start !important;
+    min-height: 0 !important;
+    border-radius: 16px !important;
+  }
+  html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card .icon-box {
+    position: static !important;
+    transform: none !important;
+    width: 43px !important;
+    height: 43px !important;
+    border-radius: 13px !important;
+    margin-bottom: 9px !important;
+  }
+  .portal-deck .icon-box svg {
+    width: 25px;
+    height: 25px;
+  }
+  .portal-deck .portal-arrow {
+    top: 17px;
+    inset-inline-end: 13px;
+  }
+  html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card h3 {
+    padding: 0 !important;
+    line-height: 1.5 !important;
+    font-size: clamp(13px, 3.5vw, 16px) !important;
+  }
+  html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card p {
+    font-size: 11px !important;
+    line-height: 1.55 !important;
+    font-weight: 400 !important;
+  }
+  html body.unem-portal .main-footer .copyright {
+    width: 100%;
+    font-size: 11px !important;
+  }
+  html body.unem-portal .main-footer .social-btn {
+    font-size: 11px !important;
+  }
+  html body.unem-portal .main-footer {
+    row-gap: 6px !important;
+  }
+}
+@media (max-width: 390px) {
+  html body.unem-portal {
+    --portal-width: calc(100% - 24px);
+  }
+  html body.unem-portal header.main-header .hdr-actions :is(.theme-btn, .lang-btn) {
+    height: 37px !important;
+    min-width: 36px !important;
+    width: 36px !important;
+  }
+  html body.unem-portal header.main-header .hdr-actions #lang-toggle {
+    padding: 0 6px !important;
+    gap: 4px !important;
+  }
+  html body.unem-portal header.main-header .hdr-brand {
+    gap: 5px;
+  }
+  html body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card {
+    padding: 12px !important;
+  }
+  html[lang="fr"] #main-menu .union-actions :is(a, button) {
+    padding: 6px 9px !important;
+    font-size: 11px !important;
+  }
+  .portal-section h2 {
+    font-size: 15px;
+  }
+  .union-copy {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unem-portal * {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* Override the desktop scale only while the landing page is visible. */
+html body.unem-portal:has(#main-menu:not(.hidden)) {
+  zoom: 1;
+  width: 100% !important;
+  --unem-menu-max: 100%;
+}
+body.unem-portal:has(#main-menu:not(.hidden)) .modal-overlay {
+  width: 100% !important;
+  height: 100dvh !important;
+}
+body.unem-portal #main-menu > .portal-deck {
+  max-width: none !important;
+  justify-self: stretch;
+}
+body.unem-portal #main-menu > .portal-deck > .semester-card.wide-card:not(.community-card),
+body.unem-portal
+  #main-menu
+  > .portal-deck
+  > .semester-card.wide-card.community-card.community-scheduled-on {
+  display: flex !important;
+}
+body.unem-portal
+  #main-menu
+  > .portal-deck
+  > .semester-card.wide-card.community-card:not(.community-scheduled-on) {
+  display: none !important;
+}
+#main-menu .portal-deck > .semester-card.wide-card p {
+  max-height: none !important;
+  height: auto !important;
+}
+#main-menu::before,
+#main-menu::after,
+#main-menu > .home-welcome::after,
+#main-menu > .home-welcome::before {
+  content: none !important;
+}
+body.unem-portal .portal-section #fav-home-bar {
+  position: static !important;
+}
+html body.unem-portal .main-footer .social-buttons-container {
+  flex-direction: row !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+html body.unem-portal .main-footer .social-btn {
+  gap: 7px !important;
+}
+body.unem-portal .portal-nav button.portal-index:after {
+  bottom: 0 !important;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card :is(h3, p) {
+  text-shadow: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  -webkit-text-stroke: 0 !important;
+}
+html
+  body.unem-portal
+  #main-menu
+  .portal-deck
+  > .semester-card.wide-card
+  :is(.icon-box, .portal-arrow) {
+  inset-inline-end: auto;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card .portal-arrow {
+  inset-inline-start: auto;
+  inset-inline-end: 14px;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card .icon-box {
+  flex: none;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card .icon-box::before,
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card .icon-box::after {
+  display: none !important;
+}
+html body.unem-portal .main-footer .social-buttons-container .social-btn {
+  width: auto !important;
+  flex: none !important;
+  font-size: 12px !important;
+}
+@media (max-width: 700px) {
+  html body.unem-portal .main-footer .social-buttons-container {
+    gap: 14px !important;
+    width: 100% !important;
+  }
+  html body.unem-portal .main-footer .social-buttons-container .social-btn {
+    font-size: 11px !important;
+  }
+  html[lang="fr"] #main-menu #union-name strong {
+    display: block;
+    font-size: 0.88em;
+  }
+  html[lang="fr"] #main-menu #union-name {
+    font-size: clamp(19px, 5.6vw, 26px);
+    line-height: 1.29;
+  }
+}
+html
+  body.unem-portal
+  #main-menu
+  #home-welcome:not(:has(.is-student)):has(.hw-stats:not([style*="none"]))
+  .hw-visits {
+  background: var(--uni-surface) !important;
+  border-color: var(--uni-rule) !important;
+  min-width: 0;
+}
+@media (max-width: 360px) {
+  html body.unem-portal header.main-header .hdr-actions {
+    gap: 4px;
+  }
+}
