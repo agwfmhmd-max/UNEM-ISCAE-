@@ -810,7 +810,7 @@
   }
  },
  "resultats-390": {
-  "count": 671,
+  "count": 670,
   "groups": {
    "#admin-email": "cc218c6a",
    "#admin-login-step": "8ca2ca6b",
@@ -881,7 +881,7 @@
    "#public-top10-year": "65d10ef3",
    "#results-container": "d02977e9",
    "#searchForm": "afce9d52",
-   "#sheet-auto-sync": "eeac8457",
+   "#sheet-auto-sync": "fd216be2",
    "#sheet-bulk-delete": "8f56f5ce",
    "#sheet-bulk-upload": "b1d92a7c",
    "#sheet-display-settings": "e2eda1af",
