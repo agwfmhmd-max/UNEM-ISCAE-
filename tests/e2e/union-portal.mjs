@@ -4,9 +4,8 @@ import { loadApp } from "./load-app.mjs";
 try {
   const pg = await loadApp(read("src/legacy/app.html"));
   await pg.locator(".union-cover").waitFor();
-  assert.ok(
-    await pg.locator(".union-art img").evaluate((img) => img.complete && img.naturalWidth > 900),
-  );
+  assert.equal(await pg.locator(".union-cover img, .union-art").count(), 0);
+  assert.match(await pg.locator("#union-name").innerText(), /الاتحاد الوطني/);
   for (const lang of ["ar", "fr"]) {
     if ((await pg.locator("html").getAttribute("lang")) !== lang) await pg.click("#lang-toggle");
     await pg.evaluate(() => document.fonts.ready);

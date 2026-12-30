@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import parse_qs, quote, urljoin, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 from lxml import html
@@ -85,24 +85,57 @@ def notice_links(tree, kind):
     return links
 
 
+def result_notices(index):
+    """Follow numbered pages in the current official results list only."""
+    links = notice_links(index, 'results')
+    visited = {1}
+    pending = [index]
+    while pending:
+        page = pending.pop()
+        for href in page.xpath('//main//a[@href]/@href'):
+            parts = urlsplit(urljoin(SOURCE, href))
+            if (parts.scheme, parts.netloc, parts.path) != ('https', 'www.iscae.mr', '/resultats'):
+                continue
+            query = parse_qs(parts.query)
+            if set(query) != {'page'} or len(query['page']) != 1:
+                continue
+            value = query['page'][0]
+            if not re.fullmatch(r'[1-9]\d{0,2}', value) or int(value) in visited:
+                continue
+            if len(visited) >= 50:
+                raise ValueError('results_pagination_limit')
+            visited.add(int(value))
+            time.sleep(.65)
+            other = listing('/resultats?page=' + value)
+            links.update(notice_links(other, 'results'))
+            pending.append(other)
+    return links
+
+
 def candidates(kind):
     section = 'resultats' if kind == 'results' else 'avis'
     index = listing('/' + section)
-    links = notice_links(index,kind)
+    links = result_notices(index) if kind == 'results' else notice_links(index,kind)
     if kind == 'schedules':
+        # Only the current notices and the latest filtered page. Skip old archival years.
         links.update(notice_links(listing('/avis?type=emploi_du_temps'),kind))
     if not links and not re.search('aucun|0 publication',clean(label(index.xpath('//main')[0]))):
         raise ValueError('no_notices_found')
-    checked = 0
     for url, title in links.items():
         norm = clean(title)
         if EXCLUDE.search(norm) or (kind=='schedules' and (OTHER.search(norm) or not SCHEDULE.search(norm))):
             continue
-        if checked >= (12 if kind=='results' else 4):
-            break
-        checked += 1
+        if kind == 'schedules':
+            announced = re.search(r'\b(20\d{2})\b', norm)
+            if announced and int(announced[1]) < datetime.now(timezone.utc).year - 1:
+                continue
         time.sleep(.65)
-        tree = listing(urlsplit(url).path)
+        try:
+            tree = listing(urlsplit(url).path)
+        except (ValueError, OSError):
+            # One inaccessible notice must not block the following programmes.
+            yield url, None, None
+            continue
         heading = label(tree.xpath('//main//h1')[0])
         text = clean(heading)
         if EXCLUDE.search(text) or (kind=='schedules' and (not SCHEDULE.search(text) or OTHER.search(text))):
@@ -272,6 +305,10 @@ def classify(kind,title,headers,scanned):
         matched=bool(bundle)
         if bundle:
             fields=bundle
+    # A repeated token in a title is fine, conflicting groups cannot share a label.
+    groups=set(re.findall(r'\b(?:groupe|g)\s*[:.-]?\s*([0-9]{1,2}|[a-z])\b',title+' '+content))
+    if not fields['page_index'] and len(groups)>1:
+        matched=False
     approved=matched and not scanned and os.getenv('UNEM_AUTO_PUBLISH','1')=='1'
     return dict(**fields,publication_date=date,pages=len(headers),
                 state='published' if approved else 'review',
@@ -292,10 +329,23 @@ class LocalArchive:
     def known(self, digest):
         return self.db.execute('select 1 from files where digest=?',(digest,)).fetchone() is not None
 
+    def pending(self, digest, kind, url):
+        row = self.db.execute('select record from files where digest=? and kind=?',(digest,kind)).fetchone()
+        if not row: return False
+        previous = json.loads(row[0])
+        return (previous.get('state')=='review' and not previous.get('reviewed_at')
+                and previous.get('source_url')==url)
+
     def put(self, record, original):
         with self.db:
             row = self.db.execute('insert or ignore into files values(?,?,?,?)',
                  (record['digest'],record['kind'],json.dumps(record),original))
+            if (row.rowcount==0 and record['state']=='published'
+                    and self.pending(record['digest'],record['kind'],record['source_url'])):
+                previous = self.db.execute('select record from files where digest=?',(record['digest'],)).fetchone()[0]
+                updated = dict(record, detected_at=json.loads(previous).get('detected_at',record.get('detected_at')))
+                row = self.db.execute('update files set record=? where digest=? and record=?',
+                                      (json.dumps(updated),record['digest'],previous))
             stored = self.db.execute('select original from files where digest=?',(record['digest'],)).fetchone()[0]
             if hashlib.sha256(stored).hexdigest()!=record['digest']:
                 raise ValueError('local_copy_mismatch')
@@ -356,12 +406,18 @@ class PdfCache:
         except (OSError,ValueError):
             self.entries={}
 
-    def fetch(self, url, known):
+    def due(self, url, evidence):
+        last = self.entries.get(url) or {}
+        checked = last.get('checked',0)
+        return (last.get('evidence')!=evidence or not isinstance(checked,(int,float))
+                or not 0 <= time.time()-checked < 86400)
+
+    def fetch(self, url, known, refresh=False):
         last=self.entries.get(url) or {}
         etag=last.get('etag')
         # A strong validator and a previously archived digest are both required.
         headers={}
-        if etag and re.fullmatch(r'"[!-~]{1,190}"',etag) and known(last.get('digest','')):
+        if not refresh and etag and re.fullmatch(r'"[!-~]{1,190}"',etag) and known(last.get('digest','')):
             headers['If-None-Match']=etag
         info={}
         try:
@@ -372,10 +428,12 @@ class PdfCache:
             raise
         return data,info.get('etag')
 
-    def note(self,url,etag,digest):
+    def note(self,url,etag,digest,evidence=None):
         if not etag or not re.fullmatch(r'"[!-~]{1,190}"',etag):
             return
-        self.entries[url]=dict(etag=etag,digest=digest)
+        prior=self.entries.get(url) or {}
+        checked = time.time() if evidence else prior.get('checked',0)
+        self.entries[url]=dict(etag=etag,digest=digest,evidence=evidence or prior.get('evidence'),checked=checked)
         # Failure to persist a bandwidth optimisation must not turn a completed upload into a failure.
         with contextlib.suppress(OSError):
             with tempfile.NamedTemporaryFile('w',dir=self.path.parent,delete=False) as f:
@@ -393,8 +451,13 @@ def process(kind,commit,local=None,cache=None):
         if commit: return bool(api('/rest/v1/iscae_publications?select=digest&digest=eq.'+digest))
         return False
 
-    def remember(url,etag,digest):
-        if cache: cache.note(url,etag,digest)
+    def pending(digest,pdf):
+        if local: return local.pending(digest,kind,pdf)
+        if commit:
+            rows=api('/rest/v1/iscae_publications?select=source_url&digest=eq.'+digest+
+                     '&state=eq.review&reviewed_at=is.null&kind=eq.'+kind)
+            return bool(rows and rows[0]['source_url']==pdf)
+        return False
 
     total=added=errors=0
     queued=[]
@@ -408,11 +471,14 @@ def process(kind,commit,local=None,cache=None):
             total+=1
             try:
                 time.sleep(.8)
-                data,etag=cache.fetch(pdf,known) if cache else (read(pdf),None)
+                evidence=hashlib.sha256(('v2|'+kind+'|'+title+'|'+os.getenv('UNEM_AUTO_PUBLISH','1')).encode()).hexdigest()
+                refresh=not cache or cache.due(pdf,evidence)
+                data,etag=cache.fetch(pdf,known,refresh) if cache else (read(pdf),None)
                 if data is None: continue
                 digest=hashlib.sha256(data).hexdigest()
-                if known(digest):
-                    remember(pdf,etag,digest)
+                exists=known(digest)
+                if exists and not (refresh and pending(digest,pdf)):
+                    if cache: cache.note(pdf,etag,digest,evidence if refresh else None)
                     continue
                 headers,ocr=extract(data)
                 fields=classify(kind,title,headers,ocr)
@@ -423,10 +489,20 @@ def process(kind,commit,local=None,cache=None):
                     if local:
                         added += local.put(dict(fields,digest=digest,kind=kind,source_url=pdf,notice_url=url,
                                   detected_at=datetime.now(timezone.utc).isoformat()),data)
-                        remember(pdf,etag,digest)
+                        if cache: cache.note(pdf,etag,digest,evidence)
                     print(kind,fields['pages'],fields['reason'],fields['state'],digest[:12])
                     continue
                 path='/storage/v1/object/iscae-originals/'+digest+'.pdf'
+                if exists:
+                    # Only a previously unclassified, untouched record may advance.
+                    if fields['state']=='published':
+                        if hashlib.sha256(api(path)).hexdigest()!=digest: raise ValueError('copy_mismatch')
+                        changed=api('/rest/v1/iscae_publications?digest=eq.'+digest+
+                                    '&state=eq.review&reviewed_at=is.null&kind=eq.'+kind,
+                                    'PATCH',fields,'return=representation')
+                        added+=len(changed or [])
+                    if cache: cache.note(pdf,etag,digest,evidence)
+                    continue
                 try:
                     api(path,'POST',data)
                 except HTTPError as err:
@@ -434,7 +510,7 @@ def process(kind,commit,local=None,cache=None):
                 if hashlib.sha256(api(path)).hexdigest()!=digest: raise ValueError('copy_mismatch')
                 api('/rest/v1/iscae_publications?on_conflict=digest','POST',
                     dict(fields,digest=digest,source_url=pdf,notice_url=url,kind=kind),'resolution=ignore-duplicates,return=minimal')
-                remember(pdf,etag,digest)
+                if cache: cache.note(pdf,etag,digest,evidence)
                 added+=1
             except Exception as ex:
                 errors+=1

@@ -6,9 +6,70 @@ from unittest.mock import patch
 import tempfile
 import hashlib
 import json
-from monitor import LocalArchive, metadata, effective_day, compose_message, classify, clean, extract, EXCLUDE, OTHER
+from monitor import candidates, process, PdfCache, LocalArchive, metadata, effective_day, compose_message, classify, clean, extract, EXCLUDE, OTHER
 
 class MonitorTests(unittest.TestCase):
+    @patch('monitor.time.sleep',return_value=None)
+    def test_corrected_notice_same_pdf_and_replacement(self,_pause):
+        # Labels only. No student, mark, Supabase request or email.
+        original=b'document v1'
+        replacement=b'document v2'
+        title='Résultats Licence 2 FC S3 2026/2027'
+        notice='https://www.iscae.mr/resultats/exemple'
+        pdf='https://www.iscae.mr/storage/resultats/exemple.pdf'
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ,{'UNEM_AUTO_PUBLISH':'1'}), \
+              patch('monitor.api',side_effect=AssertionError('no external writes')):
+            archive=LocalArchive(folder)
+            self.addCleanup(archive.db.close)
+            cache=PdfCache(folder)
+            def run(heading,data,labels):
+                with patch('monitor.candidates',return_value=[(notice,pdf,heading)]), \
+                     patch('monitor.PdfCache.fetch',return_value=(data,'"strong"')), \
+                     patch('monitor.extract',return_value=([labels],False)):
+                    self.assertEqual(process('results',False,archive,cache),0)
+                return json.loads((Path(folder)/'results.json').read_text())
+            self.assertEqual(run('Résultats',original,title),[])
+            ready=run(title,original,title)
+            self.assertEqual(len(ready),1)
+            self.assertEqual(ready[0]['semester'],'S3')
+            self.assertEqual(ready[0]['track'],'FC')
+            self.assertEqual(run(title,original,title),ready)
+            self.assertEqual(archive.db.execute('select count(*) from files').fetchone()[0],1)
+            self.assertEqual(run(title,replacement,title.replace('S3','S4')),[])
+            corrected=run(title.replace('S3','S4'),replacement,title.replace('S3','S4'))
+            self.assertEqual(len(corrected),1)
+            self.assertEqual(corrected[0]['semester'],'S4')
+            self.assertEqual(archive.db.execute('select count(*) from files').fetchone()[0],2)
+
+    def test_page_discovery_and_independent_notices(self):
+        from lxml import html
+        pages={'/resultats':html.fromstring('<main><h1>Résultats</h1><a href="/resultats/first">Résultats</a>'
+               '<a href="/resultats?page=2">2</a><a href="https://fixture.invalid/resultats?page=3">3</a></main>'),
+               '/resultats?page=2':html.fromstring('<main><a href="/resultats/second">Résultats</a>'
+               '<a href="/resultats?page=1">1</a></main>'),
+               '/resultats/second':html.fromstring('<main><h1>Résultats L2 FC S3</h1>'
+               '<a href="/storage/resultats/cours.pdf">FC</a></main>')}
+        def page(path):
+            if path=='/resultats/first': raise OSError('offline')
+            return pages[path]
+        with patch('monitor.listing',side_effect=page),patch('monitor.time.sleep'):
+            documents=list(candidates('results'))
+            self.assertEqual(len(documents),2)
+            self.assertIsNone(documents[0][1])
+            self.assertTrue(documents[1][1].endswith('/cours.pdf'))
+
+    def test_retry_window_and_group_mismatch(self):
+        with tempfile.TemporaryDirectory() as path:
+            cache=PdfCache(path)
+            with patch('monitor.time.time',return_value=1000):
+                cache.note('file','"v1"','a'*64,'title')
+                self.assertFalse(cache.due('file','title'))
+                self.assertTrue(cache.due('file','changed'))
+            with patch('monitor.time.time',return_value=87400):
+                self.assertTrue(cache.due('file','title'))
+        heading='Résultats L1 IG S1 2026/2027'
+        self.assertEqual(classify('results',heading+' Groupe 1',[heading+' Groupe 2'],False)['state'],'review')
+
     def test_supervisor_notification_format(self):
         url='https://www.iscae.mr/storage/avis/tgara44r0AaBgeU2mjoIFYDIZGgpI1jitLXDBmkw.pdf'
         event={'kind':'schedules','event_type':'review','created_at':'2026-12-29T00:00:00Z',

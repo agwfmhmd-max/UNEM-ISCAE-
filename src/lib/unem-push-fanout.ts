@@ -1,5 +1,5 @@
 import type { VapidKeys } from "@block65/webcrypto-web-push";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./unem-config";
+import { notificationRpc } from "./unem-notification.server";
 import {
   sendPushNotification,
   type PushNotificationPayload,
@@ -54,15 +54,7 @@ export async function verifyRelayBody(body: string, sig: string, secret: string)
 /** حذف الاشتراكات المنتهية (404/410) دفعة واحدة */
 async function pruneGone(endpoints: string[]): Promise<void> {
   for (let i = 0; i < endpoints.length; i += 200) {
-    await fetch(`${SUPABASE_URL}/rest/v1/rpc/community_prune_push`, {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ p_endpoints: endpoints.slice(i, i + 200) }),
-    }).catch(() => null);
+    await notificationRpc("community_prune_push", { p_endpoints: endpoints.slice(i, i + 200) });
   }
 }
 

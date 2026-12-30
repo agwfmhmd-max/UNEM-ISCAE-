@@ -235,86 +235,50 @@ html body.unem-portal #main-menu:not(.hidden) {
 .unem-portal #home-welcome:not(:has(.is-student)) .hw-glow {
   display: none;
 }
-/* The artwork and the typographic lockup share a single cover */
+/* Institution name and motto, framed by two geometric borders drawn in CSS. */
 .union-cover {
-  isolation: isolate;
   position: relative;
-  display: flex;
-  align-items: center;
-  background: #034332;
-  color: white;
+  isolation: isolate;
   overflow: hidden;
-  border-radius: 25px;
-  min-height: 318px;
+  border-radius: 24px;
+  background: linear-gradient(118deg, #052e28, #07553f 53%, #043b32);
+  color: white;
 }
-.union-cover::before {
+.union-cover::before,
+.union-cover::after {
   content: "";
+  pointer-events: none;
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(45deg, transparent 48%, #fcdb8520 49%, #fcdb8520 51%, transparent 52%),
-    linear-gradient(-45deg, transparent 48%, #fcdb8520 49%, #fcdb8520 51%, transparent 52%);
-  background-size: 27px 27px;
-  mask-image: linear-gradient(90deg, transparent 73%, black 135%);
-  z-index: -2;
-}
-.union-cover:dir(ltr)::before {
-  transform: scaleX(-1);
-}
-.union-art {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  width: 59%;
+  --weave:
+    linear-gradient(45deg, transparent 46%, #f4cb7436 47% 49%, transparent 50% 96%, #f4cb7436 97%),
+    linear-gradient(-45deg, transparent 46%, #f4cb7436 47% 49%, transparent 50% 96%, #f4cb7436 97%);
+  background: var(--weave);
+  background-size: 42px 42px;
+  mask-image: linear-gradient(to right, #0009, transparent 26%, transparent 74%, #0009);
   z-index: -1;
-  mask-image: linear-gradient(to right, #000 74%, transparent 100%);
 }
-.union-art:dir(ltr) {
-  mask-image: linear-gradient(to left, #000 73%, transparent 100%);
-}
-.union-art img {
-  width: 100%;
-  height: 100%;
-  max-width: none !important;
-  object-fit: cover;
-  object-position: 50% 40%;
-  display: block;
-}
-.union-copy {
-  padding: 30px clamp(30px, 4.5vw, 64px);
-  padding-inline-end: 0;
-  width: 46%;
-  text-align: start;
+.union-cover::after {
+  background-position: 21px 0;
+  opacity: 0.55;
 }
 .union-branch {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: #e6f5e9;
-  font-size: 13px;
+  color: #deeee6;
   line-height: 1.8;
+  font-size: 14px;
 }
 .union-branch b {
-  font-weight: 450;
-}
-.union-branch span {
-  background: #ffc151;
-  height: 2px;
-  width: 30px;
-  flex: none;
+  font-weight: 500;
 }
 #main-menu #union-name {
-  font-size: clamp(34px, 3.7vw, 50px);
-  color: white !important;
-  line-height: 1.32;
-  font-weight: 780;
-  margin: 12px 0;
-  text-align: start;
+  color: #fff;
+  line-height: 1.36;
+  font-weight: 760;
+  margin: 12px auto 8px;
 }
 #union-name strong {
-  display: block;
+  color: #ffcb63;
   font-weight: inherit;
-  color: #ffc354;
 }
 .union-copy > p {
   font-size: 16px !important;
@@ -633,13 +597,6 @@ html body.unem-portal .main-footer .mda-sign {
   .portal-nav button {
     font-size: 12px;
   }
-  .union-copy {
-    width: 50%;
-    padding-inline-start: 28px;
-  }
-  .union-art {
-    width: 55%;
-  }
   .union-branch {
     font-size: 11px;
   }
@@ -663,12 +620,6 @@ html body.unem-portal .main-footer .mda-sign {
 @media (max-width: 900px) {
   .portal-nav {
     display: none;
-  }
-  .union-branch span {
-    display: none;
-  }
-  .union-cover {
-    min-height: 260px;
   }
   .union-actions {
     gap: 7px;
@@ -727,29 +678,6 @@ html body.unem-portal .main-footer .mda-sign {
   }
   html body.unem-portal:has(#main-menu:not(.hidden)) > .container {
     padding: 15px 0 22px !important;
-  }
-  .union-cover {
-    flex-direction: column;
-    align-items: stretch;
-    background: #003f30;
-    border-radius: 20px;
-    max-height: none;
-  }
-  .union-art,
-  .union-art:dir(ltr) {
-    position: relative;
-    height: clamp(158px, 46vw, 258px);
-    width: 100%;
-    mask-image: linear-gradient(to bottom, #000 74%, transparent);
-  }
-  .union-art img {
-    object-position: 50% 33%;
-  }
-  .union-copy {
-    padding: 0 14px 20px;
-    margin-top: -7px;
-    width: 100%;
-    text-align: center;
   }
   .union-branch {
     font-size: clamp(10px, 2.8vw, 13px);
@@ -884,9 +812,6 @@ html body.unem-portal .main-footer .mda-sign {
   .portal-section h2 {
     font-size: 15px;
   }
-  .union-copy {
-    padding-inline: 8px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .unem-portal * {
@@ -1007,4 +932,82 @@ html
   html body.unem-portal header.main-header .hdr-actions {
     gap: 4px;
   }
+}
+
+html body.unem-portal #main-menu .union-cover {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  text-align: center;
+  padding: clamp(26px, 3.4vw, 46px) clamp(15px, 4vw, 40px);
+}
+.union-cover .union-copy {
+  width: 100%;
+  max-width: 960px;
+  text-align: center;
+}
+html body.unem-portal #main-menu .union-cover #union-name {
+  font-size: clamp(29px, 3.4vw, 48px);
+  text-align: center;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+html body.unem-portal #main-menu .union-cover .union-copy > p {
+  text-align: center !important;
+  font-size: clamp(14px, 1.4vw, 18px) !important;
+}
+html body.unem-portal #main-menu .union-branch {
+  text-align: center;
+  font-size: clamp(13px, 1.2vw, 15px);
+  justify-content: center;
+}
+html body.unem-portal #main-menu .union-actions {
+  justify-content: center;
+}
+html body.unem-portal #main-menu .union-actions :is(button, a) {
+  min-height: 44px;
+  font-size: 14px !important;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card h3 {
+  padding-inline-end: 0 !important;
+}
+html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card p {
+  font-size: 14px !important;
+}
+html[lang="fr"] body.unem-portal #main-menu .union-cover #union-name {
+  font-size: clamp(26px, 3vw, 40px);
+  line-height: 1.25;
+}
+@media (max-width: 700px) {
+  #main-menu .union-cover #union-name strong {
+    display: block;
+    font-size: 1em !important;
+  }
+  #main-menu .union-cover::before,
+  #main-menu .union-cover::after {
+    mask-image: linear-gradient(to right, #0006, transparent 22%, transparent 78%, #0006);
+  }
+  html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card p {
+    font-size: 13px !important;
+    line-height: 1.65 !important;
+  }
+  html body.unem-portal #main-menu .portal-deck > .semester-card.wide-card h3 {
+    font-size: 14px !important;
+  }
+  html body.unem-portal #main-menu .union-actions :is(a, button) {
+    padding-inline: 12px !important;
+    font-size: 13px !important;
+  }
+  html[lang="fr"] body.unem-portal #main-menu .union-actions :is(a, button) {
+    font-size: 12px !important;
+    padding-inline: 9px !important;
+  }
+  html body.unem-portal #main-menu .union-branch {
+    font-size: 12px;
+  }
+}
+
+html body.unem-portal #main-menu > #home-welcome.home-welcome {
+  margin: 18px auto 24px !important;
+  width: 100% !important;
 }

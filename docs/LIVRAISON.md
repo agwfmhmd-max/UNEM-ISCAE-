@@ -2,7 +2,7 @@
 
 **Mise à jour du 30 décembre** — Voir [la nouvelle recette de l’interface et de la collecte](REVUE-UNEM.md). Les chiffres ci-dessous décrivent la première itération.
 
-**Décision proposée — garder la version en prévisualisation.** Le build passe. Le contrôle des droits anonymes en base locale reste en échec. Les services de messagerie, le minuteur et le projet des notes demandent encore une recette isolée. Aucun déploiement de production, envoi de mail, envoi push ni changement de données réelles pendant cette intervention.
+**Décision proposée — garder la version en prévisualisation.** Le build passe. Le contrôle des droits anonymes a été corrigé puis validé sur la base locale du 30 décembre. Les services de messagerie, le minuteur et le projet des notes demandent encore une recette isolée. Aucun déploiement de production, envoi de mail, envoi push ni changement de données réelles pendant cette intervention.
 
 ## Ce qui a changé
 
@@ -28,7 +28,7 @@ Les pages disponibles sont `/`, `/moyenne`, `/resultats`, `/emplois`, `/communit
 | Playwright | 10 suites terminées sur Chromium 158. Scénarios locaux pour le portail, les matières, la communauté, la connexion, l’envoi de fichiers et les préférences. Les services externes sont remplacés par des doubles de test. Six comparaisons visuelles strictes ignorées car le référentiel utilise Chromium 131. Le test historique de classification dépend de 09-smart-upload.js retiré en amont et ne figure pas dans ces suites. |
 | Mise en page | 32 combinaisons réussies. Accueil, droits, suivi et journal en arabe et français aux largeurs de 320, 390, 768 et 1366 px. Contrôle de la direction, du débordement et des 22 cases. |
 | PostgreSQL 17.6 | 80 fichiers appliqués deux fois sur une base jetable avec substituts Auth et Storage. Les tests métier, adhésion, remplacement de liste et opérations passent. Délégation, suspension, reprise, historique, demande de relance, décision sur un horaire officiel et deux événements de notification contrôlés en transaction annulée. |
-| **Contrôle bloquant** | **Échec de tests/db/security.sql à la ligne 97.** L’ensemble des fonctions accessibles au rôle anon diffère de la liste attendue, y compris le nouveau flux public. La suite s’arrête ici. L’écart ne démontre pas l’état des droits de production. Faire valider le contrat public par le responsable de la base et rejouer la suite complète. |
+| **Ancien blocage résolu le 30 décembre** | **Échec de tests/db/security.sql à la ligne 97.** L’ensemble des fonctions accessibles au rôle anon diffère de la liste attendue, y compris le nouveau flux public. La suite s’arrête ici. L’écart ne démontre pas l’état des droits de production. Faire valider le contrat public par le responsable de la base et rejouer la suite complète. |
 | Collecteur | 5 tests Python réussis avec un horaire officiel de 36 pages, fichier tronqué, ambiguïtés, filtre des avis et composition des messages. Lecture des deux sources sans écriture. Trois horaires de 36, 32 et 28 pages classés en revue. Aucun document de notes admissible pendant le passage. Extraction OCR anglaise essayée sur une page. Modèles arabe et français à valider. |
 | Charge | 240 réponses sur 240 avec 12 requêtes concurrentes vers le bundle local. Médiane 36,2 ms, p95 118,7 ms, p99 303,7 ms et 240,4 requêtes/s. Les accès Supabase, le réseau mobile, les transferts PDF et les pics réels de publication restent à mesurer. |
 

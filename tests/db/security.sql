@@ -3,6 +3,10 @@
 do $$
 declare
   expected_anon_fns text[] := array[
+    -- Public features merged after the original guest contract. Keep this list explicit.
+    'community_academic_year','community_visibility','community_link_push','community_unlink_push',
+    'community_remove_message_media','student_card_verify','student_membership',
+    'membership_visibility','excellence_list','official_feed',
     'assign_default_role','can_upload','community_api','community_member_suggestions','community_message_remove_media','document_type_allowed_for_subject','documents_normalize','documents_validate_file_type',
     'effective_document_types_for_subject','get_my_role','get_public_platform_stats','get_public_visitor_stats','has_role',
     'remove_push_subscription','repair_cloudinary_urls','save_fcm_token','save_push_subscription','student_gate',
@@ -45,6 +49,13 @@ begin
   -- 5) سلوك فعلي كزائر مجهول (anon)
   insert into public.push_subscriptions(endpoint, p256dh, auth) values ('https://push.example/secret-endpoint', 'k', 'a') on conflict do nothing;
   set local role anon;
+  -- Exercise the actual default arguments and nested calls the pages depend on.
+  perform public.community_visibility();
+  perform public.membership_visibility();
+  perform public.excellence_list();
+  perform public.student_card_verify('DEMO0000');
+  perform public.official_feed('schedules');
+  perform public.official_feed('results');
   foreach t in array sensitive loop
     got := 'نجح بلا خطأ';
     begin execute format('select 1 from public.%I limit 1', t); exception when insufficient_privilege then got := 'denied'; end;

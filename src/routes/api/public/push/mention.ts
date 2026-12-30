@@ -1,8 +1,8 @@
+import { notificationRpc as rpc } from "@/lib/unem-notification.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { corsOptions, json } from "@/lib/unem-server";
 import { readVapidEnv, type StoredPushSubscription } from "@/lib/unem-push";
 import { dispatchPush } from "@/lib/unem-push-fanout";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/unem-config";
 
 /**
  * إشعار الإشارة (@) في مجتمع الطلاب.
@@ -15,20 +15,6 @@ type Targets = {
   url: string;
   subs: StoredPushSubscription[];
 };
-
-async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T | null> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
-    method: "POST",
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(args),
-  }).catch(() => null);
-  if (!res || !res.ok) return null;
-  return (await res.json().catch(() => null)) as T | null;
-}
 
 export const Route = createFileRoute("/api/public/push/mention")({
   server: {
@@ -54,7 +40,8 @@ export const Route = createFileRoute("/api/public/push/mention")({
         }
 
         const vapid = readVapidEnv();
-        if (!vapid) return json({ sent: 0, reason: "push_not_configured" });
+        if (!vapid || !process.env["SUPABASE_SERVICE_ROLE_KEY"])
+          return json({ sent: 0, reason: "push_not_configured" });
 
         const targets = await rpc<Targets>("community_mention_push_targets", {
           p_token: token,
