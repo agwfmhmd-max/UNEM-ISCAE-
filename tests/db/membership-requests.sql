@@ -17,6 +17,8 @@ declare
   v_request uuid;
   v_phone text := '23456789';
 begin
+  perform pg_temp.must_membership(public.membership_visibility()->>'visible'='false','الانتساب مخفي افتراضيًا');
+  perform pg_temp.must_membership(public.student_membership(t_roster_manual,'request','{}')->>'error'='membership_closed','رفض الطلب المباشر قبل التفعيل');
   insert into auth.users(id,email) values(v_admin,'membership-flow-admin@test.local');
   insert into public.user_roles(user_id,role) values(v_admin,'admin');
 
@@ -31,6 +33,12 @@ begin
   values(encode(sha256(convert_to(t_roster_manual,'UTF8')),'hex'),v_roster_manual);
 
   perform set_config('request.jwt.claim.sub',v_admin::text,true);
+  r := public.membership_visibility_set(true,now()+interval '1 day',null);
+  perform pg_temp.must_membership(r->>'visible'='false' and r->>'enabled'='true','احترام بداية الجدولة');
+  r := public.membership_visibility_set(true,null,now()-interval '1 hour');
+  perform pg_temp.must_membership(r->>'visible'='false','احترام نهاية الجدولة');
+  r := public.membership_visibility_set(true,null,null);
+  perform pg_temp.must_membership(r->>'visible'='true' and r->>'admin_controlled'='true','المشرف الرئيسي يفتح الانتساب');
   perform public.student_membership_admin('set_auto_approval','{"enabled":false}'::jsonb);
   perform set_config('request.jwt.claim.sub','',true);
 

@@ -44,6 +44,7 @@ export default async function run() {
     { ...base, id: "old", title: "Old", academic_year: "2025-2026" },
     { ...base, id: "draft", title: "Draft", is_active: false },
   ];
+  let policy = { visible:true, enabled:true }, enrollments = 0;
   let signedIn = false,
     token,
     summaryCalls = 0,
@@ -63,6 +64,14 @@ export default async function run() {
     const u = new URL(r.request().url());
     const json = (body) =>
       r.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } });
+    if (u.pathname.endsWith("/rpc/membership_visibility")) {
+      if (policy === null) return r.abort();
+      return json({ server_now: new Date().toISOString(), ...policy });
+    }
+    if (u.pathname.endsWith("/rpc/student_membership")) {
+      enrollments++;
+      return json({approved:true, full_name:account.name, reg_no:account.reg, spec:"BA", level:"L3", academic_year:2026, enrollment_status:"not_requested"});
+    }
     if (u.pathname.endsWith("/rpc/student_gate")) {
       const b = r.request().postDataJSON();
       sessionActions.push(b.p_action);
@@ -116,6 +125,7 @@ export default async function run() {
       "الصفحة الأولى تعرض الدخول دون طلب حساب افتراضي",
       page.url() === origin + "/login" && !sessionActions.length,
     );
+    s.eq("لا زر إداري في البوابة", await page.locator("#ug-staff").count(), 0);
     await capture("gate");
     await page.click("#ug-lang");
     s.check(
@@ -130,6 +140,7 @@ export default async function run() {
       "الضيف لا يُنشئ جلسة طالب",
       !sessionActions.length && !(await page.evaluate(() => localStorage.getItem("unem_student"))),
     );
+    s.check("لا يكفي الإعداد الافتراضي القديم لعرض الانتساب", !(await page.isVisible("#membership-top-cta")));
     await go("/community");
     await page.waitForSelector("#nlB");
     s.check(
@@ -239,6 +250,22 @@ export default async function run() {
     offline = false;
     await page.click("#retry");
     await page.waitForSelector(".grade");
+    policy = null;
+    await go("/membership");
+    await page.waitForSelector("#student-link");
+    s.check("الرابط المباشر مغلق عند انقطاع خدمة الظهور", enrollments === 0 && !(await page.isVisible("#membership-top-cta")));
+    policy = { admin_controlled:true, enabled:true, visible:true };
+    await page.reload();
+    await page.waitForSelector("#membership-top-cta", {state:"visible"});
+    await page.click("#membership-top-cta");
+    await page.waitForSelector("#requestMembership", {state:"visible"});
+    s.eq("فُتح الانتساب بعد التفعيل", enrollments, 1);
+    policy = { admin_controlled:true, enabled:false, visible:false };
+    await page.evaluate(()=>window.dispatchEvent(new StorageEvent("storage",{key:"unem_membership_change"})));
+    await page.waitForSelector("#student-link");
+    s.check("إخفاء الانتساب يسحب الصفحة المفتوحة", !(await page.isVisible("#membership-top-cta")));
+    await go("/student");
+    await page.waitForSelector(".grade");
     await page.click("#logout");
     await page.waitForSelector("#ug-form");
     const before = summaryCalls;
@@ -250,9 +277,15 @@ export default async function run() {
         before === summaryCalls &&
         !(await page.evaluate(() => localStorage.getItem("unem_student"))),
     );
-    await page.click("#ug-staff");
+    await page.click("#ug-guest");
+    await page.waitForSelector("#copyright-year");
+    await page.click("#lang-toggle");
+    await page.locator("#copyright-year").scrollIntoViewIfNeeded();
+    await page.locator("#copyright-year").click({clickCount:4});
+    s.check("يبقى الدخول الإداري مخفيًا بعد أربع نقرات", !(await page.isVisible("#admin-login-overlay")) && !(await page.isVisible("#admin-quick-access")));
+    await page.locator("#copyright-year").click();
     await page.waitForSelector("#admin-login-overlay", { state: "visible" });
-    s.check("دخول المشرفين يفتح نموذج الإدارة", true);
+    s.check("النقرة الخامسة تفتح الإدارة بعد تغيير اللغة", true);
     s.eq("لا أخطاء JavaScript", page.errors, []);
   } finally {
     await page.context().close();

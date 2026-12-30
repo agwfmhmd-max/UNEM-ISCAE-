@@ -53,14 +53,11 @@ function syncAvatar(n){
 function fmt(n){try{return Number(n).toLocaleString(lang()==='fr'?'fr-FR':'en-US')}catch(e){return String(n)}}
 function render(){
   var l=lang(),t=T[l],box=$('home-welcome');if(!box)return;
-  var access=$('student-link'), exit=$('student-exit'), account=student();
-  if(access && exit){
+  var access=$('student-link'), account=student();
+  if(access){
     access.href=account?'/student':'/login';
     var label=account?(l==='fr'?'Mon espace étudiant':'فضائي الدراسي'):(l==='fr'?'Se connecter':'تسجيل الدخول');
     if($('student-link-text').textContent!==label)$('student-link-text').textContent=label;
-    exit.hidden=!account;
-    exit.textContent=l==='fr'?'Déconnexion':'تسجيل الخروج';
-    exit.onclick=function(){exit.disabled=true;window.UNEM_GATE.logout()};
   }
   var st=student(),line=$('hw-line'),sub=$('hw-sub'),av=$('hw-avatar'),kick=$('hw-kicker'),chips=$('hw-chips');
   if(!av.__cap)av.__cap=av.innerHTML;

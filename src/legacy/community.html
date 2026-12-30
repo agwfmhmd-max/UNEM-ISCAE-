@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<script src="/unem-gate.js?v=51"></script>
+<script src="/unem-gate.js?v=52"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>مجتمع الطلاب | UNEM ISCAE</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0f5132">
 <meta name="author" content="Mohamed Dah Agove"><meta name="developer" content="MDA — Mohamed Dah Agove">
@@ -345,7 +345,7 @@ function profile(){
   const st=(window.UNEM_STUDENT||{}),reg=st.reg?`<label>${t('pReg')}</label><input value="${esc(st.reg)}" readonly dir="ltr" style="text-align:start">`:'';
   sheet(`<h3>${t('profile')}</h3>${st.reg?`<a class="btn" style="display:block;text-align:center;margin:12px 0" href="/student">${LANG==='fr'?'Mon espace étudiant':'فضائي الدراسي'}</a><div class="row"><a class="btn alt" href="/student#results">${LANG==='fr'?'Mes résultats':'نتائجي'}</a><a class="btn alt" href="/student#schedule">${LANG==='fr'?'Mon emploi du temps':'جدولي الدراسي'}</a></div>`:''}<label>${t('pName')}</label><input value="${esc(me?.name||'')}" readonly>${reg}
 <div class="row"><div><label>${t('pSpec')}</label><input value="${esc(SPECS[me?.spec]||me?.spec||'')}" readonly></div><div><label>${t('pLevel')}</label><input value="${esc(me?.level||'')}" readonly></div></div>
-<p class="note">${t('pNote')}</p><label>${t('avatar')}</label><div class="ph" style="margin:8px 0">${av(me?.name,me?.avatar_data)}<input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"></div><p class="note">${t('avatarHint')}</p><button class="btn alt" id="avatarSave" type="button">${t('avatarSave')}</button>${me&&!me.admin&&me.card_enabled?`<button class="btn" id="pCard" type="button" style="width:100%;margin-top:10px"><i class="fas fa-id-card"></i> ${t('cardBtn')}</button>`:''}<div class="row" style="margin-top:10px"><button class="btn alt" id="pOut" type="button">${t('pSwitch')}</button><button class="btn" id="pOk" type="button">${t('pClose')}</button></div>`);
+<p class="note">${t('pNote')}</p><label>${t('avatar')}</label><div class="ph" style="margin:8px 0">${av(me?.name,me?.avatar_data)}<input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"></div><p class="note">${t('avatarHint')}</p><button class="btn alt" id="avatarSave" type="button">${t('avatarSave')}</button>${me&&!me.admin&&me.card_enabled&&window.UNEM_GATE?.membershipVisible?`<button class="btn" id="pCard" type="button" style="width:100%;margin-top:10px"><i class="fas fa-id-card"></i> ${t('cardBtn')}</button>`:''}<div class="row" style="margin-top:10px"><button class="btn alt" id="pOut" type="button">${t('pSwitch')}</button><button class="btn" id="pOk" type="button">${t('pClose')}</button></div>`);
   $('#pOk').onclick=shut;
   if($('#pCard'))$('#pCard').onclick=()=>{shut();openCard()};
   $('#avatarSave').onclick=async()=>{const f=$('#avatarFile').files?.[0];if(!f)return toast(t('e_empty'));if(f.size>1024*1024)return toast(t('avatarHint'));try{const data=await new Promise((resolve,reject)=>{const im=new Image(),url=URL.createObjectURL(f);im.onload=()=>{const c=document.createElement('canvas'),size=192;c.width=size;c.height=size;const ctx=c.getContext('2d'),side=Math.min(im.width,im.height),x=(im.width-side)/2,y=(im.height-side)/2;ctx.drawImage(im,x,y,side,side,0,0,size,size);URL.revokeObjectURL(url);resolve(c.toDataURL('image/jpeg',.72))};im.onerror=reject;im.src=url});const out=await api('avatar',{data});if(out?.avatar_data)me.avatar_data=out.avatar_data;cacheAvatar();paintHeaderAvatar();toast(t('avatarOk'));profile()}catch(e){toast(t('e_conn'))}};
@@ -529,7 +529,7 @@ function openRoomAt(r,mid){openChat(r,roomTitleFor(r),'');if(mid){let n=0;const 
 function openMention(){const f=MEN_LIST[0];if(f)openRoomAt(f.room,f.mid)}
 async function pollMentions(){if(!me||me.admin||document.hidden||!sb)return;try{const d=await api('mentions');if(!Array.isArray(d))return;const cur=d.filter(x=>x.room!==room);if(room&&d.some(x=>x.room===room))api('mentions_read',{room}).catch(()=>{});const fresh=cur.filter(x=>!MEN_SEEN.has(x.mid));cur.forEach(x=>MEN_SEEN.add(x.mid));MEN_LIST=cur;menChip();if(fresh.length)try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}catch(e){}}
 function startMentionAlerts(){if(!me||me.admin)return;pollMentions();clearInterval(MEN_T);MEN_T=setInterval(pollMentions,30000);if(!MEN_BOUND){MEN_BOUND=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollMentions()})}}
-function deepLink(){try{const q=new URLSearchParams(location.search),r=q.get('room'),mid=q.get('mid'),pid=q.get('post');if(q.get('card')==='1'){history.replaceState(null,'',location.pathname);setTimeout(()=>{try{openCard()}catch(e){}},700);return}if(pid&&/^[0-9a-fA-F-]{36}$/.test(pid)){history.replaceState(null,'',location.pathname);tab=q.get('kind')==='partner'?'partner':'posts';render();focusPost(pid);return}if(!r)return;history.replaceState(null,'',location.pathname);if(!/^(general|sortants:[0-9]{1,3}|level:(L1|L2|L3)|spec:[A-Z0-9_]+|class:[A-Z0-9_]+:(L1|L2|L3|M1|M2)|group:[0-9a-fA-F-]{36}|dm:[0-9a-fA-F-]{36}:[0-9a-fA-F-]{36})$/.test(r))return;openRoomAt(r,mid)}catch(e){}}
+function deepLink(){try{const q=new URLSearchParams(location.search),r=q.get('room'),mid=q.get('mid'),pid=q.get('post');if(q.get('card')==='1'){history.replaceState(null,'',location.pathname);setTimeout(()=>{window.UNEM_GATE?.membershipReady?.then(open=>{if(open)openCard()})},700);return}if(pid&&/^[0-9a-fA-F-]{36}$/.test(pid)){history.replaceState(null,'',location.pathname);tab=q.get('kind')==='partner'?'partner':'posts';render();focusPost(pid);return}if(!r)return;history.replaceState(null,'',location.pathname);if(!/^(general|sortants:[0-9]{1,3}|level:(L1|L2|L3)|spec:[A-Z0-9_]+|class:[A-Z0-9_]+:(L1|L2|L3|M1|M2)|group:[0-9a-fA-F-]{36}|dm:[0-9a-fA-F-]{36}:[0-9a-fA-F-]{36})$/.test(r))return;openRoomAt(r,mid)}catch(e){}}
 /* ===== إشعارات الرسائل والمنشورات + كتم الإشعارات + @الكل ===== */
 let MUTED=new Set(),ROOM_CAN_ALL=false;
 function notifyActivity(kind,id){if(!id||!me)return;try{fetch('/api/public/push/activity',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TK,kind,id:String(id)}),keepalive:true}).catch(()=>{})}catch(e){}}
@@ -565,10 +565,10 @@ function cardPdf(jpeg,pxW,pxH){
   const out=new Uint8Array(off);let p=0;parts.forEach(b=>{out.set(b,p);p+=b.length});return out;
 }
 async function openCard(){
-  if(!me||me.admin||!me.card_enabled)return;
+  if(!me||me.admin||!me.card_enabled||!window.UNEM_GATE?.membershipVisible)return;
   try{localStorage.setItem('unem_card_opened_'+me.id,'1')}catch(e){}
   try{
-    const d=await api('card');
+    const d=await api('card');if(!window.UNEM_GATE?.membershipVisible)return;
     sheet(`<h3>🪪 ${esc(t('cardTitle'))}</h3><canvas id="cardCv" width="1011" height="638" style="width:100%;height:auto;border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.28);background:#fffdf4"></canvas><div class="card" style="margin-top:12px;display:flex;gap:10px;align-items:flex-start"><i class="fas fa-shield-halved" style="color:#15803d;font-size:1.3rem;margin-top:2px"></i><span style="line-height:1.7">${esc(t('cardNote'))}</span></div><button class="btn" id="cardPng" style="width:100%;margin-top:10px"><i class="fas fa-download"></i> ${esc(t('cardPng'))}</button><button class="btn alt" id="cardPdfB" style="width:100%;margin-top:8px"><i class="fas fa-file-pdf"></i> ${esc(t('cardPdf'))}</button><p class="note" style="margin-top:8px">${esc(t('cardPdfNote'))}</p><button class="btn alt" id="cardX" style="width:100%">${esc(t('pClose'))}</button>`);
     const cv=$('#cardCv');await cardRender(cv,d,LANG);
     $('#cardX').onclick=shut;
@@ -576,10 +576,10 @@ async function openCard(){
     $('#cardPdfB').onclick=()=>{const u=cv.toDataURL('image/jpeg',.95),bin=atob(u.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);cardDownload(new Blob([cardPdf(a,cv.width,cv.height)],{type:'application/pdf'}),'UNEM-ISCAE-card-'+d.reg_no+'.pdf')};
   }catch(e){showSendError(e)}
 }
-function cardNotice(){try{if(!me||me.admin||!me.card_enabled)return;const k='unem_card_notice_'+me.id;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');if(cardIsNew())toast(t('cardNew'))}catch(e){}}
+function cardNotice(){try{if(!me||me.admin||!me.card_enabled||!window.UNEM_GATE?.membershipVisible)return;const k='unem_card_notice_'+me.id;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');if(cardIsNew())toast(t('cardNew'))}catch(e){}}
 const scanTile=()=>(me&&me.admin)?`<a class="card cardtile" href="/scan-card" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><i class="fas fa-qrcode"></i><div><b>${esc(t('scanBtn'))}</b><small>${esc(t('scanTileD'))}</small></div><span>›</span></a>`:'';
 const cardIsNew=()=>{try{return !localStorage.getItem('unem_card_opened_'+me.id)}catch(e){return false}};
-const cardTile=()=>(!me||me.admin||!me.card_enabled)?'':`<div class="card cardtile" role="button" tabindex="0" onclick="openCard()"><i class="fas fa-id-card"></i><div><b>${esc(t('cardBtn'))}${cardIsNew()?` <span style="background:#dc2626;color:#fff;border-radius:999px;padding:1px 9px;font-size:.72rem;margin-inline-start:6px">${esc(t('cardNewBadge'))}</span>`:''}</b><small>${esc(t('cardTileD'))}</small></div><span>›</span></div>`;
+const cardTile=()=>(!me||me.admin||!me.card_enabled||!window.UNEM_GATE?.membershipVisible)?'':`<div class="card cardtile" role="button" tabindex="0" onclick="openCard()"><i class="fas fa-id-card"></i><div><b>${esc(t('cardBtn'))}${cardIsNew()?` <span style="background:#dc2626;color:#fff;border-radius:999px;padding:1px 9px;font-size:.72rem;margin-inline-start:6px">${esc(t('cardNewBadge'))}</span>`:''}</b><small>${esc(t('cardTileD'))}</small></div><span>›</span></div>`;
 function openDmEl(el){openDm(el.dataset.id,el.dataset.name)}
 function openDm(id,name){if(id===me.id)return toast(t('itsYou'));openChat('dm:'+[me.id,id].sort().join(':'),name,t('dmSub'))}
 function openChatEl(el){openChat(el.dataset.room,el.dataset.title,el.dataset.sub)}
@@ -667,6 +667,12 @@ $('#chIn').addEventListener('input',updateMentionSuggestions);$('#chIn').addEven
 (function(){const s=document.querySelector('.mda-sign');if(!s)return;let n=0,h;s.addEventListener('click',()=>{n++;clearTimeout(h);h=setTimeout(()=>n=0,900);if(n>=3){n=0;toast(t('sign'))}})})();
 applyLang();
 async function boot(){try{if(window.__UNEM_COMMUNITY_ACCESS__){const accessAllowed=await window.__UNEM_COMMUNITY_ACCESS__;if(accessAllowed!==true)return}if(window.UNEM_GATE?.guest()&&!localStorage.getItem('unem_gate_staff')){needLogin();return}const d=await api('me');if(d&&!d.need_register){me=d;cacheAvatar();if(me.admin){try{window.UNEM_GATE&&window.UNEM_GATE.staffPass&&window.UNEM_GATE.staffPass()}catch(e){}}applyLang();render();deepLink();cardNotice();loadMutes().then(()=>{bellUi();if(tab==='posts'||tab==='partner')render()});pushSync();startMentionAlerts()}else{try{localStorage.removeItem('unem_gate_staff')}catch(e){}needLogin()}}catch(e){const m=String(e.message||e);if(/device_banned/i.test(m)){try{localStorage.removeItem('unem_student');localStorage.removeItem('unem_student_avatar')}catch(x){}me=null;needLogin();return}$('#main').innerHTML=`<div class="empty"><i class="fas fa-triangle-exclamation fa-2x"></i><p>${/community_api|PGRST202|schema cache/.test(m)?t('setupFail'):t('connFail')}</p></div>`}}
+window.addEventListener('unem:membership',e=>{
+  if(!e.detail){
+    document.querySelectorAll('.cardtile,#pCard').forEach(el=>el.remove());
+    if($('#cardCv'))shut();
+  }else if(me?.card_enabled){cardNotice();if(tab==='rooms')render()}
+});
 window.addEventListener('unem:student',e=>{if(!e.detail){me=null;clearInterval(timer);$('#main').replaceChildren()}});
 boot();
 </script></body></html>

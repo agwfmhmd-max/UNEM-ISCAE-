@@ -102,15 +102,14 @@
       createGo: "إنشاء حساب",
       createTitle: "إنشاء حساب طالب",
       createIntro:
-        "لم نعثر على حساب بهذا الرقم. أدخل بياناتك لإنشاء حساب على المنصة. طلب الانتساب للبطاقة منفصل، وقد يحتاج مراجعة المشرف إذا لم يكن رقمك في اللائحة الرسمية.",
+        "لم نعثر على حساب بهذا الرقم. أدخل بياناتك لإنشاء حساب على المنصة.",
       backLogin: "العودة لتسجيل الدخول",
       checking: "جاري التحقق...",
       note: "يمكن استخدام حسابك على هاتف واحد وحاسوب واحد في الوقت نفسه.",
-      staff: "دخول المشرفين",
       lang: "Français",
       pendingT: "طلبك قيد المراجعة",
       pendingD:
-        "حساب الطالب نفسه ما زال قيد مراجعة المشرف. بعد اعتماد الحساب يمكنك فتح صفحة الانتساب وتقديم طلب البطاقة؛ فمراجعة الحساب والانتساب مرحلتان منفصلتان.",
+        "حسابك قيد المراجعة. يمكنك تسجيل الدخول بعد اعتماد المشرف له.",
       check: "تحقق الآن",
       other: "استخدام حساب آخر",
       waiting: "بانتظار موافقة المشرف...",
@@ -177,15 +176,14 @@
       createGo: "Créer un compte",
       createTitle: "Créer un compte étudiant",
       createIntro:
-        "Aucun compte n’a été trouvé pour ce numéro. Saisissez vos informations pour créer un compte sur la plateforme. La demande d’adhésion à la carte est distincte et peut nécessiter l’examen de l’administrateur si votre numéro ne figure pas sur la liste officielle.",
+        "Aucun compte n’a été trouvé pour ce numéro. Saisissez vos informations pour créer votre compte.",
       backLogin: "Retour à la connexion",
       checking: "Vérification...",
       note: "Votre compte peut être utilisé sur un téléphone et un ordinateur à la fois.",
-      staff: "Espace administrateur",
       lang: "العربية",
       pendingT: "Votre demande est en cours d’examen",
       pendingD:
-        "Votre compte étudiant est encore en cours d’examen par l’administrateur. Après son approbation, vous pourrez ouvrir la page d’adhésion et demander la carte ; l’approbation du compte et celle de l’adhésion sont deux étapes distinctes.",
+        "Votre compte est en cours de vérification. Vous pourrez vous connecter après validation.",
       check: "Vérifier maintenant",
       other: "Utiliser un autre compte",
       waiting: "En attente de l’approbation de l’administrateur...",
@@ -436,11 +434,7 @@
       '<button type="button" class="g-btn alt" id="ug-guest">' + esc(t("guest")) + '</button>' +
       '<div class="g-top"><button type="button" class="g-link" id="ug-lang">' +
       esc(t("lang")) +
-      "</button>" +
-      (IS_LOGIN
-        ? '<button type="button" class="g-link" id="ug-staff">' + esc(t("staff")) + "</button>"
-        : "<span></span>") +
-      "</div>"
+      "</button></div>"
     );
   }
   function bindTop() {
@@ -458,14 +452,6 @@
       if (busy) return;
       if (cached()) { forget(); ls("unem_signed_out","1"); }
       tab(K_GUEST, "1");
-      enter(true);
-    };
-    document.getElementById("ug-staff").onclick = function () {
-      if (busy) return;
-      if (cached()) { forget(); ls("unem_signed_out","1"); }
-      tab(K_GUEST, "1");
-      tab("unem_open_admin", "1");
-      tab("unem_return", null);
       enter(true);
     };
   }
@@ -785,7 +771,7 @@
       ls("unem_student_level_spec", spec);
     }
     busy = true;
-    document.querySelectorAll("#ug-guest,#ug-back,#ug-lang,#ug-staff").forEach(function (b) { b.disabled = true; });
+    document.querySelectorAll("#ug-guest,#ug-back,#ug-lang").forEach(function (b) { b.disabled = true; });
     showErr("");
     var button = document.getElementById("ug-go");
     button.disabled = true;
@@ -1142,13 +1128,6 @@
     }
     if (IS_APP) {
       staffWatch();
-      if (tab("unem_open_admin")) {
-        tab("unem_open_admin", null);
-        document.addEventListener("DOMContentLoaded", function () {
-          var overlay = document.getElementById("admin-login-overlay");
-          if (overlay) overlay.classList.remove("hidden");
-        });
-      }
     }
     var c = cached();
     if (!c && ls(K_STUDENT)) forget();
@@ -1248,5 +1227,77 @@
   });
   // Jitter avoids synchronizing thousands of heartbeats after a results announcement.
   if (!IS_LOGIN) setInterval(refresh, 55000 + Math.random() * 10000);
-  api.ready = Promise.resolve(start());
+  // Hide by default, including old databases with a seeded enabled=true row.
+  var isMembership = /^\/membership\/?$/.test(location.pathname);
+  if (IS_APP || isMembership || IS_COMMUNITY) {
+    var tick, deadline, version = 0;
+    api.membershipVisible = false;
+    function showMembership(visible) {
+      var changed = api.membershipVisible !== visible;
+      api.membershipVisible = visible;
+      var link = document.getElementById("membership-top-cta");
+      if (link) {
+        link.hidden = !visible;
+        link.classList.toggle("is-hidden", !visible);
+      }
+      if (isMembership) document.documentElement.classList.toggle("enrollment-open", visible);
+      if (changed) window.dispatchEvent(new CustomEvent("unem:membership", {detail: visible}));
+    }
+    async function readMembership() {
+      var seq = ++version, controller = new AbortController();
+      var timeout = setTimeout(function () { controller.abort(); }, 6500);
+      var visible = false, delay = 90000 + Math.random() * 30000, closeIn = 0;
+      clearTimeout(tick);
+      try {
+        var r = await fetch(SB_URL + "/rest/v1/rpc/membership_visibility", {
+          method: "POST", credentials: "omit", cache: "no-store", signal: controller.signal,
+          headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" },
+          body: "{}"
+        });
+        var info = r.ok && await r.json();
+        if (info && info.admin_controlled === true && info.enabled === true) {
+          var now = Date.parse(info.server_now);
+          var from = info.show_at == null ? -Infinity : Date.parse(info.show_at);
+          var until = info.hide_at == null ? Infinity : Date.parse(info.hide_at);
+          visible = info.visible === true && now >= from && now < until;
+          if (visible && Number.isFinite(until)) closeIn = until - now;
+          if (from > now) delay = Math.min(delay, from - now + 100);
+        }
+      } catch (_) { /* The rest of the platform stays available. */ }
+      finally { clearTimeout(timeout); }
+      if (seq !== version) return api.membershipVisible;
+      clearTimeout(deadline);
+      showMembership(visible);
+      if (isMembership && !visible) {
+        location.replace("/");
+        return false;
+      }
+      if (closeIn && closeIn <= 2147483647) {
+        deadline = setTimeout(function () {
+          showMembership(false);
+          if (isMembership) location.replace("/");
+        }, closeIn);
+      }
+      if (!document.hidden) tick = setTimeout(readMembership, delay);
+      return visible;
+    }
+    api.membershipReady = readMembership();
+    document.addEventListener("DOMContentLoaded", function () { showMembership(api.membershipVisible); });
+    function refreshMembership() {
+      if (document.hidden) { clearTimeout(tick); return; }
+      readMembership();
+    }
+    window.addEventListener("storage", function (e) {
+      if (e.key === "unem_membership_change") {
+        showMembership(false);
+        refreshMembership();
+      }
+    });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) refreshMembership(); });
+    window.addEventListener("pagehide", function () { ++version; clearTimeout(tick); showMembership(false); });
+    document.addEventListener("visibilitychange", refreshMembership);
+  }
+  api.ready = isMembership
+    ? api.membershipReady.then(function (open) { return open ? start() : null; })
+    : Promise.resolve(start());
 })();

@@ -19,6 +19,11 @@
   function build() {
     menu.innerHTML = '';
     add('fas fa-house', T('btn_home', 'الرئيسية'), function () { if (typeof goBackToMainMenu === 'function') goBackToMainMenu(); });
+    var profile = document.getElementById('student-link');
+    if (profile) add('fas fa-user-graduate', profile.textContent.trim(), function () { profile.click(); });
+    if (window.UNEM_GATE && window.UNEM_GATE.student()) {
+      add('fas fa-right-from-bracket', document.documentElement.lang==='fr'?'Déconnexion':'تسجيل الخروج', function () { window.UNEM_GATE.logout(); });
+    }
     var fav = document.getElementById('fav-home-bar');
     if (fav && typeof openFavorites === 'function') add('fas fa-heart', T('card_favorites', 'المفضلة'), function () { openFavorites(); });
     var sep = document.createElement('div'); sep.className = 'hdr-sep'; menu.appendChild(sep);

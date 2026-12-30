@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" dir="ltr">
 <head>
-<script src="/unem-gate.js?v=51"></script>
+<script src="/unem-gate.js?v=52"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ISCAE Résultats</title>
@@ -1884,7 +1884,7 @@ body.fp-open{ overflow:hidden !important; }
 </style>
 <link rel="stylesheet" href="/legacy/app/union/documents.css?v=c9a707054f">
 </head>
-<body class="union-results">
+<body>
 
 <header id="main-header">
     <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
@@ -1895,7 +1895,17 @@ body.fp-open{ overflow:hidden !important; }
         </div>
         <div style="text-align: center; flex: 2;">
             <h1 class="logo-lockup" aria-label="ISCAE Résultats">
-                <span class="logo-emblem" aria-hidden="true"><img src="/legacy/app/img/unem-logo-192.png?v=c0a1457c6b" alt="UNEM"></span>
+                <span class="logo-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="100%" height="100%">
+                        <defs>
+                            <linearGradient id="lgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#f5b942"/><stop offset="1" stop-color="#c98a12"/></linearGradient>
+                        </defs>
+                        <path d="M32 11 L60 25 L32 39 L4 25 Z" fill="url(#lgGold)"/>
+                        <path d="M16 33.5 V45 C16 50 48 50 48 45 V33.5 L32 41.5 Z" fill="#fff" opacity=".95"/>
+                        <path d="M56 28 V43" stroke="#ffe9a8" stroke-width="2.6" stroke-linecap="round"/>
+                        <circle cx="56" cy="46" r="3.2" fill="#f5b942"/>
+                    </svg>
+                </span>
                 <span class="logo-text">
                     <span class="logo-main">ISCAE</span>
                     <span class="logo-sub">Résultats</span>
@@ -2640,7 +2650,7 @@ body.fp-open{ overflow:hidden !important; }
 <div class="container">
     <section id="official-publications" data-kind="results" hidden></section>
 <div class="search-box">
-        <h3 style="color:var(--primary); margin-top:0;">نتائجي الدراسية</h3>
+        <h3 style="color:var(--primary); margin-top:0;">استعلام سريع عن النتائج</h3>
         <p style="color:#666; font-size:0.9rem; margin-bottom:20px;">أدخل رقم التسجيل الخاص بك للبحث في جميع الفصول المتاحة.</p>
         <form id="searchForm">
             <div class="form-group"><input type="text" id="matricule" placeholder="رقم التسجيل (مثال: I21567)" style="text-transform: uppercase; text-align: center; direction: ltr; font-size:1.2rem; padding:15px; font-weight:bold;"></div>
@@ -2654,7 +2664,7 @@ body.fp-open{ overflow:hidden !important; }
             </div>
             <div class="btn-group hub-entry-wrap" style="margin-top:12px;">
                 <button type="button" class="btn-hub" id="hub-open-btn" onclick="openHubModal()">
-                    <span class="hub-btn-ico"><svg class="elite-emblem" aria-hidden="true"><use href="#elite-emblem"/></svg></span>
+                    <span class="hub-btn-ico"><i class="ic ic-trophy"></i></span>
                     <span class="hub-btn-txt"><b>نخبة ISCAE</b><small>المتفوقون وأصحاب المراتب المتميزة</small></span>
                     <span class="hub-btn-arrow">‹</span>
                 </button>

@@ -3,9 +3,11 @@ import { read, closeBrowser } from "./helpers.mjs";
 import { loadApp } from "./load-app.mjs";
 try {
   const pg = await loadApp(read("src/legacy/app.html"));
-  await pg.locator(".union-cover").waitFor();
-  assert.equal(await pg.locator(".union-cover img, .union-art").count(), 0);
-  assert.match(await pg.locator("#union-name").innerText(), /الاتحاد الوطني/);
+  await pg.locator("#home-welcome").waitFor();
+  assert.equal(await pg.locator(".union-cover,.portal-nav,.portal-deck").count(), 0);
+  assert.equal(await pg.locator("#membership-top-cta").isVisible(), false);
+  assert.deepEqual(await pg.locator("#main-menu .semesters-grid > .semester-card h3").evaluateAll(els=>els.map(el=>el.dataset.i18n)),
+    ["card_summaries","card_results","card_schedule","card_whatsapp","card_gpa","card_community","card_about"]);
   for (const lang of ["ar", "fr"]) {
     if ((await pg.locator("html").getAttribute("lang")) !== lang) await pg.click("#lang-toggle");
     await pg.evaluate(() => document.fonts.ready);
@@ -13,7 +15,7 @@ try {
       await pg.setViewportSize({ width, height: width < 700 ? 844 : 940 });
       await pg.waitForTimeout(180);
       const layout = await pg.evaluate(() => {
-        const cards = Array.from(document.querySelectorAll(".portal-deck .semester-card")).filter(
+        const cards = Array.from(document.querySelectorAll("#main-menu .semesters-grid > .semester-card")).filter(
           (el) => el.offsetWidth > 0,
         );
         function overlap(card) {
@@ -26,9 +28,10 @@ try {
             icon.right > heading.left + 1
           );
         }
+        // The original glow extends 50px beyond the card. Check the text and controls inside it.
         const clipping = [
           ...document.querySelectorAll(
-            ".hdr-bar, .union-actions, .union-cover, .portal-section, .portal-deck h3, .portal-deck p",
+            ".hdr-bar, .home-welcome .hw-hi, .home-welcome .hw-text, #student-link, #main-menu .semester-card h3, #fav-home-bar",
           ),
         ].filter((el) => el.offsetWidth > 0 && el.scrollWidth > el.clientWidth + 1).length;
         return [
@@ -44,13 +47,13 @@ try {
         lang + " " + width + " " + JSON.stringify(layout),
       );
     }
-    await pg.click(".union-learn");
+    await pg.click("#main-menu .about-card");
     await pg.locator("#union-modal-overlay").waitFor({ state: "visible", timeout: 3000 });
     await pg.evaluate(() => closeUnionModal());
-    await pg.click(".portal-nav button:nth-child(2)");
+    await pg.click("#main-menu .archive-card");
     assert.ok(await pg.locator("#study-cycle-selection").isVisible());
-    await pg.click(".portal-index");
-    assert.ok(await pg.locator(".union-cover").isVisible());
+    await pg.click("#study-cycle-selection .back-btn");
+    assert.ok(await pg.locator("#home-welcome").isVisible());
   }
   await pg.click("#theme-toggle");
   assert.ok(await pg.locator("body").evaluate((el) => el.classList.contains("dark-mode")));

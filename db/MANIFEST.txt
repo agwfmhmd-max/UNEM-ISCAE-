@@ -80,3 +80,4 @@ supabase/migrations/20261229160413_delegated_access.sql
 supabase/migrations/20261229160415_official_publications.sql
 supabase/migrations/20261230090000_official_page_index.sql
 supabase/migrations/20261230095100_guest_execution_contract.sql
+supabase/migrations/20261230120000_membership_opt_in.sql

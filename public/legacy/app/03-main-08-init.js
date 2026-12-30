@@ -88,7 +88,9 @@
 
 
         let tapCount = 0; let tapTimer;
-        document.getElementById('copyright-year').addEventListener('click', () => {
+        // The language switch replaces the year span. Keep the original five taps working.
+        document.addEventListener('click', event => {
+            if (!event.target.closest('#copyright-year')) return;
             tapCount++; clearTimeout(tapTimer); 
             if (tapCount === 5) { document.getElementById('admin-login-overlay').classList.remove('hidden'); tapCount = 0; }
             tapTimer = setTimeout(() => { tapCount = 0; }, 1000);

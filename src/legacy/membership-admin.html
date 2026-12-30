@@ -12,6 +12,7 @@
     :root{--g:#0b3d26;--g2:#15803d;--gold:#f5c400;--mut:#64748b}
     *{box-sizing:border-box}
     body{margin:0;padding:16px;background:linear-gradient(150deg,#ecfdf5,#fffdf4);font-family:Tajawal,Arial;color:#10231a}
+    [hidden]{display:none!important}
     .wrap{max-width:760px;margin:auto}.top{display:flex;align-items:center;gap:12px}
     .top img{width:52px;border-radius:15px}.top h1{flex:1;color:var(--g);font-size:1.2rem}
     .card{background:#fff;border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 12px 30px #0f51321a}
@@ -49,11 +50,11 @@
     </section>
 
     <section id="app" class="hidden">
-      <section class="card">
-        <h2>زر الانتساب في أعلى الصفحة</h2>
-        <p class="small">يتحكم هذا الإعداد في ظهور زر الانتساب العلوي للطلاب. يمكنك إخفاؤه أو جدولة ظهوره وإخفائه.</p>
+      <section class="card" id="membershipControls" hidden>
+        <h2>إظهار الانتساب للطلبة</h2>
+        <p class="small">يختار المشرف الرئيسي إتاحة الانتساب للطلبة، ويمكنه تحديد موعد لفتح الانتساب وإغلاقه.</p>
         <div class="grid">
-          <div class="field"><label for="membershipEnabled">الحالة</label><select id="membershipEnabled" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:12px;font:inherit"><option value="true">ظاهر</option><option value="false">مخفي</option></select></div>
+          <div class="field"><label for="membershipEnabled">الحالة</label><select id="membershipEnabled" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:12px;font:inherit"><option value="false">مخفي</option><option value="true">ظاهر</option></select></div>
           <div class="field"><label for="membershipShowAt">تاريخ الظهور</label><input id="membershipShowAt" type="datetime-local"></div>
           <div class="field"><label for="membershipHideAt">تاريخ الإخفاء</label><input id="membershipHideAt" type="datetime-local"></div>
         </div>
@@ -114,6 +115,7 @@
   <script>
     const SUPABASE_URL='https://cbaswqaufawdsvadizyi.supabase.co';
     const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiYXN3cWF1ZmF3ZHN2YWRpenlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4Mzg1MTQsImV4cCI6MjA5MzQxNDUxNH0.tv-u05JTkUFFkdYgR4gUyRb0TZKtDEwEwRQLRQSljHU';
+    let canPublishMembership=false;
     let access='';
     const $=id=>document.getElementById(id);
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -131,6 +133,25 @@
     }
     function regs(){return Array.from(new Set(($('regs').value.toUpperCase().match(/I[0-9]{5}/g)||[]))).slice(0,3000)}
 
+    function updateVisibilityForm(d){
+      if(d?.admin_controlled!==true)throw Error('يلزم تطبيق تحديث صلاحيات الانتساب في قاعدة البيانات.');
+      function localDate(iso){
+        if(!iso)return '';
+        const dt=new Date(iso);
+        return new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16);
+      }
+      $('membershipEnabled').value=String(d.enabled===true);
+      $('membershipShowAt').value=localDate(d.show_at);
+      $('membershipHideAt').value=localDate(d.hide_at);
+      msg('membershipVisibilityMsg',d.visible?'الانتساب ظاهر الآن للطلبة.':'الانتساب مخفي حاليًا.');
+    }
+    async function loadVisibility(){
+      $('saveMembershipVisibility').disabled=true;
+      try {
+        updateVisibilityForm(await rpc('membership_visibility',{}));
+        $('saveMembershipVisibility').disabled=false;
+      }catch(e){msg('membershipVisibilityMsg',e.message,true)}
+    }
     async function loadMembershipRequests(){
       try{
         const [settings,requests]=await Promise.all([
@@ -228,8 +249,10 @@
         const root=role==='admin',cards=root||grants?.manage_cards===true,rooms=root||grants?.manage_community===true;
         if(!cards&&!rooms){access='';await adminSupabase.auth.signOut({scope:'local'});throw Error('هذا الحساب لا يملك صلاحيات الانتساب أو جدولة المجتمع.')}
         const sections=$('app').querySelectorAll(':scope > section.card');
-        [cards,cards,rooms,root||grants?.view_student_registrations===true,cards,cards].forEach((visible,i)=>sections[i].hidden=!visible);
+        [root,cards,rooms,root||grants?.view_student_registrations===true,cards,cards].forEach((visible,i)=>sections[i].hidden=!visible);
         $('login').classList.add('hidden');$('app').classList.remove('hidden');
+        canPublishMembership=root;
+        if(root)await loadVisibility();
         if(cards)await loadMembershipRequests();
         if(!sections[3].hidden)await loadMembershipStats();
       }catch(e){msg('loginMsg',e.message||'تعذر تسجيل الدخول. تحقق من بيانات الحساب وحاول مجددًا.',true)}
@@ -253,11 +276,15 @@
     }
     $('showCards').onclick=()=>cards(true);$('hideCards').onclick=()=>cards(false);
     $('saveMembershipVisibility').onclick=async()=>{
+      if(!canPublishMembership)return;
+      $('saveMembershipVisibility').disabled=true;
       try{
         const iso=x=>x?new Date(x).toISOString():null;
         const d=await rpc('membership_visibility_set',{p_enabled:$('membershipEnabled').value==='true',p_show_at:iso($('membershipShowAt').value),p_hide_at:iso($('membershipHideAt').value)});
-        msg('membershipVisibilityMsg','تم حفظ تحكم زر الانتساب. الحالة الحالية: '+(d.visible?'ظاهر':'مخفي'));
+        updateVisibilityForm(d);
+        try{localStorage.setItem('unem_membership_change',String(Date.now()))}catch(_){}
       }catch(e){msg('membershipVisibilityMsg',e.message,true)}
+      finally{$('saveMembershipVisibility').disabled=false}
     };
     $('saveAutoApproval').onclick=async()=>{
       const button=$('saveAutoApproval');button.disabled=true;
