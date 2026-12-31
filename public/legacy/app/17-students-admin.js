@@ -47,7 +47,20 @@ window.renderStudentsAdmin=async function(){
   '<div id="st-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>'+
   '<div class="wa-admin-row" style="grid-template-columns:1fr auto"><input id="st-q" placeholder="بحث بالاسم أو رقم التسجيل" onkeydown="if(event.key===\'Enter\')stSearch()"><button class="wa-save" onclick="stSearch()">بحث</button></div>'+
   '<div id="st-list">⏳ جاري التحميل...</div></div>';
+  if(typeof isAdmin==='function' && isAdmin()){
+    var add=document.createElement('button');
+    add.className='wa-save';add.type='button';add.id='st-owner-add';
+    add.textContent='＋ إضافة طالب';add.style.marginBottom='12px';add.onclick=function(){window.stOwnerOpen(null)};
+    c.prepend(add);
+  }
   loadStats();loadList();loadSessions();loadDeviceReports();loadDeviceBans();loadRegistrationSetting();
+};
+window.stOwnerOpen=async function(id){
+  if(typeof isAdmin!=='function'||!isAdmin())return;
+  try{
+    var editor=await import('/student-owner.js?v=2027-1');
+    if(isAdmin())editor.open(supabaseClient,id,function(){loadStats();loadList();loadSessions()},SPECS);
+  }catch(e){alert('تعذّر فتح إدارة الطالب. أعد المحاولة.')}
 };
 window.stSpecChange=function(){var s=$('st-spec').value;$('st-level').innerHTML=lvlOptsImport(s,'');stLevelChange()};
 window.stLevelChange=function(){var l=$('st-level'),p=$('st-promo');if(!l||!p)return;var on=l.value==='S';p.style.display=on?'':'none';if(on&&!p.value)p.value=st.curPromo||17};
@@ -292,12 +305,22 @@ function renderTabs(acc){
 }
 window.stTab=function(s){st.status=s;renderTabs();loadList()};
 window.stSearch=function(){st.q=($('st-q').value||'').trim();loadList()};
+var studentListRevision=0;
 async function loadList(){
+  var revision=++studentListRevision;
   var el=$('st-list');if(!el)return;el.innerHTML='⏳ جاري التحميل...';
   try{
     var rows=await rpc('list',{status:st.status,q:st.q});
+    if(revision!==studentListRevision)return;
     if(!rows||!rows.length){el.innerHTML='<div style="color:#64748b;padding:10px">لا توجد حسابات في هذه القائمة.</div>';return}
-    var canManage=canManageStudentRecords();
+    var canManage=canManageStudentRecords(),flags={};
+    if(typeof isAdmin==='function' && isAdmin()){
+      try{
+        var result=await supabaseClient.rpc('student_owner',{p_action:'flags',p_args:{ids:rows.map(function(a){return a.id})}});
+        if(!result.error && result.data)flags=result.data;
+      }catch(ignore){}
+    }
+    if(revision!==studentListRevision)return;
     el.innerHTML=rows.map(function(a){
       var sp=a.spec&&SL[a.spec]?a.spec:'BA',lv=a.level||lvls(sp)[0];
       var badge=a.status==='pending'?'<span style="background:#fef3c7;color:#92400e;border-radius:8px;padding:2px 8px;font-size:.72rem;font-weight:800">بانتظار الموافقة</span>':a.status==='approved'?'<span style="background:#dcfce7;color:#166534;border-radius:8px;padding:2px 8px;font-size:.72rem;font-weight:800">معتمد'+(a.source==='roster'?' · من اللائحة':'')+'</span>':'<span style="background:#fee2e2;color:#991b1b;border-radius:8px;padding:2px 8px;font-size:.72rem;font-weight:800">مرفوض</span>';
@@ -306,6 +329,14 @@ async function loadList(){
         (a.status!=='rejected'?'<button class="wa-save" style="background:#ea580c" onclick="stDecide(\''+a.id+'\',false)">⛔ رفض</button>':'')+
         '<button class="wa-save" style="background:#64748b" onclick="stDelete(\''+a.id+'\')">🗑 حذف</button>'
         :'<span style="font-size:.78rem;color:#64748b;font-weight:700">عرض فقط</span>';
+      var state=flags[a.id]||{};
+      if(state.blocked){
+        badge='<span style="color:#a62020;background:#fee2e2;border-radius:8px;padding:2px 8px;font-weight:800">محظور</span>';
+        actions='';
+      }
+      if(state.hidden)badge+=' <small>صوت الطالب مخفي</small>';
+      if(typeof isAdmin==='function' && isAdmin() && /^[a-f0-9-]{36}$/i.test(a.id))
+        actions+='<button type="button" class="wa-save st-owner-edit" onclick="stOwnerOpen(\''+a.id+'\')">تعديل وإدارة الحظر</button>';
       return '<div class="wa-admin-row" style="grid-template-columns:1fr"><div><b>'+h(a.full_name)+'</b> '+badge+'<div style="font-size:.82rem;color:#64748b;margin-top:3px;direction:ltr;text-align:start">'+h(a.reg_no)+'</div>'+
         (a.note?'<div style="font-size:.78rem;color:#b45309;margin-top:3px">⚠️ '+h(a.note)+'</div>':'')+
         '<div style="font-size:.74rem;color:#94a3b8;margin-top:3px">'+h(fmt(a.created_at))+(a.status==='approved'?' · '+h(SL[a.spec]||'')+' · '+h(a.level||''):'')+'</div></div>'+

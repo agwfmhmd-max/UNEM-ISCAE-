@@ -94,12 +94,12 @@ async function open() {
       }
       if (closed || !root.hidden) return;
       if (page === "feedback") {
-        const view = await import("/admin-feedback.js?v=2027-1");
+        const view = await import("/admin-feedback.js?v=2027-2");
         if (closed) return;
         document.title = t("الملاحظات والمشاكل", "Remarques et problèmes") + " | UNEM ISCAE";
         state.hidden = true;
         root.hidden = false;
-        view.render(root,client,()=>!closed && root.isConnected,fr,()=>clear(denied));
+        view.render(root,client,()=>!closed && root.isConnected,fr,()=>clear(denied),data === "admin");
         return;
       }
       const logins = page === "logins";

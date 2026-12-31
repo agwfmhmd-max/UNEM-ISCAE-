@@ -1,10 +1,10 @@
 import { el, button, strings } from "/voice-common.js?v=2027-1";
 
-export function render(root, client, active, fr, deny) {
+export function render(root, client, active, fr, deny, main = false) {
   const { t, labels, message, answer, fail } = strings(fr);
   const styles = el("link");
   styles.rel = "stylesheet";
-  styles.href = "/voice.css?v=2027-1";
+  styles.href = "/voice.css?v=2027-2";
   document.head.append(styles);
   root.classList.add("sv-admin");
   const title = el("h1", t("الملاحظات والمشاكل", "Remarques et problèmes"));
@@ -46,6 +46,41 @@ export function render(root, client, active, fr, deny) {
     const identity = el("small", [row.reg, row.spec, row.level].filter(Boolean).join(" · "));
     identity.dir = "ltr";
     owner.append(name, identity);
+    item.dataset.voiceId = row.id;
+    if (main) {
+      const remove = button(
+        t("حذف للجميع", "Supprimer pour tous"),
+        async () => {
+          if (
+            !active() ||
+            remove.disabled ||
+            !confirm(
+              t(
+                "حذف الرسالة وصورتها والرد عليها نهائيًا لدى الجميع؟",
+                "Supprimer définitivement le message, la photo et la réponse pour tous ?",
+              ),
+            )
+          )
+            return;
+          remove.disabled = true;
+          try {
+            const { data, error } = await client.rpc("student_owner", {
+              p_action: "delete_voice",
+              p_args: { id: row.id },
+            });
+            if (error?.code === "42501") return deny();
+            if (error || typeof data?.deleted !== "boolean") throw Error();
+            item.remove();
+            status.textContent = t("حُذفت الرسالة للجميع.", "Message supprimé pour tous.");
+          } catch {
+            status.textContent = fail;
+            remove.disabled = false;
+          }
+        },
+        "sv-danger",
+      );
+      owner.append(remove);
+    }
     item.prepend(owner);
     if (row.answer) {
       item.append(
@@ -55,6 +90,15 @@ export function render(root, client, active, fr, deny) {
           row.seen_at
             ? t("قرأ الطالب الرد", "Réponse lue")
             : t("لم يقرأ الطالب الرد بعد", "Réponse non lue"),
+        ),
+      );
+      return item;
+    }
+    if (row.inactive) {
+      item.append(
+        el(
+          "small",
+          t("استقبال الردود متوقف لهذا الطالب.", "Réponses suspendues pour cet étudiant."),
         ),
       );
       return item;
@@ -155,5 +199,35 @@ export function render(root, client, active, fr, deny) {
       if (active() && current === sequence) status.textContent = fail;
     }
   }
+  // Only reconcile IDs so that unrelated, unsent replies stay intact.
+  let syncing = false;
+  async function reconcile() {
+    if (!active()) {
+      clearInterval(timer);
+      window.removeEventListener("focus", reconcile);
+      document.removeEventListener("visibilitychange", reconcile);
+      return;
+    }
+    if (syncing || document.hidden) return;
+    syncing = true;
+    try {
+      const cards = [...list.querySelectorAll("[data-voice-id]")];
+      while (cards.length && active()) {
+        const group = cards.splice(0, 200);
+        const ids = await review("visible", {
+          p_reply: JSON.stringify(group.map((c) => c.dataset.voiceId)),
+        });
+        if (Array.isArray(ids))
+          for (const card of group) if (!ids.includes(card.dataset.voiceId)) card.remove();
+      }
+    } catch {
+      if (active()) status.textContent = fail;
+    } finally {
+      syncing = false;
+    }
+  }
+  const timer = setInterval(reconcile, 12000);
+  window.addEventListener("focus", reconcile);
+  document.addEventListener("visibilitychange", reconcile);
   load();
 }

@@ -1,3 +1,4 @@
+import { signedVoiceDelivery } from "./voice-delivery.server";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./unem-config";
 import { readVapidEnv, sendPushNotification, type StoredPushSubscription } from "./unem-push";
 import { isFcmConfigured, sendFcmNotification } from "./unem-fcm";
@@ -26,20 +27,47 @@ function rpc(
 }
 // Device notifications only invite the owner to the authenticated inbox.
 // Never put the message, identity, screenshot, or reply on a lock screen.
-async function notify(receipt: string) {
+async function notify(receipt: string, kind: "reply" | "test" | "moderators" = "reply") {
+  const test = kind === "test",
+    moderators = kind === "moderators";
   const key = process.env["SUPABASE_SERVICE_ROLE_KEY"],
     vapid = readVapidEnv(),
     android = isFcmConfigured();
-  if (!key || (!vapid && !android) || !uuid.test(receipt)) return false;
-  const res = await rpc("voice_delivery", { p_receipt: receipt }, key, key);
-  if (!res.ok) return false;
+  if ((!vapid && !android) || !uuid.test(receipt)) return null;
+  let res = key
+    ? await rpc(
+        moderators ? "voice_moderator_delivery" : test ? "voice_test_delivery" : "voice_delivery",
+        { p_receipt: receipt },
+        key,
+        key,
+      )
+    : null;
+  if (vapid && (!res || res.status === 401 || res.status === 403)) {
+    res = await signedVoiceDelivery(
+      receipt,
+      test,
+      String(vapid.publicKey),
+      String(vapid.privateKey),
+      moderators,
+    );
+  }
+  if (!res?.ok) return null;
   const targets: (StoredPushSubscription | { token: string })[] = await res.json();
-  const payload = {
-    title: "UNEM ISCAE · صوت الطالب",
-    body: "وصلك رد جديد من المشرف. افتح رسائلك للاطلاع عليه.",
-    url: "/student#feedback",
-    tag: "student-voice",
-  };
+  const payload = moderators
+    ? {
+        title: "UNEM ISCAE · صوت الطالب",
+        body: "وصلت رسالة جديدة في صوت الطالب.",
+        url: "/#voice-alerts",
+        tag: "student-voice-moderation",
+      }
+    : {
+        title: "UNEM ISCAE · صوت الطالب",
+        body: test
+          ? "إشعار تجريبي للتحقق من وصول تنبيهات الردود إلى جهازك."
+          : "وصلك رد جديد من المشرف. افتح رسائلك للاطلاع عليه.",
+        url: "/student#feedback",
+        tag: test ? "student-voice-test" : "student-voice",
+      };
   const sent = await Promise.allSettled(
     targets.map(async (target) => {
       if ("token" in target)
@@ -59,7 +87,11 @@ async function notify(receipt: string) {
       return sendPushNotification(target, payload, vapid);
     }),
   );
-  return sent.some((s) => s.status === "fulfilled" && s.value === "ok");
+  return {
+    accepted: sent.filter((s) => s.status === "fulfilled" && s.value === "ok").length,
+    attempted: sent.length,
+    expired: sent.filter((s) => s.status === "fulfilled" && s.value === "gone").length,
+  };
 }
 export async function handleFeedback(request: Request) {
   const bad = () => reply({ error: "invalid" }, 400);
@@ -74,8 +106,22 @@ export async function handleFeedback(request: Request) {
   const id = typeof v.id === "string" && /^[1-9][0-9]{0,17}$/.test(v.id) ? v.id : null;
   const content = typeof v.message === "string" ? v.message.trim() : "";
   if (["create", "reply"].includes(action) && (!content || content.length > 2000)) return bad();
-  if ((v.id != null && !id) || (["read", "image", "reply"].includes(action) && !id)) return bad();
+  if (
+    (v.id != null && !id) ||
+    (["read", "image", "reply", "ack_moderation"].includes(action) && !id)
+  )
+    return bad();
   try {
+    if (action === "dispatch-test") {
+      // A two-minute single-use receipt issued by the database operator.
+      // No recipient, content, endpoint or student identifier is accepted here.
+      if (typeof v.receipt !== "string" || !uuid.test(v.receipt) || Object.keys(v).length !== 2)
+        return bad();
+      const delivery = await notify(v.receipt, "test");
+      if (!delivery) return reply({ error: "unavailable" }, 503);
+      if (!delivery.attempted) return reply({ error: "denied" }, 403);
+      return reply(delivery);
+    }
     const staff = action === "reply";
     let result: Response;
     if (staff) {
@@ -90,7 +136,7 @@ export async function handleFeedback(request: Request) {
       );
     } else {
       if (
-        !["list", "create", "read", "image", "badge"].includes(action) ||
+        !["list", "create", "read", "image", "badge", "ack_moderation"].includes(action) ||
         typeof v.token !== "string" ||
         v.token.length < 30 ||
         v.token.length > 256 ||
@@ -105,6 +151,15 @@ export async function handleFeedback(request: Request) {
         p_id: id,
         p_unread: v.unread === true,
       };
+      if (action === "badge" && v.ids != null) {
+        if (
+          !Array.isArray(v.ids) ||
+          v.ids.length > 200 ||
+          v.ids.some((x: unknown) => typeof x !== "string" || !/^[1-9][0-9]{0,17}$/.test(x))
+        )
+          return bad();
+        args["p_message"] = JSON.stringify(v.ids);
+      }
       if (action === "create") {
         if (
           !["issue", "note", "idea"].includes(v.category) ||
@@ -137,13 +192,29 @@ export async function handleFeedback(request: Request) {
       if (result.status === 400) return bad();
       return reply({ error: "unavailable" }, 503);
     }
+    if (action === "create") {
+      // The insert commits before push. Retries have no receipt. Never expose the
+      // receipt, the audience or delivery statistics in the student's response.
+      if (data?.moderator_receipt) {
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([
+          notify(data.moderator_receipt, "moderators").catch(() => null),
+          new Promise<null>((resolve) => {
+            timeout = setTimeout(() => resolve(null), 7500);
+          }),
+        ]).finally(() => clearTimeout(timeout));
+      }
+      return reply({ id: data.id });
+    }
     if (!staff) return reply(data);
     if (!data?.receipt) throw Error("missing receipt");
     let timer: ReturnType<typeof setTimeout> | undefined;
     const delivered = await Promise.race([
-      notify(data.receipt).catch(() => false),
+      notify(data.receipt)
+        .then((result) => !!result?.accepted)
+        .catch(() => false),
       new Promise<boolean>((resolve) => {
-        timer = setTimeout(() => resolve(false), 5000);
+        timer = setTimeout(() => resolve(false), 10500);
       }),
     ]).finally(() => clearTimeout(timer));
     return reply({ ok: true, delivered, answered_at: data.answered_at });

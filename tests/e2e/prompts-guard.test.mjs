@@ -58,7 +58,9 @@ export default async function run() {
     for (let e = c; e && e !== document.body; e = e.parentElement) { if (getComputedStyle(e).display === 'none') e.style.setProperty('display', 'block', 'important'); e.classList.remove('hidden'); }
     c.scrollIntoView();
   });
-  await pg.waitForTimeout(800);
+  // The observer verifies every legacy asset asynchronously. Wait for the actual warning.
+  await pg.waitForFunction(() => document.getElementById('unem-build-warning')?.style.display === 'block',
+    undefined, {timeout: 8000});
   const shown = await pg.evaluate(() => { const b = document.getElementById('unem-build-warning'); return { vis: b.style.display, txt: b.textContent }; });
   s.check('التحذير يظهر في بطاقة المشرف عند فتحها', shown.vis === 'block' && shown.txt.includes(MAIN_FILE) && /public\/legacy/.test(shown.txt), shown);
   await pg.context().close();

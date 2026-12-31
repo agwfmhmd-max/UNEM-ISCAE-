@@ -28,7 +28,7 @@ async function photo(file) {
     URL.revokeObjectURL(url);
   }
 }
-export function show({ request, refresh, unread, fr }) {
+export function show({ request, refresh, unread, moderation, fr }) {
   const { t, labels, message, answer, fail } = strings(fr);
   const dialog = el("dialog", null, "sv-voice");
   dialog.id = "student-voice";
@@ -55,6 +55,9 @@ export function show({ request, refresh, unread, fr }) {
   incoming.hidden = true;
   dialog.addEventListener("voice:new", () => {
     incoming.hidden = false;
+  });
+  dialog.addEventListener("voice:empty", () => {
+    incoming.hidden = true;
   });
   tabs.append(sendTab, inboxTab);
   const pick = el("fieldset"),
@@ -101,17 +104,62 @@ export function show({ request, refresh, unread, fr }) {
     "sv-minor",
   );
   remove.hidden = true;
-  const hint = el(
-    "small",
-    t(
-      "يظهر اسمك ورقم تسجيلك للمشرفين المخوّلين فقط. تجنّب إرفاق بيانات حساسة.",
-      "Seuls les responsables autorisés voient votre nom et matricule. Évitez les données sensibles.",
-    ),
-  );
   const submit = el("button", t("إرسال الرسالة", "Envoyer"), "sv-action");
   submit.type = "submit";
-  form.append(pick, description, input, attach, preview, remove, hint, submit);
-  dialog.append(heading, tabs, banner, incoming, form, inbox);
+  form.append(pick, description, input, attach, preview, remove, submit);
+  const alerts = el("section", null, "sv-moderation");
+  alerts.setAttribute("aria-live", "polite");
+  function showAlerts(notice) {
+    alerts.replaceChildren();
+    alerts.hidden = !notice;
+    if (!notice) return;
+    const latest = el("time", strings(fr).date(notice.at));
+    latest.dateTime = notice.at;
+    const seen = button(
+      t("تحديد كمقروء", "Marquer comme lu"),
+      async () => {
+        seen.disabled = true;
+        try {
+          await request("ack_moderation", { id: notice.latest });
+          if (seen.isConnected) showAlerts(null);
+          refresh();
+        } catch {
+          seen.disabled = false;
+          seen.textContent = fail;
+        }
+      },
+      "sv-minor",
+    );
+    alerts.append(
+      el("b", t("تنبيهات مشرفي جميع الغرف", "Alertes de modération")),
+      el(
+        "p",
+        t("رسائل جديدة في صوت الطالب", "Nouveaux messages dans Voix étudiante") +
+          " · " +
+          notice.count,
+      ),
+      latest,
+      seen,
+    );
+    // Moderating rooms does not confer access to names, photos or replies.
+    if (typeof supabaseClient !== "undefined" && supabaseClient?.rpc) {
+      Promise.resolve(supabaseClient.rpc("can_review_voice"))
+        .then(({ data, error }) => {
+          if (error || data !== true || !seen.isConnected) return;
+          const link = el(
+            "a",
+            t("فتح الملاحظات والمشاكل", "Ouvrir les remarques et problèmes"),
+            "sv-minor",
+          );
+          link.href = "/admin-feedback";
+          alerts.append(link);
+        })
+        .catch(() => {});
+    }
+  }
+  dialog.addEventListener("voice:moderation", (e) => showAlerts(e.detail));
+  dialog.append(heading, alerts, tabs, banner, incoming, form, inbox);
+  showAlerts(moderation);
   let image = null,
     version = 0,
     requestId,
@@ -206,6 +254,7 @@ export function show({ request, refresh, unread, fr }) {
         inbox.append(el("p", t("لا توجد رسائل هنا بعد.", "Aucun message pour le moment.")));
       for (const row of rows.slice(0, 15)) {
         const card = message(row, (id) => request("image", { id }));
+        card.dataset.voiceId = row.id;
         if (row.answer) {
           const panel = answer(row);
           if (!row.seen_at) {

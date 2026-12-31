@@ -86,3 +86,5 @@ supabase/migrations/20261231001000_student_study_levels.sql
 supabase/migrations/20261231100000_room_moderator_scopes.sql
 supabase/migrations/20261231113000_portal_controls.sql
 supabase/migrations/20261231190000_student_voice.sql
+supabase/migrations/20261231230000_student_controls.sql
+supabase/migrations/20261231234500_voice_moderator_alerts.sql

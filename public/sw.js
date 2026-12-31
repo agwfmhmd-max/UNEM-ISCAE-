@@ -1,6 +1,6 @@
 // UNEM ISCAE Service Worker
 // ملاحظة: التطبيق يقرأ رقم الإصدار من CACHE_NAME لعرض رسالة التحديث المناسبة.
-const CACHE_NAME = "unem-iscae-v55";
+const CACHE_NAME = "unem-iscae-v57";
 const PRECACHE = ["/", "/login", "/unem-gate.js?v=53", "/student.css?v=54", "/login-support.js?v=2027", "/manifest.json", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -69,7 +69,13 @@ self.addEventListener("push", (event) => {
       const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       if (wins.some((c) => c.visibilityState === "visible")) return;
     }
-    return self.registration.showNotification(title, options);
+    const shown = self.registration.showNotification(title, options);
+    if (options.tag === "student-voice" || options.tag === "student-voice-moderation") {
+      return Promise.all([shown, self.clients.matchAll({ type: "window" }).then((pages) => {
+        for (const page of pages) page.postMessage({ type: "student-voice" });
+      })]);
+    }
+    return shown;
   };
   event.waitUntil(show());
 });

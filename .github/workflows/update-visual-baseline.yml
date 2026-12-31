@@ -6,6 +6,17 @@ name: update-visual-baseline
 
 on:
   workflow_dispatch:
+  # Validate edits to this generator, without rewriting the tracked baseline.
+  pull_request:
+    paths:
+      - .github/workflows/update-visual-baseline.yml
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/update-visual-baseline.yml
+
+permissions:
+  contents: read
 
 jobs:
   baseline:
@@ -24,8 +35,18 @@ jobs:
         working-directory: tests
         env:
           UPDATE_BASELINE: '1'
-        run: node -e "import('./e2e/visual-baseline.test.mjs').then(async (m) => { const bad = await m.default(); const { closeBrowser } = await import('./e2e/helpers.mjs'); await closeBrowser(); process.exit(bad ? 1 : 0); })"
+        run: |
+          node --input-type=module <<'JS'
+          import run from './e2e/visual-baseline.test.mjs';
+          import { closeBrowser } from './e2e/helpers.mjs';
+          try {
+            process.exitCode = (await run()) ? 1 : 0;
+          } finally {
+            await closeBrowser();
+          }
+          JS
       - uses: actions/upload-artifact@v4
         with:
           name: styles-baseline
           path: tests/baselines/styles.json
+          if-no-files-found: error

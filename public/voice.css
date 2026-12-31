@@ -289,6 +289,7 @@
 }
 .sv-tag,
 .sv-answer,
+.sv-moderation,
 .sv-status:not(:empty) {
   border-radius: 12px;
   background: var(--sv-tint);
@@ -355,4 +356,25 @@
   #student-voice .sv-tab {
     font-size: 13px;
   }
+}
+#voice-open[hidden] {
+  display: none !important;
+}
+.sv-admin .sv-owner .sv-danger {
+  margin-inline-start: auto;
+  font-size: 14px;
+  color: #a32929;
+  background: #fff1f1;
+  border-color: #efb5b5;
+}
+#student-voice section.sv-moderation {
+  display: grid;
+  gap: 6px;
+  margin-block: 0 14px;
+}
+#student-voice section.sv-moderation p {
+  margin: 0;
+}
+#student-voice section.sv-moderation[hidden] {
+  display: none !important;
 }
