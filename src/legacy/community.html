@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<script src="/unem-gate.js?v=52"></script>
+<script src="/unem-gate.js?v=53"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>مجتمع الطلاب | UNEM ISCAE</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0f5132">
 <meta name="author" content="Mohamed Dah Agove"><meta name="developer" content="MDA — Mohamed Dah Agove">
@@ -341,10 +341,20 @@ function paintHeaderAvatar(){
 }
 $('#langBtn').onclick=()=>{LANG=LANG==='ar'?'fr':'ar';localStorage.setItem('unem_lang',LANG);try{if(typeof window.setLanguage==='function')window.setLanguage(LANG)}catch(e){}applyLang();if(me&&me.name)render()};
 /* ===== ملفي: الاسم والتخصص والمستوى من حساب الطالب (للقراءة فقط) ===== */
+function roomLevels(record) {
+  if(!record || record.promo) return [];
+  if(window.UNEM_GATE?.studyLevels) return window.UNEM_GATE.studyLevels(record);
+  const entries=Array.isArray(record.enrollments)?record.enrollments:[record];
+  return [...new Map(entries.filter(x=>x?.spec&&x.level).map(x=>[x.spec+':'+x.level,x])).values()];
+}
+function profileLevels(record) {
+  const entries=roomLevels(record);
+  return (entries.length?entries:[record]).map(x=>`<div class="row"><div><label>${t('pSpec')}</label><input value="${esc(SPECS[x?.spec]||x?.spec||'')}" readonly></div><div><label>${t('pLevel')}</label><input value="${esc(x?.level||'')}" readonly></div></div>`).join('');
+}
 function profile(){
   const st=(window.UNEM_STUDENT||{}),reg=st.reg?`<label>${t('pReg')}</label><input value="${esc(st.reg)}" readonly dir="ltr" style="text-align:start">`:'';
   sheet(`<h3>${t('profile')}</h3>${st.reg?`<a class="btn" style="display:block;text-align:center;margin:12px 0" href="/student">${LANG==='fr'?'Mon espace étudiant':'فضائي الدراسي'}</a><div class="row"><a class="btn alt" href="/student#results">${LANG==='fr'?'Mes résultats':'نتائجي'}</a><a class="btn alt" href="/student#schedule">${LANG==='fr'?'Mon emploi du temps':'جدولي الدراسي'}</a></div>`:''}<label>${t('pName')}</label><input value="${esc(me?.name||'')}" readonly>${reg}
-<div class="row"><div><label>${t('pSpec')}</label><input value="${esc(SPECS[me?.spec]||me?.spec||'')}" readonly></div><div><label>${t('pLevel')}</label><input value="${esc(me?.level||'')}" readonly></div></div>
+${profileLevels(me)}
 <p class="note">${t('pNote')}</p><label>${t('avatar')}</label><div class="ph" style="margin:8px 0">${av(me?.name,me?.avatar_data)}<input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"></div><p class="note">${t('avatarHint')}</p><button class="btn alt" id="avatarSave" type="button">${t('avatarSave')}</button>${me&&!me.admin&&me.card_enabled&&window.UNEM_GATE?.membershipVisible?`<button class="btn" id="pCard" type="button" style="width:100%;margin-top:10px"><i class="fas fa-id-card"></i> ${t('cardBtn')}</button>`:''}<div class="row" style="margin-top:10px"><button class="btn alt" id="pOut" type="button">${t('pSwitch')}</button><button class="btn" id="pOk" type="button">${t('pClose')}</button></div>`);
   $('#pOk').onclick=shut;
   if($('#pCard'))$('#pCard').onclick=()=>{shut();openCard()};
@@ -462,8 +472,22 @@ function roomLogo(r,title){
 function roomMarkLabel(r,title){if(r.startsWith('class:')){const p=r.split(':');return (p[1]+' '+p[2]).slice(0,9)}if(r==='general')return 'UNEM';if(r.startsWith('sortants')){const n=(r.split(':')[1]||'').replace(/[^0-9]/g,'');return n?'PROMO '+n:'SORT'}if(r.startsWith('level:'))return r.slice(6);if(r.startsWith('spec:')){const k=r.slice(5);return k==='MASTER_FC'?'M.FC':k==='MASTER_IG'?'M.IG':k.slice(0,6)}if(r.startsWith('group:'))return String(title||'').trim().split(/\s+/).map(x=>x[0]||'').join('').slice(0,4).toUpperCase()||'GRP';if(r.startsWith('dm:'))return 'DM';return 'ROOM'}
 function roomMark(r,title,header){if(header&&r.startsWith('dm:')&&!(me&&me.admin)){const o=r.split(':').slice(1).find(x=>x!==me?.id)||'',e=AVC[o]||{};return `<div id="chIcon" class="room-logo room-head-logo dm-head" aria-label="${esc(title||'')}">${av(title||e.name||'?',e.avatar)}</div>`}const [bg,svg]=roomLogo(r,title),label=roomMarkLabel(r,title);return `<div ${header?'id="chIcon" ':''}class="ic room-logo${header?' room-head-logo':''}${r.startsWith('sortants')?' room-logo-sort':''}" style="background:${bg};color:#fff" aria-label="${esc(title||label)}" title="${esc(title||label)}">${svg}</div>`}
 function roomTitle(r,d){if(r.startsWith('sortants:'))return 'UNEM ISCAE Sortants Promo '+r.slice(9).replace(/[^0-9]/g,'');if(r==='sortants')return 'UNEM ISCAE Sortants';if(r.startsWith('level:'))return r.slice(6)+' UNEM ISCAE';if(r.startsWith('class:')){const p=r.split(':');return p[1]+' · '+p[2]}if(r==='general')return t('roomGen');if(r==='sortants')return 'UNEM ISCAE Sortants';if(r.startsWith('spec:')){const k=r.slice(5),v=SPECS[k]||k;return t('roomX',v)}if(r.startsWith('group:'))return (d.groups||[]).find(g=>'group:'+g.id===r)?.name||t('gStudy');if(r.startsWith('dm:'))return (d.rooms||[]).find(x=>x.room===r)?.title||t('roomDM');return r}
-function roomEntry(x,d,admin){const title=roomTitle(x.room,d),sub=x.room==='general'?t('roomGenD'):x.room.startsWith('sortants')?(LANG==='fr'?'Anciens étudiants de la promotion '+x.room.slice(9):'غرفة خريجي الدفعة '+x.room.slice(9)+' — تبقى دائماً لخريجي UNEM ISCAE'):x.room.startsWith('level:')?'نقاش جميع تخصصات مستوى '+x.room.slice(6):x.room.startsWith('class:')?t('roomXD',x.room.slice(6).replace(':',' · ')):x.room.startsWith('spec:')?t('roomXD',SPECS[x.room.slice(5)]||x.room.slice(5)):x.room.startsWith('group:')?(d.groups||[]).find(g=>'group:'+g.id===x.room)?.subject||t('gStudy'):x.room.startsWith('dm:')?t('roomDM'):'';const meta=admin?[t('roomCount',x.messages||0),x.last_t?ago(x.last_t):''].filter(Boolean).join(' · '):sub;return `<div class="card li" data-room="${esc(x.room)}" data-title="${esc(title)}" data-sub="${esc(meta)}" onclick="openChatEl(this)">${roomMark(x.room,title)}<div><b>${esc(title)}</b><small>${esc(meta)}</small></div><i class="fas ${nxt()}"></i></div>`}
-async function vRooms(){if(me?.admin){const d=await run('admin_list');if(!d)return $('#main').innerHTML=`<div class="empty">${t('failLoad')}</div>`;$('#main').innerHTML=`<p class="note">${t('adminAllNote')}</p>${(d.rooms||[]).map(x=>roomEntry(x,d,true)).join('')||`<div class="empty">${t('noAdmin')}</div>`}`;return}const k=me.spec,v=SPECS[k]||k;const scopes=Array.isArray(me.enrollments)&&me.enrollments.length?me.enrollments:[{spec:k,level:me.level}];const levels=[...new Set(scopes.map(x=>x.level).filter(x=>['L1','L2','L3'].includes(x)))];const grad=me.promo?+me.promo:0;const base=[{room:'general'},...(grad?[{room:'sortants:'+grad}]:[]),...(grad?[]:levels.map(x=>({room:'level:'+x}))),...(grad?[]:scopes.map(x=>({room:'class:'+x.spec+':'+x.level}))),...Array.from(new Set(scopes.map(x=>x.spec))).map(x=>({room:'spec:'+x}))];const extra=(me.room_moderators||[]).filter(x=>!base.some(y=>y.room===x)).map(x=>({room:x}));const r=base.concat(extra);$('#main').innerHTML=pushBanner()+cardTile()+scanTile()+`<p class="note">${t('roomNote')} <small style="opacity:.45">· ${BUILD}</small></p>`+r.map(x=>roomEntry(x,{},false)).join('')}
+function roomEntry(x,d,admin){const title=roomTitle(x.room,d),sub=x.room==='general'?t('roomGenD'):x.room.startsWith('sortants')?(LANG==='fr'?'Anciens étudiants de la promotion '+x.room.slice(9):'غرفة خريجي الدفعة '+x.room.slice(9)+' — تبقى دائماً لخريجي UNEM ISCAE'):x.room.startsWith('level:')?(LANG==='fr'?'Toutes les filières du niveau ':'نقاش جميع تخصصات مستوى ')+x.room.slice(6):x.room.startsWith('class:')?t('roomXD',x.room.slice(6).replace(':',' · ')):x.room.startsWith('spec:')?t('roomXD',SPECS[x.room.slice(5)]||x.room.slice(5)):x.room.startsWith('group:')?(d.groups||[]).find(g=>'group:'+g.id===x.room)?.subject||t('gStudy'):x.room.startsWith('dm:')?t('roomDM'):'';const meta=admin?[t('roomCount',x.messages||0),x.last_t?ago(x.last_t):''].filter(Boolean).join(' · '):sub;return `<div class="card li" data-room="${esc(x.room)}" data-title="${esc(title)}" data-sub="${esc(meta)}" onclick="openChatEl(this)">${roomMark(x.room,title)}<div><b>${esc(title)}</b><small>${esc(meta)}</small></div><i class="fas ${nxt()}"></i></div>`}
+async function vRooms(){if(me?.admin){const d=await run('admin_list');if(!d)return $('#main').innerHTML=`<div class="empty">${t('failLoad')}</div>`;$('#main').innerHTML=`<p class="note">${t('adminAllNote')}</p>${(d.rooms||[]).map(x=>roomEntry(x,d,true)).join('')||`<div class="empty">${t('noAdmin')}</div>`}`;return}
+  const scopes=roomLevels(me);
+  const rooms=new Set(['general']);
+  if(me.promo) {
+    rooms.add('sortants:'+Number(me.promo));
+    if(me.spec) rooms.add('spec:'+me.spec);
+  } else {
+    for(const {level} of scopes) if(['L1','L2','L3'].includes(level)) rooms.add('level:'+level);
+    for(const {spec,level} of scopes) rooms.add('class:'+spec+':'+level);
+    for(const {spec} of scopes) rooms.add('spec:'+spec);
+  }
+  for(const assigned of me.room_moderators||[]) rooms.add(assigned);
+  const r=[...rooms].map(room=>({room}));
+  const schedulesLink=scopes.length>1?`<a class="btn alt" style="display:block;text-align:center;margin-block:10px" href="/student#schedule">${LANG==='fr'?'Mes emplois du temps':'جداولي الدراسية'} · ${scopes.map(x=>esc(x.spec+' '+x.level)).join(' / ')}</a>`:'';
+  $('#main').innerHTML=pushBanner()+cardTile()+scanTile()+schedulesLink+`<p class="note">${t('roomNote')} <small style="opacity:.45">· ${BUILD}</small></p>`+r.map(x=>roomEntry(x,{},false)).join('')}
 let gF={spec:'',level:''};
 async function vGroups(){let d;if(me?.admin){const x=await run('admin_list');d=x&&x.groups||[]}else d=await run('groups',gF);if(!d)return $('#main').innerHTML=`<div class="empty">${t('failGroups')}</div>`;
 if(!me?.admin)d.forEach(g=>{GC[g.id]=g});

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><script src="/unem-gate.js?v=52"></script>
+<head><script src="/unem-gate.js?v=53"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <title data-i18n-title="title">الجداول الدراسية | UNEM ISCAE</title>
@@ -206,14 +206,42 @@ async function loadSchedules(fresh = false){
   if(error){showStatus('status',t('load_err')+error.message,'err');return}
   schedules=data||[]; populateFilters(); renderResults(); frRender(); clearStatus('status'); excLoad(); try{cfhRefresh()}catch(_){} openFromParam();
 }
+// Default to both verified tracks. Shared links and the public catalogue remain available.
+let myTracks=[],mineOnly=false,filtersTouched=false;
+const belongsToMe=row=>myTracks.some(scope=>window.UNEM_GATE.matchesStudyLevel(scope,row.specialization,row.level));
+function updateTrackSwitch(){
+  const b=$('track-switch');
+  if(!b)return;
+  b.textContent=mineOnly?(LANG==='fr'?'Tous les emplois du temps':'كل الجداول'):(LANG==='fr'?'Mes emplois du temps':'جداولي الدراسية');
+  $('track-label').textContent=mineOnly?myTracks.map(x=>x.spec+' · '+x.level).join(' / '):'';
+}
+function useMyTracks(account){
+  if(!account||account.status!=='approved')return;
+  myTracks=window.UNEM_GATE.studyLevels(account);
+  if(myTracks.length<2)return;
+  mineOnly=!filtersTouched;
+  const bar=document.createElement('div'),label=document.createElement('b'),toggle=document.createElement('button');
+  bar.className='actions';
+  bar.style.marginBottom='12px';
+  label.id='track-label';label.dir='ltr';
+  toggle.id='track-switch';toggle.className='btn ghost';toggle.type='button';
+  toggle.onclick=()=>{
+    mineOnly=!mineOnly;
+    ['spec','level','group','year'].forEach(id=>$(id).value='');
+    updateTrackSwitch();populateFilters();renderResults();
+  };
+  bar.append(label,toggle);
+  $('spec').closest('.filters').before(bar);
+  updateTrackSwitch();populateFilters();renderResults();
+}
 function populateGroups(){
   const sSel=$('spec').value,lSel=$('level').value,old=$('group').value;
-  const groups=[...new Set(schedules.filter(x=>x.is_active!==false&&(!sSel||x.specialization===sSel)&&(!lSel||x.level===lSel)).map(x=>x.group_name).filter(Boolean))].sort();
+  const groups=[...new Set(schedules.filter(x=>x.is_active!==false&&(!mineOnly||belongsToMe(x))&&(!sSel||x.specialization===sSel)&&(!lSel||x.level===lSel)).map(x=>x.group_name).filter(Boolean))].sort();
   $('group').innerHTML='<option value="">'+t('all_groups')+'</option>'+groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
   $('group').value=groups.includes(old)?old:'';
 }
 function populateFilters(){
-  const years=[...new Set(schedules.filter(x=>x.is_active!==false).map(x=>x.academic_year).filter(Boolean))].sort().reverse();
+  const years=[...new Set(schedules.filter(x=>x.is_active!==false&&(!mineOnly||belongsToMe(x))).map(x=>x.academic_year).filter(Boolean))].sort().reverse();
   const oldY=$('year').value;
   $('year').innerHTML='<option value="">'+t('all_years')+'</option>'+years.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');
   if(years.includes(oldY))$('year').value=oldY;
@@ -223,6 +251,7 @@ const norm=v=>String(v??'').trim().toUpperCase();
 function filtered(){
   const s=norm($('spec').value),l=norm($('level').value),g=norm($('group').value),y=String($('year').value).trim();
   return schedules.filter(x=>x.is_active!==false
+    &&(!mineOnly||belongsToMe(x))
     &&(!s||norm(x.specialization)===s)
     &&(!l||norm(x.level)===l)
     &&(!g||norm(x.group_name)===g)
@@ -272,6 +301,7 @@ exp_footer:'Union Nationale des Étudiants de Mauritanie — UNEM',exp_title:'Em
 let LANG=(function(){try{return localStorage.getItem('unem_lang')==='fr'?'fr':'ar'}catch(_){return 'ar'}})();
 const t=(k,v)=>{let r=(I18N[LANG]&&I18N[LANG][k])||I18N.ar[k]||k;if(v)for(const a in v)r=r.replace('{'+a+'}',v[a]);return r};
 function applyLang(){
+  updateTrackSwitch();
   document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.getAttribute('data-i18n'))});
   document.querySelectorAll('[data-i18n-title]').forEach(el=>{el.setAttribute('title',t(el.getAttribute('data-i18n-title')))});
@@ -380,9 +410,13 @@ window.addEventListener('resize',()=>{if($('viewer').classList.contains('open'))
 $('closeViewer').onclick=()=>{$('viewer').classList.remove('open');resetViewer();$('frame').src='about:blank'};
 $('viewer').onclick=e=>{if(e.target===$('viewer'))$('closeViewer').click()}
 $('searchBtn').onclick=renderResults;
-$('resetBtn').onclick=()=>{['spec','level','group','year'].forEach(id=>$(id).value='');populateGroups();renderResults()}
-['spec','level'].forEach(id=>$(id).addEventListener('change',()=>{populateGroups();renderResults()}));
-['group','year'].forEach(id=>$(id).addEventListener('change',renderResults));
+$('resetBtn').onclick=()=>{filtersTouched=true;mineOnly=false;updateTrackSwitch();['spec','level','group','year'].forEach(id=>$(id).value='');populateFilters();renderResults()}
+['spec','level'].forEach(id=>$(id).addEventListener('change',()=>{
+  filtersTouched=true;
+  if(mineOnly){mineOnly=false;updateTrackSwitch();populateFilters()}else populateGroups();
+  renderResults();
+}));
+['group','year'].forEach(id=>$(id).addEventListener('change',()=>{filtersTouched=true;renderResults()}));
 
 /* ===== دخول المشرف وإدارة الجداول (الوحدة المشتركة /unem-schedules-admin.js) ===== */
 async function getRole(){
@@ -1043,6 +1077,10 @@ $('langBtn').onclick=()=>setLang(LANG==='ar'?'fr':'ar');
 applyLang();
 
 loadSchedules();initAdmin();
+window.UNEM_GATE?.ready?.then(useMyTracks);
+window.addEventListener('unem:student',e=>{
+  if(!e.detail&&myTracks.length){myTracks=[];mineOnly=false;$('track-switch')?.parentElement.remove();populateFilters();renderResults()}
+});
 </script>
 
 <footer class="mda-footer">

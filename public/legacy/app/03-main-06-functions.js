@@ -267,12 +267,28 @@ function escapeHtml(value){
                 alert('❌ تعذر تحميل صلاحيات الحساب.');
             });
         }
+        function ensureLoginReportCard(){
+            const home=document.getElementById('admin-dashboard-home');
+            if(!home || !isAdmin() || home.querySelector('[data-dash-key="login-stats"]')) return;
+            const card=document.createElement('button');
+            card.type='button'; card.className='admin-dash-card'; card.dataset.dashKey='login-stats';
+            card.innerHTML='<i class="fas fa-user-clock" aria-hidden="true"></i><b data-ops-ar="إحصائيات دخول الطلاب" data-ops-fr="Connexions étudiantes">إحصائيات دخول الطلاب</b><span data-ops-ar="سجل الدخول حسب التاريخ والوقت والتخصص والمستوى" data-ops-fr="Par date, heure, filière et niveau">سجل الدخول حسب التاريخ والوقت والتخصص والمستوى</span>';
+            card.onclick=()=>adminDashOpen('login-stats');
+            const analytics=home.querySelector('[onclick*="analytics"]');
+            if(analytics) analytics.after(card); else home.append(card);
+        }
+        function clearLoginReport(){
+            document.getElementById('login-report')?.remove();
+            if(!isAdmin()) document.querySelector('[data-dash-key="login-stats"]')?.remove();
+        }
+        window.addEventListener('pagehide',clearLoginReport);
         function updateAdminDashboardCards(){
+            if(isAdmin()) ensureLoginReportCard(); else clearLoginReport();
             const map={
                 upload:'upload_files',
                 whatsapp:'manage_whatsapp',
                 permissions:'manage_supervisors', monitor:'manage_automations', audit:'view_audit', cards:'manage_cards', membership:'manage_community',
-                'missing-files':'__admin_only__',
+                'missing-files':'__admin_only__', 'login-stats':'__admin_only__',
                 analytics:'view_analytics',
                 announcements:'manage_announcements',
                 notifications:'send_notifications',
@@ -296,8 +312,8 @@ function escapeHtml(value){
             });
         }
 
-        function closeAdminDashboard(){document.getElementById('admin-dashboard-overlay')?.classList.add('hidden');}
-        function adminDashHome(){currentAdminDashPage=null;document.getElementById('admin-dashboard-home').style.display='grid';document.getElementById('admin-dashboard-page').style.display='none';}
+        function closeAdminDashboard(){clearLoginReport();document.getElementById('admin-dashboard-overlay')?.classList.add('hidden');}
+        function adminDashHome(){clearLoginReport();currentAdminDashPage=null;document.getElementById('admin-dashboard-home').style.display='grid';document.getElementById('admin-dashboard-page').style.display='none';}
         async function adminDashOpen(page){
             const required={monitor:'manage_automations',audit:'view_audit',
                 upload:'upload_files',
@@ -313,9 +329,10 @@ function escapeHtml(value){
                 'curriculum-subjects':'manage_curriculum_subjects',
                 curriculum:'manage_curriculum_subjects'
             }[page];
-            if(page==='missing-files'&&!isAdmin()) return;
+            if((page==='missing-files'||page==='login-stats')&&!isAdmin()) return;
             if(page==='permissions'&&!hasPermission('manage_supervisors')) return alert('❌ ليست لديك صلاحية إدارة المشرفين.');
             if(required && !hasPermission(required)) return alert('❌ ليست لديك الصلاحية لهذا القسم.');
+            clearLoginReport();
             currentAdminDashPage=page;
             if(page==='top-files'){ closeAdminDashboard(); openTopFilesPage(); return; }
             if(page==='analytics'){ closeAdminDashboard(); openAnalyticsDashboard(); return; }
@@ -334,7 +351,24 @@ function escapeHtml(value){
             }
             document.getElementById('admin-dashboard-home').style.display='none'; document.getElementById('admin-dashboard-page').style.display='block';
             const c=document.getElementById('admin-dashboard-page-content');
-                        if(page==='missing-files'){ document.getElementById('admin-dashboard-home').style.display='none'; document.getElementById('admin-dashboard-page').style.display='block'; renderMissingFilesAdmin(); return; }
+            if(page==='login-stats'){
+                const report=document.createElement('section');
+                report.id='login-report';
+                report.className='unem-ops';
+                const owner=currentUserId;
+                const active=()=>report.isConnected && currentAdminDashPage==='login-stats' && isAdmin() && owner===currentUserId;
+                const fr=document.documentElement.lang==='fr';
+                report.textContent=fr?'Chargement…':'جارٍ التحميل…';
+                c.replaceChildren(report);
+                try {
+                    const loginStats=await import('/admin-login-statistics.js?v=1');
+                    if(active()) loginStats.render(report,supabaseClient,active,fr);
+                } catch {
+                    if(active()) report.textContent=fr?'Chargement impossible. Rouvrez le rapport.':'تعذّر التحميل. افتح التقرير مجددًا.';
+                }
+                return;
+            }
+            if(page==='missing-files'){ document.getElementById('admin-dashboard-home').style.display='none'; document.getElementById('admin-dashboard-page').style.display='block'; renderMissingFilesAdmin(); return; }
             if(['permissions','monitor','audit'].includes(page)){return window.UNEMOperations.render(page);}
             if(page==='whatsapp'){renderWhatsAppAdmin();return;}
             if(page==='students'){renderStudentsAdmin();return;}

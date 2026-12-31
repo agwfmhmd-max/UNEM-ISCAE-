@@ -87,6 +87,7 @@
         function hasAdminDashboardAccess(){ return canUpload() || Object.values(myPermissions || {}).some(value => value === true); }
         /** زر إدارة ثابت: يظهر لمن مُنح صلاحية إدارة واحدة على الأقل. */
         function syncAdminQuickAccess(){
+            if(!isAdmin()) clearLoginReport();
             const btn=document.getElementById('admin-quick-access');
             if(!btn) return;
             btn.classList.toggle('visible', hasAdminDashboardAccess());

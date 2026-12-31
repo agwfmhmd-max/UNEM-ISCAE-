@@ -44,6 +44,14 @@ export default async function run() {
     { ...base, id: "old", title: "Old", academic_year: "2025-2026" },
     { ...base, id: "draft", title: "Draft", is_active: false },
   ];
+  const dual=[{spec:"BA",level:"L3"},{spec:"BA",level:"L2"},{spec:"BA",level:"L2"}];
+  const extras=[
+    {...base,id:"c",level:"L2",group_name:"G1",title:"Comptabilité L2"},
+    {...base,id:"d",level:"L2",group_name:"G2",title:"Marketing L2"},
+    {...base,id:"e",level:"L1",title:"Unrelated L1"},
+    {...base,id:"f",level:"L2",specialization:"FC",title:"Unrelated FC"},
+  ];
+  let officialOnly=false;
   let policy = { visible:true, enabled:true }, enrollments = 0;
   let signedIn = false,
     token,
@@ -72,6 +80,10 @@ export default async function run() {
       enrollments++;
       return json({approved:true, full_name:account.name, reg_no:account.reg, spec:"BA", level:"L3", academic_year:2026, enrollment_status:"not_requested"});
     }
+    if(u.pathname.endsWith("/rpc/student_study_status")){
+      const b=r.request().postDataJSON();
+      return json(signedIn && token===b.p_token?account:{status:"none"});
+    }
     if (u.pathname.endsWith("/rpc/student_gate")) {
       const b = r.request().postDataJSON();
       sessionActions.push(b.p_action);
@@ -99,7 +111,11 @@ export default async function run() {
         signedIn && b.token === token ? { ...account, grades: [grade] } : { status: "none" },
       );
     }
-    if (u.pathname === "/api/public/schedules") return json(rows);
+    if (u.pathname === "/api/public/schedules") return json(account.enrollments&&!officialOnly?[...rows,...extras]:rows);
+    if (u.pathname === "/api/public/official") return json([{
+      kind:"schedules",academic_year:"2026-2027",source_url:"https://www.iscae.mr/storage/avis/fixture.pdf",
+      page_index:[{track:"BA",level:"L2",page:7},{track:"BA",level:"L1",page:2}]
+    }]);
     if (u.pathname.startsWith("/api/")) return json([]);
     if (
       ["/", "/login", "/student", "/community", "/membership", "/emplois", "/resultats"].includes(
@@ -201,6 +217,46 @@ export default async function run() {
     await page.click('#timetables a[href="/emplois?open=b"]');
     await page.waitForSelector("#viewer", { state: "visible" });
     s.check("العارض يفتح الجدول المختار", (await page.innerText("#viewer")).includes("Finance"));
+    account.enrollments=dual;
+    await go("/community");
+    await page.waitForSelector(".card");
+    await page.evaluate(pair=>{me.enrollments=pair;tab="rooms";render()},dual);
+    const roomIds=await page.locator("#main [data-room]").evaluateAll(items=>items.map(el=>el.dataset.room));
+    s.check("غرف المستويين والتخصص بلا تكرار أو وصول لمستوى ثالث",
+      ["class:BA:L2","class:BA:L3","level:L2","level:L3","spec:BA"].every(x=>roomIds.includes(x))
+      && !roomIds.includes("level:L1")&&new Set(roomIds).size===roomIds.length,roomIds);
+    await page.click('#main a[href="/student#schedule"]');
+    await page.waitForSelector("#group-1");
+    s.eq("قسم مستقل لكل جدول",await page.locator(".study-level h3").allTextContents(),["BA · L3","BA · L2"]);
+    s.eq("المجموعة مستقلة لكل مستوى",await page.inputValue("#group-0"),"G2");
+    s.eq("لا يُنقل اختيار المجموعة للمستوى الثاني",await page.inputValue("#group-1"),"");
+    await page.selectOption("#group-1","G1");
+    const text=await page.innerText("#timetables");
+    s.check("الجدولان معًا دون تسريب مجموعة أو تخصص آخر",text.includes("Comptabilité L2")&&text.includes("Finance")&&!/Unrelated|Marketing|Assurances|Other/.test(text));
+    await page.selectOption("#year-0","2025-2026");
+    s.check("تبديل سنة المستوى الأول لا يمس الثاني",(await page.innerText("#timetables")).includes("Old")&&(await page.innerText("#timetables")).includes("Comptabilité L2"));
+    await page.reload();
+    await page.waitForSelector("#group-1");
+    s.check("استعادة مجموعتي الطالب بعد إعادة التحميل",await page.inputValue("#group-0")==="G2"&&await page.inputValue("#group-1")==="G1");
+    await page.setViewportSize({width:320,height:810});
+    await page.click("#language");
+    s.check("جدولان على شاشة هاتف ضيقة",(await fits())&&await page.locator(".study-level").count()===2);
+    await capture("student-dual");
+    await page.click("#language");
+    await go("/emplois");
+    await page.waitForSelector("#track-switch");
+    await page.waitForSelector(".schedule");
+    const mine=await page.innerText("#results");
+    s.check("صفحة الجداول تبدأ بالمستويين المسجلين",mine.includes("BA 1")&&mine.includes("Comptabilité L2")&&!/Other|Unrelated/.test(mine));
+    await page.click("#track-switch");
+    s.check("العودة إلى جميع الجداول متاحة",(await page.innerText("#results")).includes("Other"));
+    officialOnly=true;
+    await go("/student");
+    await page.waitForSelector('.study-level a[href*="#page=7"]');
+    s.check("وثيقة المعهد تُكمل المستوى الناقص وحده",(await page.innerText("#timetables")).includes("Finance")&&!(await page.locator('a[href*="#page=2"]').count()));
+    delete account.enrollments;
+    officialOnly=false;
+    await page.setViewportSize({width:1366,height:844});
     await go("/");
     await page.waitForSelector('#student-link[href="/student"]');
     await page.click("#student-link");

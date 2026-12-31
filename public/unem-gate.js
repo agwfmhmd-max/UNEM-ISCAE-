@@ -285,13 +285,39 @@
       return "computer";
     }
   }
-  function rpc(action, args) {
+  // Both pages use the same server-verified list as community rooms.
+  var IS_SCHEDULES = /^\/emplois(?:\.html|\/)?$/.test(location.pathname);
+  function studyLevels(record) {
+    if (!record || record.promo) return [];
+    var seen = new Set(), list = [];
+    var source = Array.isArray(record.enrollments) ? record.enrollments : [record];
+    source.forEach(function (row) {
+      var spec = String(row?.spec || "").trim().toUpperCase();
+      var level = String(row?.level || "").trim().toUpperCase();
+      if (!/^[A-Z0-9_]+$/.test(spec) || !/^(L[123]|M[12])$/.test(level)) return;
+      var key = spec + ":" + level;
+      if (seen.has(key)) return;
+      seen.add(key);
+      list.push({spec: spec, level: level});
+    });
+    return list;
+  }
+  function matchesStudyLevel(scope, track, level) {
+    var l = String(level || "").trim().toUpperCase();
+    function canonical(value) {
+      var code = String(value || "").trim().toUpperCase();
+      return /^M[12]$/.test(l) ? code.replace(/^MASTER[ _-]/, "") : code;
+    }
+    return scope.level === l && canonical(scope.spec) === canonical(track);
+  }
+  function rpc(action, args, legacy) {
     args = args || {};
     if (["login", "create", "status", "logout", "end_session"].indexOf(action) >= 0) {
       args.session_id = sessionId();
       args.device_type = deviceType();
     }
-    return fetch(SB_URL + "/rest/v1/rpc/student_gate", {
+    var study = action === "status" && (IS_SCHEDULES || IS_SPACE) && !legacy;
+    return fetch(SB_URL + "/rest/v1/rpc/" + (study ? "student_study_status" : "student_gate"), {
       cache: "no-store",
       signal: typeof window.AbortSignal?.timeout === "function" ? AbortSignal.timeout(10000) : undefined,
       method: "POST",
@@ -300,8 +326,9 @@
         apikey: SB_KEY,
         Authorization: "Bearer " + SB_KEY,
       },
-      body: JSON.stringify({ p_token: token(), p_action: action, p_args: args || {} }),
+      body: JSON.stringify({ p_token: token(), p_action: study ? undefined : action, p_args: args }),
     }).then(function (r) {
+      if (study && r.status === 404) return rpc(action, args, true);
       return r
         .json()
         .catch(function () {
@@ -1027,6 +1054,8 @@
 
   /* ---------- API عامة ---------- */
   var api = (window.UNEM_GATE = {
+    studyLevels: studyLevels,
+    matchesStudyLevel: matchesStudyLevel,
     student: function () {
       return cached();
     },
@@ -1083,6 +1112,7 @@
     });
   }
   var leaving = false, checking = null, lastCheck = 0;
+  var previousStudyLevels;
   function checkAccount(initial) {
     if (checking) return checking;
     var previous = cached();
@@ -1105,6 +1135,11 @@
         return null;
       }
       var changed = ["reg","name","level","spec"].some(function (k) { return previous[k] !== d[k]; });
+      if (IS_SPACE || IS_SCHEDULES) {
+        var levels = JSON.stringify(studyLevels(d));
+        if (previousStudyLevels !== undefined && previousStudyLevels !== levels) changed = true;
+        previousStudyLevels = levels;
+      }
       var current = { status: "approved", name: d.name, reg: d.reg, spec: d.spec, level: d.level, ts: Date.now() };
       window.UNEM_STUDENT = current;
       if (changed) {

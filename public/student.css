@@ -318,3 +318,24 @@ summary {
     padding: 18px;
   }
 }
+
+.study-level {
+  margin-block: 1rem;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.study-level h3 {
+  font-size: 1rem;
+  margin: 0;
+  color: var(--accent);
+  background: var(--tint);
+  padding: 9px 12px;
+  border-radius: 10px;
+  text-align: center;
+}
+.study-level .filters label {
+  min-width: 0;
+  max-width: 100%;
+}

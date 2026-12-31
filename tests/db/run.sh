@@ -16,6 +16,8 @@ psql "$SCR" -q -v ON_ERROR_STOP=1 -f tests/db/supabase_stub.sql >/dev/null
 bash db/apply_all.sh "$SCR"
 echo "— إعادة التطبيق فوق قاعدة موجودة (يجب ألا يفشل شيء) —"
 bash db/apply_all.sh "$SCR"
+psql "$SCR" -q -v ON_ERROR_STOP=1 -f tests/db/student-login-statistics.sql
+psql "$SCR" -q -v ON_ERROR_STOP=1 -f tests/db/study-levels.sql
 if [ -f tests/db/checks.sql ]; then psql "$SCR" -q -v ON_ERROR_STOP=1 -f tests/db/checks.sql; fi
 if [ -f tests/db/membership-requests.sql ]; then psql "$SCR" -q -v ON_ERROR_STOP=1 -f tests/db/membership-requests.sql; fi
 if [ -f tests/db/roster-replacement.sql ]; then psql "$SCR" -q -v ON_ERROR_STOP=1 -f tests/db/roster-replacement.sql; fi

@@ -21,16 +21,24 @@ const account = {
   spec: "BA",
   level: "L3",
 };
-let outage = false;
+let outage = false,
+  legacy = false;
+const pair = [
+  { spec: "BA", level: "L3" },
+  { spec: "BA", level: "L2" },
+];
 const original = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input);
   const name = url.pathname.split("/").pop();
-  if (name === "student_gate") {
+  if (name === "student_study_status" || name === "student_gate") {
+    if (legacy && name === "student_study_status") return new Response(null, { status: 404 });
     counts.status++;
     const b = JSON.parse(init.body);
-    assert.equal(b.p_action, "status");
-    if (b.p_token === first) return Response.json(account);
+    assert.equal(b.p_action, name === "student_gate" ? "status" : undefined);
+    assert.deepEqual(b.p_args, { session_id: session, device_type: "phone" });
+    if (b.p_token === first)
+      return Response.json(legacy ? account : { ...account, enrollments: pair });
     if (b.p_token === second) return Response.json({ ...account, reg: "I21002" });
     return Response.json({ status: "pending" });
   }
@@ -78,7 +86,13 @@ const post = async (token) => {
     new Request("http://localhost/api/student", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, session, device: "phone", reg: "I99999" }),
+      body: JSON.stringify({
+        token,
+        session,
+        device: "phone",
+        reg: "I99999",
+        enrollments: [{ spec: "FC", level: "L1" }],
+      }),
     }),
   );
   assert.equal(response.headers.get("cache-control"), "private, no-store");
@@ -97,11 +111,15 @@ try {
     assert.deepEqual(body.grades, [{ ...grade, moyenne: i % 2 ? 14.25 : 0 }]);
     assert.equal(body.reg, i % 2 ? "I21001" : "I21002");
     assert.ok(!body.token);
+    assert.deepEqual(body.enrollments, i % 2 ? pair : undefined);
   });
   assert.equal(counts.status, 51);
   assert.equal(counts.grades, 50);
   assert.equal(counts.metadata, 1);
   assert.equal(counts.settings, 1);
+  legacy = true;
+  assert.equal((await post(first)).body.level, "L3");
+  legacy = false;
   outage = true;
   const unavailable = (await post(first)).body;
   assert.equal(unavailable.grades, null);

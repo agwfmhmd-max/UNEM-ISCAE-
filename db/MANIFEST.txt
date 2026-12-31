@@ -81,3 +81,5 @@ supabase/migrations/20261229160415_official_publications.sql
 supabase/migrations/20261230090000_official_page_index.sql
 supabase/migrations/20261230095100_guest_execution_contract.sql
 supabase/migrations/20261230120000_membership_opt_in.sql
+supabase/migrations/20261230223000_student_login_statistics.sql
+supabase/migrations/20261231001000_student_study_levels.sql

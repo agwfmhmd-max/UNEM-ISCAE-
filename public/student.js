@@ -18,13 +18,11 @@
     String(v || "")
       .trim()
       .toUpperCase();
-  function matches(track, level) {
-    if (!norm(student.spec) || !norm(student.level) || norm(level) !== norm(student.level))
-      return false;
-    const alias = (v) =>
-      /^M[12]$/.test(norm(level)) ? norm(v).replace(/^MASTER[ _-]/, "") : norm(v);
-    return alias(track) === alias(student.spec);
-  }
+  const yearsByLevel = new Map();
+  const match = (scope, row) =>
+    window.UNEM_GATE.matchesStudyLevel(scope, row.specialization, row.level);
+  const levels = () => window.UNEM_GATE.studyLevels(student);
+  const levelLabel = (scope) => scope.spec.replace(/^MASTER_/, "Master ") + " · " + scope.level;
   function renderGrades() {
     const list = el("grades");
     list.replaceChildren();
@@ -122,24 +120,64 @@
     return card;
   }
   function renderSchedules() {
-    const list = el("timetables"),
-      year = el("year"),
-      group = el("group");
+    const list = el("timetables");
+    const filters = el("year").closest(".filters");
+    const all = levels();
     list.replaceChildren();
+    filters.hidden = all.length !== 1;
+    if (!all.length) {
+      list.append(
+        node(
+          "p",
+          tr("لا يوجد مستوى دراسي مسجّل حاليًا.", "Aucun niveau d’études enregistré actuellement."),
+        ),
+      );
+      return;
+    }
     if (!schedules) {
       list.append(node("p", tr("جارٍ تحميل الجداول…", "Chargement des emplois du temps…")));
       return;
     }
-    const years = [...new Set(schedules.map((x) => x.academic_year))].sort().reverse();
-    const activeYear = years.includes(year.value) ? year.value : years[0];
+    if (all.length === 1) {
+      renderLevel(all[0], list, el("year"), el("group"));
+      return;
+    }
+    for (const [index, scope] of all.entries()) {
+      const section = node("section", null, "study-level");
+      section.dir = fr ? "ltr" : "rtl";
+      const header = node("h3", levelLabel(scope));
+      const options = filters.cloneNode(true);
+      options.hidden = false;
+      const [year, group] = options.querySelectorAll("select");
+      options.querySelectorAll("[id]").forEach((n) => (n.id += "-" + index));
+      const items = node("div");
+      items.dir = section.dir;
+      section.append(header, options, items);
+      list.append(section);
+      renderLevel(scope, items, year, group);
+    }
+  }
+  function renderLevel(scope, list, year, group) {
+    const rows = schedules.filter((x) => match(scope, x));
+    const keyBase = ["unem_group", student.reg, scope.spec, scope.level].join("|");
+    const years = [...new Set(rows.map((x) => x.academic_year))].sort().reverse();
+    year.onchange = () => {
+      yearsByLevel.set(keyBase, year.value);
+      list.replaceChildren();
+      renderLevel(scope, list, year, group);
+    };
+
+    const activeYear = years.includes(yearsByLevel.get(keyBase))
+      ? yearsByLevel.get(keyBase)
+      : years[0];
     year.parentNode.hidden = years.length < 2;
     year.replaceChildren(...years.map((y) => new Option(y, y)));
     if (activeYear) year.value = activeYear;
-    const entries = schedules.filter((x) => x.academic_year === activeYear);
+    const entries = rows.filter((x) => x.academic_year === activeYear);
     const groups = [...new Set(entries.map((x) => norm(x.group_name)).filter(Boolean))].sort(
       (a, b) => a.localeCompare(b, "fr", { numeric: true }),
     );
-    const key = ["unem_group", student.reg, student.spec, student.level, activeYear].join("|");
+    const key = keyBase + "|" + activeYear;
     const preferred = localStorage.getItem(key);
     group.parentNode.hidden = groups.length < 2;
     group.replaceChildren(
@@ -149,7 +187,8 @@
     group.value = groups.includes(preferred) ? preferred : groups.length === 1 ? groups[0] : "";
     group.onchange = () => {
       localStorage.setItem(key, group.value);
-      renderSchedules();
+      list.replaceChildren();
+      renderLevel(scope, list, year, group);
     };
     if (groups.length > 1 && !group.value)
       list.append(
@@ -188,8 +227,7 @@
     return data;
   }
   // Fallback for an ISCAE PDF covering several programmes.
-  async function officialPages() {
-    const docs = await read("/api/public/official?kind=schedules&offset=0");
+  function officialPages(docs, scope) {
     for (const doc of docs) {
       if (
         doc.kind !== "schedules" ||
@@ -201,7 +239,11 @@
         continue;
       const pages = doc.page_index.filter(
         (x) =>
-          x && matches(x.track, x.level) && Number.isInteger(x.page) && x.page > 0 && x.page <= 250,
+          x &&
+          window.UNEM_GATE.matchesStudyLevel(scope, x.track, x.level) &&
+          Number.isInteger(x.page) &&
+          x.page > 0 &&
+          x.page <= 250,
       );
       if (pages.length)
         return pages.map((x) => ({
@@ -232,6 +274,8 @@
       all: tr("كل الجداول", "Tous les emplois du temps"),
     };
     headings["results-tab"] = headings["results-heading"];
+    if (levels().length > 1)
+      headings["schedule-heading"] = tr("جداولي الدراسية", "Mes emplois du temps");
     headings["schedule-tab"] = headings["schedule-heading"];
     for (const [id, text] of Object.entries(headings)) el(id).textContent = text;
     el("retry").hidden = !failed && student?.grades !== null;
@@ -245,13 +289,12 @@
     if (!student) return;
     el("dashboard").hidden = false;
     el("name").textContent = student.name;
-    el("scope").textContent = [student.reg, student.spec, student.level]
+    el("scope").textContent = [student.reg, ...levels().map(levelLabel)]
       .filter(Boolean)
       .join("   ·   ");
     renderGrades();
     renderSchedules();
   }
-  el("year").onchange = renderSchedules;
   el("logout").onclick = () => {
     el("logout").disabled = true;
     window.UNEM_GATE.logout();
@@ -263,6 +306,7 @@
     render();
   };
   function clear() {
+    yearsByLevel.clear();
     student = null;
     schedules = null;
     el("dashboard").hidden = true;
@@ -291,13 +335,17 @@
     const rows = await pending;
     if (!student) return;
     failed = !rows;
+    const scopes = levels();
     schedules = (rows || []).filter(
-      (x) => x.is_active === true && matches(x.specialization, x.level),
+      (x) => x.is_active === true && scopes.some((scope) => match(scope, x)),
     );
-    if (!schedules.length) {
+    const missing = scopes.filter((scope) => !schedules.some((x) => match(scope, x)));
+    if (missing.length) {
       try {
-        schedules = await officialPages();
-        if (schedules.length) failed = false;
+        const docs = await read("/api/public/official?kind=schedules&offset=0");
+        if (!student) return;
+        for (const scope of missing) schedules.push(...officialPages(docs, scope));
+        if (scopes.every((scope) => schedules.some((x) => match(scope, x)))) failed = false;
       } catch {
         /* optional source */
       }
