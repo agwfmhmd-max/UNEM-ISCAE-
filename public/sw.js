@@ -1,6 +1,6 @@
 // UNEM ISCAE Service Worker
 // ملاحظة: التطبيق يقرأ رقم الإصدار من CACHE_NAME لعرض رسالة التحديث المناسبة.
-const CACHE_NAME = "unem-iscae-v54";
+const CACHE_NAME = "unem-iscae-v55";
 const PRECACHE = ["/", "/login", "/unem-gate.js?v=53", "/student.css?v=54", "/login-support.js?v=2027", "/manifest.json", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -98,7 +98,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // لا نخزن نداءات الـ API إطلاقاً
-  if (url.pathname.startsWith("/api/") || /^\/admin-(logins|rooms|footer)\/?$/.test(url.pathname)) return;
+  if (url.pathname.startsWith("/api/") || /^\/admin-(logins|rooms|footer|feedback)\/?$/.test(url.pathname)) return;
 
   const immutableAsset = (/^\/legacy\/app\//.test(url.pathname) && /^[a-f0-9]{10}$/.test(url.searchParams.get("v") || "")) ||
     /^\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|png|webp|svg)$/i.test(url.pathname);

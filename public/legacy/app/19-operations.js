@@ -35,6 +35,7 @@ window.UNEMOperations = (() => {
     view_audit: "Journal des droits",
     manage_automations: "Automatisations",
     view_student_logins: "Consulter les connexions étudiantes",
+    manage_feedback: "Lire les messages des étudiants et les pièces jointes, et y répondre",
     manage_footer: "Configurer le pied de page MDA",
     manage_room_scopes: "Nommer les modérateurs de salons",
   };

@@ -85,13 +85,23 @@ async function open() {
         logins: "view_student_logins",
         rooms: "manage_room_scopes",
         footer: "manage_footer",
+        feedback: "manage_feedback",
       }[page];
       if (!right) return clear(denied);
       if (data !== "admin") {
-        const result = await client.rpc("portal_allowed", { p_right: right });
+        const result = page === "feedback" ? await client.rpc("can_review_voice") : await client.rpc("portal_allowed", { p_right: right });
         if (result.error || result.data !== true) return clear(result.error ? failed : denied);
       }
       if (closed || !root.hidden) return;
+      if (page === "feedback") {
+        const view = await import("/admin-feedback.js?v=2027-1");
+        if (closed) return;
+        document.title = t("الملاحظات والمشاكل", "Remarques et problèmes") + " | UNEM ISCAE";
+        state.hidden = true;
+        root.hidden = false;
+        view.render(root,client,()=>!closed && root.isConnected,fr,()=>clear(denied));
+        return;
+      }
       const logins = page === "logins";
       const footer = page === "footer";
       const view = footer

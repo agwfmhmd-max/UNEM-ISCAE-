@@ -11,7 +11,8 @@ declare v timestamptz; p jsonb;
 begin
  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8100-000000000001',true);
  p:=public.get_my_supervisor_permissions();
- assert (select count(*) from jsonb_each(p))=25;
+ assert (select count(*) from jsonb_each(p))=26;
+ assert (p->>'manage_feedback')::boolean;
  v:=public.save_supervisor('supervisor@fixture.invalid',p,false,null);
  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8100-000000000002',true);
  assert public.has_supervisor_permission('manage_cards');

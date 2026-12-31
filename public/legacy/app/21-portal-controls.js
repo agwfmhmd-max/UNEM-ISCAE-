@@ -1,5 +1,6 @@
 // Register before the first async role refresh. Both permission editors use this catalogue.
 ADMIN_PERMISSIONS.push(
+  ["manage_feedback", "قراءة ملاحظات الطلاب ومشاكلهم وصورهم المرفقة والرد عليهم"],
   ["view_student_logins", "عرض صفحة إحصائيات الدخول وسجل الطلاب بالأسماء"],
   ["manage_room_scopes", "تعيين مشرفي غرف المجتمع وسحب الإشراف"],
   ["manage_footer", "تغيير إجراء تذييل MDA"],

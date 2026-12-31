@@ -2,7 +2,7 @@
 import { closeBrowser } from './e2e/helpers.mjs';
 import { spawnSync } from 'node:child_process';
 
-const suites = ['app-load', 'subjects', 'community', 'home', 'prompts-admin', 'prompts-guard', 'gate-login', 'student-space', 'membership-admin', 'login-statistics', 'admin-pages', 'upload', 'visual-baseline', 'ops-tools'];
+const suites = ['app-load', 'subjects', 'community', 'home', 'prompts-admin', 'prompts-guard', 'gate-login', 'student-space', 'membership-admin', 'login-statistics', 'admin-pages', 'voice', 'upload', 'visual-baseline', 'ops-tools'];
 let bad = 0;
 for (const name of suites) {
   try { const mod = await import(`./e2e/${name}.test.mjs`); bad += await mod.default(); }

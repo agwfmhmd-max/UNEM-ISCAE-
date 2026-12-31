@@ -9,10 +9,10 @@ declare
     'membership_visibility','excellence_list','official_feed',
     'assign_default_role','can_upload','community_api','community_member_suggestions','community_message_remove_media','document_type_allowed_for_subject','documents_normalize','documents_validate_file_type',
     'effective_document_types_for_subject','get_my_role','get_public_platform_stats','get_public_visitor_stats','has_role',
-    'remove_push_subscription','repair_cloudinary_urls','save_fcm_token','save_push_subscription','student_gate','student_study_status','mda_footer','student_space_photo','portal_bind_push',
+    'remove_push_subscription','repair_cloudinary_urls','save_fcm_token','save_push_subscription','student_gate','student_study_status','mda_footer','student_voice','student_space_photo','portal_bind_push',
     'student_level_rank','student_names_match','student_norm_name','student_norm_reg','student_view','touch_updated_at'];
   actual text[]; new_fns text[]; missing_fns text[]; bad text; t text; got text; n int;
-  sensitive text[] := array['community_comments','community_groups','community_likes','community_members','community_messages','community_posts',
+  sensitive text[] := array['student_voice_messages','community_comments','community_groups','community_likes','community_members','community_messages','community_posts',
     'community_profiles','community_reports','community_search_log','student_accounts','student_devices','student_roster','student_sessions',
     'supervisor_permissions','user_roles','fcm_tokens','push_notifications_log','whatsapp_groups','student_login_attempts','student_login_events','student_device_reports','student_device_bans',
     'student_roster_import_batches','student_roster_import_rows'];

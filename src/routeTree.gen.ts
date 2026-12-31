@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminFeedbackRouteImport } from './routes/admin-feedback'
 import { Route as AdminFooterRouteImport } from './routes/admin-footer'
 import { Route as AdminLoginsRouteImport } from './routes/admin-logins'
 import { Route as AdminRoomsRouteImport } from './routes/admin-rooms'
@@ -24,6 +25,7 @@ import { Route as ResultatsRouteImport } from './routes/resultats'
 import { Route as ScanCardRouteImport } from './routes/scan-card'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as VerifyCardRouteImport } from './routes/verify-card'
+import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
 import { Route as ApiStudentRouteImport } from './routes/api/student'
 import { Route as ApiStudentPhotoRouteImport } from './routes/api/student-photo'
 import { Route as ApiWebProxyRouteImport } from './routes/api/web-proxy'
@@ -44,6 +46,11 @@ import { Route as ApiPublicPushVapidKeyRouteImport } from './routes/api/public/p
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
+  id: '/admin-feedback',
+  path: '/admin-feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminFooterRoute = AdminFooterRouteImport.update({
@@ -114,6 +121,11 @@ const StudentRoute = StudentRouteImport.update({
 const VerifyCardRoute = VerifyCardRouteImport.update({
   id: '/verify-card',
   path: '/verify-card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFeedbackRoute = ApiFeedbackRouteImport.update({
+  id: '/api/feedback',
+  path: '/api/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStudentRoute = ApiStudentRouteImport.update({
@@ -201,6 +213,7 @@ const ApiPublicPushVapidKeyRoute = ApiPublicPushVapidKeyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin-feedback': typeof AdminFeedbackRoute
   '/admin-footer': typeof AdminFooterRoute
   '/admin-logins': typeof AdminLoginsRoute
   '/admin-rooms': typeof AdminRoomsRoute
@@ -215,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/scan-card': typeof ScanCardRoute
   '/student': typeof StudentRoute
   '/verify-card': typeof VerifyCardRoute
+  '/api/feedback': typeof ApiFeedbackRoute
   '/api/student': typeof ApiStudentRoute
   '/api/student-photo': typeof ApiStudentPhotoRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
@@ -234,6 +248,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin-feedback': typeof AdminFeedbackRoute
   '/admin-footer': typeof AdminFooterRoute
   '/admin-logins': typeof AdminLoginsRoute
   '/admin-rooms': typeof AdminRoomsRoute
@@ -248,6 +263,7 @@ export interface FileRoutesByTo {
   '/scan-card': typeof ScanCardRoute
   '/student': typeof StudentRoute
   '/verify-card': typeof VerifyCardRoute
+  '/api/feedback': typeof ApiFeedbackRoute
   '/api/student': typeof ApiStudentRoute
   '/api/student-photo': typeof ApiStudentPhotoRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
@@ -268,6 +284,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin-feedback': typeof AdminFeedbackRoute
   '/admin-footer': typeof AdminFooterRoute
   '/admin-logins': typeof AdminLoginsRoute
   '/admin-rooms': typeof AdminRoomsRoute
@@ -282,6 +299,7 @@ export interface FileRoutesById {
   '/scan-card': typeof ScanCardRoute
   '/student': typeof StudentRoute
   '/verify-card': typeof VerifyCardRoute
+  '/api/feedback': typeof ApiFeedbackRoute
   '/api/student': typeof ApiStudentRoute
   '/api/student-photo': typeof ApiStudentPhotoRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
@@ -303,6 +321,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin-feedback'
     | '/admin-footer'
     | '/admin-logins'
     | '/admin-rooms'
@@ -317,6 +336,7 @@ export interface FileRouteTypes {
     | '/scan-card'
     | '/student'
     | '/verify-card'
+    | '/api/feedback'
     | '/api/student'
     | '/api/student-photo'
     | '/api/web-proxy'
@@ -336,6 +356,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin-feedback'
     | '/admin-footer'
     | '/admin-logins'
     | '/admin-rooms'
@@ -350,6 +371,7 @@ export interface FileRouteTypes {
     | '/scan-card'
     | '/student'
     | '/verify-card'
+    | '/api/feedback'
     | '/api/student'
     | '/api/student-photo'
     | '/api/web-proxy'
@@ -369,6 +391,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin-feedback'
     | '/admin-footer'
     | '/admin-logins'
     | '/admin-rooms'
@@ -383,6 +406,7 @@ export interface FileRouteTypes {
     | '/scan-card'
     | '/student'
     | '/verify-card'
+    | '/api/feedback'
     | '/api/student'
     | '/api/student-photo'
     | '/api/web-proxy'
@@ -403,6 +427,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminFeedbackRoute: typeof AdminFeedbackRoute
   AdminFooterRoute: typeof AdminFooterRoute
   AdminLoginsRoute: typeof AdminLoginsRoute
   AdminRoomsRoute: typeof AdminRoomsRoute
@@ -417,6 +442,7 @@ export interface RootRouteChildren {
   ScanCardRoute: typeof ScanCardRoute
   StudentRoute: typeof StudentRoute
   VerifyCardRoute: typeof VerifyCardRoute
+  ApiFeedbackRoute: typeof ApiFeedbackRoute
   ApiStudentRoute: typeof ApiStudentRoute
   ApiStudentPhotoRoute: typeof ApiStudentPhotoRoute
   ApiWebProxyRoute: typeof ApiWebProxyRoute
@@ -442,6 +468,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin-feedback': {
+      id: '/admin-feedback'
+      path: '/admin-feedback'
+      fullPath: '/admin-feedback'
+      preLoaderRoute: typeof AdminFeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin-footer': {
@@ -540,6 +573,13 @@ declare module '@tanstack/react-router' {
       path: '/verify-card'
       fullPath: '/verify-card'
       preLoaderRoute: typeof VerifyCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/feedback': {
+      id: '/api/feedback'
+      path: '/api/feedback'
+      fullPath: '/api/feedback'
+      preLoaderRoute: typeof ApiFeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/student': {
@@ -659,6 +699,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminFeedbackRoute: AdminFeedbackRoute,
   AdminFooterRoute: AdminFooterRoute,
   AdminLoginsRoute: AdminLoginsRoute,
   AdminRoomsRoute: AdminRoomsRoute,
@@ -673,6 +714,7 @@ const rootRouteChildren: RootRouteChildren = {
   ScanCardRoute: ScanCardRoute,
   StudentRoute: StudentRoute,
   VerifyCardRoute: VerifyCardRoute,
+  ApiFeedbackRoute: ApiFeedbackRoute,
   ApiStudentRoute: ApiStudentRoute,
   ApiStudentPhotoRoute: ApiStudentPhotoRoute,
   ApiWebProxyRoute: ApiWebProxyRoute,

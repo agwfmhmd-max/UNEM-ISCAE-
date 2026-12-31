@@ -273,7 +273,7 @@ function escapeHtml(value){
             const fr=document.documentElement.lang==='fr';
             const anchor=home.querySelector('[onclick*="analytics"]');
             function entry(key,url,ar,label,arNote,frNote){
-                const right={'login-stats':'view_student_logins','room-scopes':'manage_room_scopes','footer':'manage_footer'}[key];
+                const right={'login-stats':'view_student_logins','room-scopes':'manage_room_scopes','footer':'manage_footer','feedback':'manage_feedback'}[key];
                 if(!hasPermission(right))return;
                 let card=home.querySelector('[data-dash-key="'+key+'"]');
                 if(!card){
@@ -289,6 +289,8 @@ function escapeHtml(value){
                     card.append(node);
                 }
             }
+            entry('feedback','/admin-feedback','الملاحظات والمشاكل','Remarques et problèmes',
+                'قراءة رسائل الطلاب والرد عليها','Lire les messages des étudiants et y répondre');
             entry('footer','/admin-footer','تذييل المنصة','Pied de page',
                 'اختيار ما يظهر عند الضغط على MDA','Configurer le clic sur MDA');
             entry('room-scopes','/admin-rooms','مشرفو الغرف','Modérateurs des salons',
@@ -298,7 +300,7 @@ function escapeHtml(value){
         }
         function clearLoginReport(){
             document.getElementById('login-report')?.remove();
-            for(const [key,permission] of Object.entries({'login-stats':'view_student_logins','room-scopes':'manage_room_scopes','footer':'manage_footer'})){
+            for(const [key,permission] of Object.entries({'login-stats':'view_student_logins','room-scopes':'manage_room_scopes','footer':'manage_footer','feedback':'manage_feedback'})){
                 if(!hasPermission(permission))document.querySelector('[data-dash-key="'+key+'"]')?.remove();
             }
         }
@@ -309,7 +311,7 @@ function escapeHtml(value){
                 upload:'upload_files',
                 whatsapp:'manage_whatsapp',
                 permissions:'manage_supervisors', monitor:'manage_automations', audit:'view_audit', cards:'manage_cards', membership:'manage_community',
-                'missing-files':'view_analytics', 'login-stats':'view_student_logins','room-scopes':'manage_room_scopes',footer:'manage_footer',
+                'missing-files':'view_analytics', 'login-stats':'view_student_logins','room-scopes':'manage_room_scopes',footer:'manage_footer',feedback:'manage_feedback',
                 analytics:'view_analytics',
                 announcements:'manage_announcements',
                 notifications:'send_notifications',
