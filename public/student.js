@@ -255,6 +255,7 @@
     }
     return [];
   }
+  let repaintPhoto;
   function render() {
     document.documentElement.lang = fr ? "fr" : "ar";
     document.documentElement.dir = fr ? "ltr" : "rtl";
@@ -287,6 +288,7 @@
         )
       : tr("جارٍ التحقق من حسابك…", "Vérification de votre compte…");
     if (!student) return;
+    repaintPhoto?.();
     el("dashboard").hidden = false;
     el("name").textContent = student.name;
     el("scope").textContent = [student.reg, ...levels().map(levelLabel)]
@@ -332,6 +334,14 @@
       return;
     }
     render();
+    const verified = student;
+    import("/student-photo.js?v=2027")
+      .then(({ mount }) => {
+        if (student === verified) repaintPhoto = mount(verified, tr);
+      })
+      .catch(() => {
+        /* Optional photo module. Keep schedules and results available offline. */
+      });
     const rows = await pending;
     if (!student) return;
     failed = !rows;

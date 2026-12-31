@@ -7,9 +7,9 @@
 <title>فضائي الدراسي | UNEM ISCAE</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&amp;display=swap" rel="stylesheet">
 <link rel="icon" href="/legacy/app/img/unem-logo-192.png?v=c0a1457c6b">
-<link rel="stylesheet" href="/student.css?v=53">
+<link rel="stylesheet" href="/student.css?v=54">
 <script src="/unem-gate.js?v=53"></script>
-<script defer src="/student.js?v=53"></script>
+<script defer src="/student.js?v=54"></script>
 </head>
 <body class="space">
 <header>
@@ -18,7 +18,16 @@
 </header>
 <main>
   <section class="identity">
-    <div><h1 id="title">فضائي الدراسي</h1>
+    <div id="photo-panel" hidden>
+      <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" hidden>
+      <button type="button" id="photo-pick">
+        <span id="photo-frame"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="photo" width="80" height="80" hidden alt=""></span>
+        <span id="photo-label"></span>
+      </button>
+      <button type="button" id="photo-delete" hidden></button>
+      <small role="status" id="photo-notice"></small>
+    </div>
+    <div style="flex:1"><h1 id="title">فضائي الدراسي</h1>
     <h2 id="name" dir="auto"></h2><p id="scope" dir="ltr"></p></div>
     <button id="logout" type="button">تسجيل الخروج</button>
   </section>

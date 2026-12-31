@@ -653,6 +653,7 @@
 </div>
 <button aria-label="تنظيف الاشتراكات المنتهية" class="btn-submit" onclick="cleanupExpiredPushSubscriptions()" style="width:34px;height:34px;min-width:34px;margin:0;padding:0;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:9px;font-size:.95rem;" title="تنظيف الاشتراكات غير النشطة" type="button">🧹</button>
 </div>
+<fieldset style="border:1px solid var(--border-color);border-radius:14px;margin:14px 0;padding:12px;min-width:0"><legend style="font-weight:800">الفئة المستهدفة</legend><div style="display:flex;gap:10px;flex-wrap:wrap"><label style="display:grid;gap:5px;flex:1;min-width:132px;font-weight:700">التخصص<select id="push-spec" style="font:inherit;padding:9px;border-radius:10px;border:1px solid var(--border-color);background:var(--card-bg);color:inherit"><option value="">كل التخصصات</option><option value="BA">BA</option><option value="FC">FC</option><option value="TCM">TCM</option><option value="GRH">GRH</option><option value="SAE">SAE</option><option value="IG">IG</option><option value="MASTER_FC">MASTER FC</option><option value="MASTER_IG">MASTER IG</option></select></label><label style="display:grid;gap:5px;flex:1;min-width:132px;font-weight:700">المستوى<select id="push-level" style="font:inherit;padding:9px;border-radius:10px;border:1px solid var(--border-color);background:var(--card-bg);color:inherit"><option value="">كل المستويات</option><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option><option value="M1">M1</option><option value="M2">M2</option></select></label></div><small style="display:block;margin-top:8px">عند التصفية يصل الإشعار إلى الأجهزة المرتبطة بحسابات مطابقة فقط. اترك الخيارين على الكل للإرسال العام.</small></fieldset>
 <div class="form-group" style="margin-bottom:10px;">
 <label style="font-weight:800;font-size:0.9rem;display:block;margin-bottom:5px;">عنوان الإشعار</label>
 <input id="push-input-title" maxlength="120" placeholder="مثال: نتائج S4 متاحة الآن 🎓" style="width:100%;padding:10px;border:2px solid var(--border-color);border-radius:10px;font-family:inherit;font-weight:600;font-size:0.92rem;color:var(--text-primary);background:var(--bg-color);box-sizing:border-box;" type="text"/>
@@ -869,13 +870,14 @@
 <!-- سكربت الترجمة والوضع الليلي -->
 <script src="/legacy/app/02-i18n.js?v=8e6a8b0c0c"></script>
 <script src="/legacy/app/03-main-01-functions.js?v=b6378da5e3"></script>
-<script src="/legacy/app/03-main-02-functions.js?v=7e1ee7cbb2"></script>
+<script src="/legacy/app/03-main-02-functions.js?v=b53bd2157c"></script>
 <script src="/legacy/app/03-main-03-functions.js?v=dc5a42a5ea"></script>
-<script src="/legacy/app/03-main-04-functions.js?v=eb56b156ec"></script>
+<script src="/legacy/app/03-main-04-functions.js?v=60a1629a45"></script>
 <script src="/legacy/app/03-main-05-functions.js?v=6e66fa2be2"></script>
-<script src="/legacy/app/03-main-06-functions.js?v=9bc1810ff3"></script>
+<script src="/legacy/app/03-main-06-functions.js?v=7a8aeafa56"></script>
 <script src="/legacy/app/03-main-07-functions.js?v=c6b952c8ae"></script>
 <script src="/legacy/app/03-main-08-init.js?v=713d03842c"></script>
+<script src="/legacy/app/21-portal-controls.js?v=6c9642d7fa"></script>
 <script src="/legacy/app/04-welcome-splash.js?v=a0a36c6be6"></script>
 <!-- نظام Service Worker -->
 <script src="/legacy/app/05-service-worker-register.js?v=325147da3a"></script>
@@ -898,14 +900,14 @@
 <script id="unem-master-curriculum-enhancements" src="/legacy/app/08-master-curriculum-enhancements.js?v=b2cc85f288"></script>
 <link rel="stylesheet" href="/legacy/app/css/04-mda-responsive-schedules.css?v=a80de6a2eb"/>
 <script id="unem-sched-parser" src="/legacy/app/09-sched-parser.js?v=4ea20c2fd1"></script>
-<script id="unem-schedules-admin" src="/legacy/app/10-schedules-admin.js?v=2120f06d3e"></script>
+<script id="unem-schedules-admin" src="/legacy/app/10-schedules-admin.js?v=97a3144216"></script>
 <script id="mda-layer-js" src="/legacy/app/11-mda-layer.js?v=6b19006e3e"></script>
 <script id="unem-favorites" src="/legacy/app/12-favorites.js?v=471b260979"></script>
 <script id="unem-search-visibility" src="/legacy/app/13-search-visibility.js?v=e42ff26244"></script>
 <style id="membership-top-cta-style">.membership-top-cta{display:flex;align-items:center;gap:9px;margin:10px 0;padding:10px 12px;border-radius:17px;text-decoration:none;color:#0b3d26;background:linear-gradient(135deg,#f0fdf4,#fffdf4);border:2px solid #f5c400;box-shadow:0 10px 24px rgba(15,81,50,.12);transition:transform .2s,box-shadow .2s}.membership-top-cta:hover{transform:translateY(-2px);box-shadow:0 15px 30px rgba(15,81,50,.18)}.membership-top-cta span:nth-child(2){flex:1}.membership-top-cta b,.membership-top-cta small{display:block}.membership-top-cta b{font-size:.94rem}.membership-top-cta small{margin-top:2px;color:#64748b;font-size:.74rem}.membership-top-icon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#15803d;color:#fff;font-size:1rem}.membership-top-cta>i{color:#15803d}.membership-top-cta.is-hidden{display:none!important}</style>
 
 <style id="community-schedule-guard">.community-card:not(.community-scheduled-on){display:none!important}body #main-menu>.semesters-grid>.semester-card.wide-card.community-card:not(.community-scheduled-on){display:none!important}</style>
-<script id="community-schedule-loader">(function(){var U='https://cbaswqaufawdsvadizyi.supabase.co',K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiYXN3cWF1ZmF3ZHN2YWRpenlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4Mzg1MTQsImV4cCI6MjA5MzQxNDUxNH0.tv-u05JTkUFFkdYgR4gUyRb0TZKtDEwEwRQLRQSljHU',timer=null,poll=null,offset=0;function cards(){return Array.prototype.slice.call(document.querySelectorAll('.community-card'))}function setVisible(on){cards().forEach(function(c){c.classList.toggle('community-scheduled-on',on);c.hidden=!on;if(on){c.removeAttribute('aria-hidden');c.removeAttribute('inert')}else{c.setAttribute('aria-hidden','true');c.setAttribute('inert','')}})}function clearTimer(){if(timer){clearTimeout(timer);timer=null}}async function refresh(){if(!cards().length)return;var started=Date.now();try{var r=await fetch(U+'/rest/v1/rpc/community_visibility',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K},body:JSON.stringify({p_year:null})});if(!r.ok)throw Error('visibility unavailable');var d=await r.json(),serverNow=Date.parse(d&&d.server_now);offset=Number.isFinite(serverNow)?serverNow-((started+Date.now())/2):0;var hideAt=d&&d.hide_at?Date.parse(d.hide_at):NaN,now=Number.isFinite(serverNow)?serverNow:Date.now()+offset,active=!!(d&&d.visible===true&&(!Number.isFinite(hideAt)||now<hideAt));setVisible(active);clearTimer();if(active&&Number.isFinite(hideAt))timer=setTimeout(refresh,Math.max(0,hideAt-(Date.now()+offset)+80))}catch(e){clearTimer();setVisible(false)}}function start(){setVisible(false);refresh();poll=setInterval(refresh,20000);document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh()});window.addEventListener('pageshow',refresh)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();</script>
+<script id="community-schedule-loader">(function(){var U=SUPABASE_URL,K=SUPABASE_KEY,timer=null,poll=null,offset=0;function cards(){return Array.prototype.slice.call(document.querySelectorAll('.community-card'))}function setVisible(on){cards().forEach(function(c){c.classList.toggle('community-scheduled-on',on);c.hidden=!on;if(on){c.removeAttribute('aria-hidden');c.removeAttribute('inert')}else{c.setAttribute('aria-hidden','true');c.setAttribute('inert','')}})}function clearTimer(){if(timer){clearTimeout(timer);timer=null}}async function refresh(){if(!cards().length)return;var started=Date.now();try{var r=await fetch(U+'/rest/v1/rpc/community_visibility',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K},body:JSON.stringify({p_year:null})});if(!r.ok)throw Error('visibility unavailable');var d=await r.json(),serverNow=Date.parse(d&&d.server_now);offset=Number.isFinite(serverNow)?serverNow-((started+Date.now())/2):0;var hideAt=d&&d.hide_at?Date.parse(d.hide_at):NaN,now=Number.isFinite(serverNow)?serverNow:Date.now()+offset,active=!!(d&&d.visible===true&&(!Number.isFinite(hideAt)||now<hideAt));setVisible(active);clearTimer();if(active&&Number.isFinite(hideAt))timer=setTimeout(refresh,Math.max(0,hideAt-(Date.now()+offset)+80))}catch(e){clearTimer();setVisible(false)}}function start(){setVisible(false);refresh();poll=setInterval(refresh,20000);document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh()});window.addEventListener('pageshow',refresh)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();</script>
 <script id="unem-header-menu" src="/legacy/app/14-header-menu.js?v=3252885758"></script>
 <script id="unem-file-reliability" src="/legacy/app/15-file-reliability.js?v=c44ab39e92"></script>
 <script id="unem-push-selfheal" src="/legacy/app/16-push-selfheal.js?v=c6da16e15c"></script>
@@ -1020,7 +1022,7 @@ html:not([data-push-prompt="on"]) #push-onboarding-modal{display:none!important}
   }
 </style>
 <link rel="stylesheet" href="/legacy/app/css/06-operations.css?v=e173941750"/>
-<script src="/legacy/app/19-operations.js?v=fe83c99a5f"></script>
+<script src="/legacy/app/19-operations.js?v=884adf35ba"></script>
 <script>
 (function(){
  document.getElementById('main-menu').addEventListener('keydown',e=>{

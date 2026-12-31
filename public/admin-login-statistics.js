@@ -1,4 +1,4 @@
-// Loaded only when the primary administrator opens the report. No student data in storage.
+// Loaded only after the administrator or delegate opens the report. No student data in storage.
 export function render(root, client, active, fr) {
   const t = (ar, french) => (fr ? french : ar);
   const el = (tag, text = "", cls = "") => {
@@ -15,7 +15,7 @@ export function render(root, client, active, fr) {
   }
   const css = el("link");
   css.rel = "stylesheet";
-  css.href = "/admin-login-statistics.css?v=1";
+  css.href = "/admin-login-statistics.css?v=2027";
   const zone = "Africa/Nouakchott";
   const dayFormat = new Intl.DateTimeFormat("en-GB", { timeZone: zone, dateStyle: "short" });
   const hourFormat = new Intl.DateTimeFormat("en-GB", {
@@ -90,8 +90,12 @@ export function render(root, client, active, fr) {
   apply.type = "submit";
   actions.append(
     apply,
-    button(t("اليوم", "Aujourd’hui"), () => {
+    button(t("مسح الفلاتر", "Réinitialiser"), () => {
       form.reset();
+      start.value = end.value = today();
+      form.requestSubmit();
+    }),
+    button(t("اليوم", "Aujourd’hui"), () => {
       start.value = end.value = today();
       form.requestSubmit();
     }),
@@ -153,6 +157,136 @@ export function render(root, client, active, fr) {
     return list;
   }
 
+  // Two aligned series, one data request. Zero-fill missing buckets in Mauritanian local time.
+  function timeChart(rows, hours) {
+    const first = hours ? +params.p_from.slice(0, 2) : Date.parse(params.p_start);
+    const last = hours ? +params.p_to.slice(0, 2) : Date.parse(params.p_end);
+    const index = new Map(rows.map((r) => [hours ? r.hour : Date.parse(r.day), r]));
+    const series = [];
+    for (let k = first; k <= last; k += hours ? 1 : 86400000) {
+      const r = index.get(k);
+      series.push({
+        title: hours ? String(k).padStart(2, "0") + ":00" : day(k),
+        visits: r?.visits || 0,
+        students: r?.students || 0,
+      });
+    }
+    const wrap = el("div", "", "lr-plot");
+    const legend = el("div", "", "lr-key");
+    legend.append(el("span", visits), el("span", students));
+    const graph = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    graph.setAttribute("viewBox", "0 0 460 210");
+    graph.setAttribute("role", "img");
+    graph.setAttribute(
+      "aria-label",
+      hours
+        ? t("حركة الدخول بالساعة", "Connexions par heure")
+        : t("حركة الدخول باليوم", "Connexions par jour"),
+    );
+    graph.style.direction = "ltr";
+    function shape(tag, attrs, text) {
+      const n = document.createElementNS(graph.namespaceURI, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      if (text !== undefined) n.textContent = text;
+      graph.append(n);
+      return n;
+    }
+    const peak = Math.max(1, ...series.map((x) => x.visits));
+    const step = Math.ceil(peak / 4),
+      max = step * 4;
+    const xs = (i) => (series.length === 1 ? 242 : 48 + (392 * i) / (series.length - 1));
+    const ys = (n) => 174 - (n * 155) / max;
+    for (let i = 0; i <= 4; i++) {
+      const y = ys(step * i);
+      shape("path", {
+        d: "M45 " + y + " H442",
+        stroke: "currentColor",
+        opacity: ".16",
+        "stroke-dasharray": i ? "3 4" : "0",
+      });
+      shape("text", { x: 39, y: y + 4, "text-anchor": "end" }, format(step * i));
+    }
+    const labels = Math.min(5, series.length);
+    for (let i = 0; i < labels; i++) {
+      const idx = Math.round(((series.length - 1) * i) / Math.max(1, labels - 1));
+      shape("text", { x: xs(idx), y: 199, "text-anchor": "middle" }, series[idx].title.slice(0, 5));
+    }
+    const colors = ["#15805a", "#d3901f"];
+    const colWidth = Math.min(32, 250 / series.length);
+    series.forEach((r, i) => {
+      if (r.visits)
+        shape("rect", {
+          x: xs(i) - colWidth / 2,
+          y: ys(r.visits),
+          width: colWidth,
+          height: 174 - ys(r.visits),
+          rx: Math.min(4, colWidth / 2),
+          fill: colors[0],
+        });
+    });
+    shape("polyline", {
+      points: series.map((r, i) => xs(i) + "," + ys(r.students)).join(" "),
+      fill: "none",
+      stroke: colors[1],
+      "stroke-width": 3,
+      "stroke-linejoin": "round",
+    });
+    series.forEach((r, i) => {
+      if (r.students)
+        shape("circle", {
+          cx: xs(i),
+          cy: ys(r.students),
+          r: series.length > 50 ? 2 : 3.5,
+          fill: colors[1],
+        });
+    });
+    const marker = shape("line", {
+      y1: 12,
+      y2: 177,
+      stroke: "currentColor",
+      "stroke-dasharray": "4 4",
+      opacity: ".64",
+    });
+    const info = el("output");
+    const cursor = el("input", "", "lr-slider");
+    cursor.type = "range";
+    cursor.min = "0";
+    cursor.max = series.length - 1;
+    cursor.setAttribute("aria-label", t("استعراض نقاط الرسم", "Parcourir le graphique"));
+    cursor.dir = "ltr";
+    cursor.hidden = series.length === 1;
+    function show(i) {
+      const r = series[i];
+      cursor.value = i;
+      marker.setAttribute("x1", xs(i));
+      marker.setAttribute("x2", xs(i));
+      info.textContent =
+        r.title +
+        " · " +
+        visits +
+        " " +
+        format(r.visits) +
+        " · " +
+        students +
+        " " +
+        format(r.students);
+      cursor.setAttribute("aria-valuetext", info.textContent);
+    }
+    cursor.oninput = () => show(+cursor.value);
+    graph.onpointermove = graph.onpointerdown = (e) => {
+      const box = graph.getBoundingClientRect();
+      const pos = (((e.clientX - box.left) * 460) / box.width - 48) / 392;
+      show(Math.round(Math.max(0, Math.min(1, pos)) * (series.length - 1)));
+    };
+    show(
+      series.findIndex((r) => r.visits === peak) < 0
+        ? 0
+        : series.findIndex((r) => r.visits === peak),
+    );
+    wrap.append(legend, graph, cursor, info);
+    return wrap;
+  }
+
   function drawSummary(data) {
     const counters = el("div", "", "lr-grid");
     const charts = el("div", "", "lr-grid lr-charts");
@@ -194,17 +328,35 @@ export function render(root, client, active, fr) {
         : data.days.map((r) => ({ ...r, title: day(r.day) })).reverse();
       time.replaceChildren(
         switcher,
+        timeChart(rows, hours),
         breakdown(hours ? t("الساعة", "Heure") : t("التاريخ", "Date"), rows),
       );
     }
     showTime(data.days.length <= 1);
-    groups.append(
-      el("h3", scope),
-      breakdown(
-        t("المسار", "Parcours"),
-        data.groups.map((r) => ({ ...r, title: name(r) })),
-      ),
-    );
+    const head = el("div", "", "lr-compare");
+    const key = el("div", "", "lr-key");
+    key.append(el("span", visits), el("span", students));
+    const distribution = el("ul", "", "lr-distribution");
+    head.append(el("h3", scope));
+    groups.append(head, key, distribution);
+    const peak = Math.max(1, ...data.groups.map((r) => r.visits));
+    for (const row of data.groups) {
+      const item = el("li");
+      const caption = el("bdi", name(row), "lr-track");
+      item.append(caption);
+      for (const [label, n] of [
+        [visits, row.visits],
+        [students, row.students],
+      ]) {
+        const bar = el("div", "", "lr-series");
+        const fill = el("i");
+        fill.style.width = (80 * n) / peak + "%";
+        bar.setAttribute("aria-label", label + " " + format(n));
+        bar.append(fill, el("span", format(n)));
+        item.append(bar);
+      }
+      distribution.append(item);
+    }
     charts.append(time, groups);
     summary.append(charts);
   }
@@ -281,7 +433,10 @@ export function render(root, client, active, fr) {
       log.replaceChildren();
       const denied = error?.code === "42501";
       status.textContent = denied
-        ? t("هذا السجل للمشرف الرئيسي فقط.", "Accès réservé à l’administrateur principal.")
+        ? t(
+            "ليست لديك صلاحية عرض سجل الدخول.",
+            "Accès réservé aux responsables autorisés à consulter les connexions.",
+          )
         : ["PGRST202", "42883"].includes(error?.code)
           ? t(
               "لم يُفعّل تحديث الإحصائيات في قاعدة البيانات بعد.",

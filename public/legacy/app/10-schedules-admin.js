@@ -9,7 +9,7 @@ function load(){
   return loading;
 }
 window.openSchedulesAdmin=function(){
-  if(typeof isAdmin!=='function'||!isAdmin())return alert('❌ إدارة الجداول الدراسية للمشرف الرئيسي فقط.');
+  if(typeof hasPermission!=='function'||!hasPermission('manage_schedules'))return alert('❌ ليست لديك صلاحية إدارة الجداول.');
   try{currentAdminDashPage='schedules';}catch(e){}
   var home=document.getElementById('admin-dashboard-home'),page=document.getElementById('admin-dashboard-page'),c=document.getElementById('admin-dashboard-page-content');
   if(!home||!page||!c)return;

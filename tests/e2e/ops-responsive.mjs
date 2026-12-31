@@ -22,7 +22,7 @@ try{
       await pg.click('.unem-ops form button',{timeout:2500});
       await pg.waitForSelector('.ops-grid',{timeout:2500});
       await pg.locator('.unem-ops .light').first().click({timeout:2000});
-      assert.equal(await pg.locator('.unem-ops input[type=checkbox]:checked').count(),22);
+      assert.equal(await pg.locator('.unem-ops input[type=checkbox]:checked').count(),25);
       if(process.env.CAPTURE&&width===390)await pg.screenshot({path:process.env.CAPTURE+'/rights-'+lang+'.png'});
     }
     const content=await pg.evaluate(()=>{const el=document.querySelector('.unem-ops');return [el.dir,el.scrollWidth,el.clientWidth,el.getBoundingClientRect().right,el.getBoundingClientRect().left]});

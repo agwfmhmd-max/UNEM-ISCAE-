@@ -34,6 +34,9 @@ window.UNEMOperations = (() => {
     manage_supervisors: "Gérer les superviseurs",
     view_audit: "Journal des droits",
     manage_automations: "Automatisations",
+    view_student_logins: "Consulter les connexions étudiantes",
+    manage_footer: "Configurer le pied de page MDA",
+    manage_room_scopes: "Nommer les modérateurs de salons",
   };
   function action(label, handler, style = "") {
     const b = node("button", label, style);
@@ -177,6 +180,9 @@ window.UNEMOperations = (() => {
                         "manage_supervisors",
                         "view_audit",
                         "manage_automations",
+                        "view_student_logins",
+                        "manage_room_scopes",
+                        "manage_footer",
                       ].includes(key),
                 ),
               );

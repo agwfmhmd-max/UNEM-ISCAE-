@@ -105,7 +105,9 @@ export default async function run() {
       window.unemAdminCaptions();
     });
     s.eq("بطاقة واحدة للمشرف الرئيسي", await pg.locator(card).count(), 1);
-    await pg.click(card);
+    // Retain coverage for the legacy in-dashboard renderer. The cards themselves
+    // navigate to the dedicated pages tested in admin-pages.test.mjs.
+    await pg.evaluate(() => adminDashOpen("login-stats"));
     await pg.waitForSelector("#login-report tbody");
     s.eq("لا تكرار للطلب", await pg.evaluate(() => window.reportCalls.length), 1);
     s.eq(

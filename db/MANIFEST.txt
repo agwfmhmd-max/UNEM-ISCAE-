@@ -83,3 +83,5 @@ supabase/migrations/20261230095100_guest_execution_contract.sql
 supabase/migrations/20261230120000_membership_opt_in.sql
 supabase/migrations/20261230223000_student_login_statistics.sql
 supabase/migrations/20261231001000_student_study_levels.sql
+supabase/migrations/20261231100000_room_moderator_scopes.sql
+supabase/migrations/20261231113000_portal_controls.sql

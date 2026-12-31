@@ -619,6 +619,7 @@
                     return { ok: false, message: error.message || 'تعذر حفظ اشتراك الإشعارات.' };
                 }
 
+                void linkStudentPush(endpoint);
                 return { ok: true, id: data };
             } catch (e) {
                 console.error('Push subscription save error:', e);
@@ -686,7 +687,7 @@
             } finally { if (btn) btn.disabled = false; }
         }
 
-        /** لوحة المشرف: إرسال إشعار حقيقي لجميع المشتركين */
+        /** لوحة المشرف: إرسال إشعار عام أو موجّه */
         async function sendPushNotificationAdmin() {
             if (!hasPermission('send_notifications')) return;
             const titleEl = document.getElementById('push-input-title');
@@ -704,23 +705,36 @@
                 return;
             }
 
+            const spec=document.getElementById('push-spec').value||null;
+            const level=document.getElementById('push-level').value||null;
+            const audience={spec,level};
+            if(spec && level && spec.startsWith('MASTER_')!==level.startsWith('M')){
+                status.textContent='المستوى لا يتوافق مع التخصص. لم يُرسل الإشعار.';
+                status.className='status-msg error';
+                return;
+            }
+            const target=[spec,level].filter(Boolean).join(' · ') || 'جميع المشتركين';
+            if(btn.disabled||!confirm('تأكيد إرسال الإشعار إلى '+target+'؟'))return;
             btn.disabled = true;
             status.textContent = '⏳ جاري الإرسال...';
             status.className = 'status-msg';
             try {
                 const token = await getAccessToken();
                 if (!token) throw new Error('انتهت الجلسة، سجّل الدخول مجدداً.');
-                const res = await fetch(unemApi('/api/public/push/send'), {
+                const res = await fetch(unemApi(spec||level?'/api/public/push/target':'/api/public/push/send'), {
                     method: 'POST',
                     headers: { 'content-type': 'application/json', 'Authorization': 'Bearer ' + token },
-                    body: JSON.stringify({ title, body, url }),
+                    body: JSON.stringify({ title, body, url, audience }),
                 });
                 const out = await res.json().catch(() => null);
                 if (!res.ok) throw new Error((out && out.error) || 'فشل إرسال الإشعار.');
 
                 status.textContent = `✅ النتيجة: ${out.delivered || 0} نجح، ${out.expired || 0} اشتراك منتهٍ/محذوف، ${out.failed || 0} فشل تقني من أصل ${out.total || 0} (ويب: ${out.web_delivered || 0} ناجح، ${out.web_expired || 0} منتهٍ؛ Android/FCM: ${out.fcm_delivered || 0} ناجح، ${out.fcm_expired || 0} منتهٍ).` +
                     ((out.expired || 0) > 0 ? ' ℹ️ الاشتراكات المنتهية حُذفت تلقائياً من القاعدة، وسيُجدَّد اشتراك أصحابها تلقائياً عند فتحهم الموقع مرة أخرى.' : '');
+                if(out.total===0)status.textContent=out.message||'لا توجد اشتراكات مطابقة.';
+                else status.textContent=target+' — '+status.textContent;
                 status.className = 'status-msg success';
+                if(out.total===0){ loadPushHistoryAdmin();return; }
                 titleEl.value = ''; bodyEl.value = ''; urlEl.value = '';
                 loadPushHistoryAdmin();
                 loadPushActiveDeviceCount();
@@ -803,10 +817,11 @@
                 container.innerHTML = data.map(n => {
                     const d = new Date(n.created_at).toLocaleString('ar-MA');
                     return `<div class="push-list-item">
-                        <div class="push-title">${n.title}</div>
-                        <div class="push-body">${n.body}</div>
+                        <div class="push-title">${escapeHtml(n.title)}</div>
+                        <div class="push-body">${escapeHtml(n.body)}</div>
                         <div class="push-meta">
                             <span>${d}</span>
+                            <span>${escapeHtml([n.audience_spec,n.audience_level].filter(Boolean).join(' · ')||'جميع المشتركين')}</span>
                             <span class="ok">✔ ${n.delivered || 0} ناجح</span>
                             <span style="color:#b7791f">⚠ ${n.expired || 0} منتهٍ</span>
                             <span class="fail">✖ ${n.failed || 0} فشل تقني</span>

@@ -1,4 +1,57 @@
 #login-report {
+  max-width: 980px;
+  margin: auto;
+  text-align: start;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#login-report h2,
+#login-report h3 {
+  margin-block: 1rem 0.5rem;
+  color: inherit;
+  letter-spacing: normal;
+}
+#login-report :is(button, input, select, a) {
+  font: inherit;
+  color: inherit;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#login-report :is(input, select) {
+  background: var(--card-bg, #fff);
+  border: 1px solid #9ebcac;
+  min-width: 0;
+}
+#login-report button {
+  background: #0f5132;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  border: 0;
+}
+#login-report button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+#login-report .light {
+  background: #e4f3eb;
+  color: #0f5132;
+}
+#login-report article,
+#login-report label {
+  padding: 14px;
+  border: 1px solid #91ac9f66;
+  border-radius: 14px;
+  min-width: 0;
+}
+#login-report :focus-visible {
+  outline: 3px solid #d2a334;
+  outline-offset: 3px;
+}
+#login-report {
   font-size: 0.94rem;
   color: var(--text-primary, inherit);
   font-variant-numeric: tabular-nums;
@@ -227,4 +280,112 @@
   #login-report .lr-filters label:last-child {
     grid-column: auto;
   }
+}
+
+#login-report .lr-key {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+  font-size: 0.82rem;
+}
+#login-report .lr-key span::before {
+  content: "";
+  display: inline-block;
+  inline-size: 11px;
+  block-size: 11px;
+  background: #15805a;
+  border-radius: 3px;
+  margin-inline-end: 6px;
+}
+#login-report .lr-key span + span::before {
+  background: #d3901f;
+  border-radius: 50%;
+}
+#login-report .lr-plot svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  color: inherit;
+  touch-action: pan-y;
+}
+#login-report .lr-plot text {
+  font: 13px system-ui;
+  fill: currentColor;
+}
+#login-report .lr-slider {
+  min-height: 27px;
+  accent-color: #11754e;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+#login-report .lr-plot output {
+  display: block;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.8;
+  background: #91ac9f21;
+  border-radius: 9px;
+  padding: 5px;
+}
+#login-report .lr-plot + .lr-bars {
+  max-height: 148px;
+}
+#login-report .lr-compare {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-block-end: 8px;
+  align-items: center;
+}
+#login-report .lr-compare button {
+  padding: 6px 10px;
+  min-height: 38px;
+  font-size: 0.81rem;
+}
+#login-report .lr-compare h3 {
+  margin-inline-end: auto;
+}
+#login-report .lr-distribution {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 420px;
+  overflow: auto;
+}
+#login-report .lr-distribution li {
+  padding: 10px 3px;
+  border-top: 1px solid #91ac9f50;
+}
+#login-report .lr-series {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.78rem;
+}
+#login-report .lr-series i {
+  background: #15805a;
+  border-radius: 4px;
+  height: 12px;
+}
+#login-report .lr-series + .lr-series i {
+  background: #d3901f;
+}
+#login-report .lr-series span {
+  min-width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+#login-report .lr-track {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+#login-report label:has(select[name="spec"]),
+#login-report label:has(select[name="level"]) {
+  color: inherit;
+}
+#login-report .lr-filters select:not(:has(option[value=""]:checked)) {
+  border-color: #16885d;
+  box-shadow: 0 0 0 1px #16885d;
 }

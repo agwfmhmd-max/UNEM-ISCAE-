@@ -36,12 +36,21 @@ try {
     const response = await fetch(origin + path);
     assert.equal(response.status, 200, path);
     const page = await response.text();
+    const hasSignature = ["/", "/emplois", "/resultats", "/community"].includes(path);
+    const action = '<script src="/mda-action.js?v=2027" defer></script>';
+    assert.equal(page.includes(action), hasSignature, path);
     assert.equal(
-      page,
+      page.replace(action,""),
       readFileSync("src/legacy/" + (path === "/" ? "app" : path.slice(1)) + ".html", "utf8"),
       path,
     );
     console.log("OK", path, Buffer.byteLength(page));
+  }
+  for (const path of ["/admin-logins", "/admin-rooms", "/admin-footer"]) {
+    const response = await fetch(origin + path);
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("cache-control"), /private, no-store/);
+    assert.match(await response.text(), /admin-page\.js/);
   }
   const workers = Number(process.env.WORKERS || 12),
     iterations = Number(process.env.RUNS || 20);

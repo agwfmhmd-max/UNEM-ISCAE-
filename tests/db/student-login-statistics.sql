@@ -53,7 +53,7 @@ begin
 
   set local role authenticated;
   perform set_config('request.jwt.claim.sub','27000000-0000-4000-8100-000000000001',true);
-  perform public.save_supervisor('report-delegate@fixture.invalid',public.get_my_supervisor_permissions(),false,null);
+  perform public.save_supervisor('report-delegate@fixture.invalid',public.get_my_supervisor_permissions()-'view_student_logins',false,null);
   perform set_config('request.jwt.claim.sub','27000000-0000-4000-8100-000000000002',true);
   assert public.has_supervisor_permission('view_analytics');
   begin

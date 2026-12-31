@@ -28,7 +28,7 @@
         }
 
         async function createMasterSubject() {
-            if (!hasPermission('manage_curriculum_subjects')) { typesAdminStatus('❌ هذه العملية للمشرف الرئيسي فقط.', false); return; }
+            if (!hasPermission('manage_curriculum_subjects')) { typesAdminStatus('❌ تحتاج إلى صلاحية إدارة المناهج والمواد.', false); return; }
             const spec = String((document.getElementById('ms-spec') || {}).value || '').toUpperCase();
             const level = String((document.getElementById('ms-level') || {}).value || '').toUpperCase();
             const semester = String((document.getElementById('ms-semester') || {}).value || '').toUpperCase();
@@ -135,7 +135,7 @@
         }
 
         function addSharedGroupMember() {
-            if (!isAdmin()) { typesAdminStatus('❌ هذه العملية للمشرف الرئيسي فقط.', false); return; }
+            if (!hasPermission('manage_curriculum_subjects')) { typesAdminStatus('❌ تحتاج إلى صلاحية إدارة المناهج والمواد.', false); return; }
             const spec = String((sgEl('sg-spec') || {}).value || '').toUpperCase();
             const level = String((sgEl('sg-level') || {}).value || '').toUpperCase();
             const semester = String((sgEl('sg-semester') || {}).value || '').toUpperCase();
@@ -169,7 +169,7 @@
         }
 
         function editSharedGroup(id) {
-            if (!isAdmin()) return;
+            if (!hasPermission('manage_curriculum_subjects')) return;
             const g = sharedSubjectGroups.find(x => String(x.id) === String(id));
             if (!g) return;
             sgEditingId = g.id;
@@ -190,7 +190,7 @@
         }
 
         async function saveSharedGroup() {
-            if (!isAdmin()) { typesAdminStatus('❌ هذه العملية للمشرف الرئيسي فقط.', false); return; }
+            if (!hasPermission('manage_curriculum_subjects')) { typesAdminStatus('❌ تحتاج إلى صلاحية إدارة المناهج والمواد.', false); return; }
             if (sgPending.length < 2) { typesAdminStatus('⚠️ أضف مادتين على الأقل (من تخصصين أو فصلين مختلفين) لتكوين مجموعة.', false); return; }
             const typedName = ((sgEl('sg-name') || {}).value || '').trim();
             const name = typedName || sgPending[0].subject_name;
@@ -240,7 +240,7 @@
         }
 
         async function deleteSharedGroup(id) {
-            if (!isAdmin()) return;
+            if (!hasPermission('manage_curriculum_subjects')) return;
             if (!confirm('حذف هذا الربط؟ لن يُحذف أي ملف؛ سيرجع كل تخصص إلى ملفاته الخاصة فقط.')) return;
             const { error } = await supabaseClient.from('shared_subject_groups').delete().eq('id', id);
             if (error) { typesAdminStatus('❌ ' + error.message, false); return; }

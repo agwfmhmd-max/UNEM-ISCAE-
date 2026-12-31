@@ -53,6 +53,7 @@ export default async function run() {
   ];
   let officialOnly=false;
   let policy = { visible:true, enabled:true }, enrollments = 0;
+  let conflict=false, photo=null, communityVisible=true;
   let signedIn = false,
     token,
     summaryCalls = 0,
@@ -88,6 +89,7 @@ export default async function run() {
       const b = r.request().postDataJSON();
       sessionActions.push(b.p_action);
       if (b.p_action === "lookup") return json({ found: true });
+      if (b.p_action === "login" && conflict) return json({error:"device_in_use",device_type:"phone"});
       if (b.p_action === "login") {
         signedIn = true;
         token = b.p_token;
@@ -95,7 +97,7 @@ export default async function run() {
       if (b.p_action === "logout") signedIn = false;
       return json(signedIn && token === b.p_token ? account : { status: "none" });
     }
-    if (u.pathname.endsWith("/rpc/community_visibility")) return json({ visible: true });
+    if (u.pathname.endsWith("/rpc/community_visibility")) return json({ visible: communityVisible });
     if (u.href.includes("supabase-js"))
       return r.fulfill({
         contentType: "application/javascript",
@@ -103,6 +105,12 @@ export default async function run() {
       });
     if (u.pathname.startsWith("/rest/")) return json([]);
     if (u.origin !== origin) return r.abort();
+    if (u.pathname === "/api/student-photo") {
+      const b=r.request().postDataJSON();
+      if(!signedIn || b.token!==token || !b.session)return r.fulfill({status:403,body:""});
+      if(b.image!==undefined)photo=b.image||null;
+      return json({reg:account.reg,avatar_data:photo});
+    }
     if (u.pathname === "/api/student") {
       summaryCalls++;
       const b = r.request().postDataJSON();
@@ -166,6 +174,15 @@ export default async function run() {
     await page.click("#nlB");
     await page.fill("#ug-name", account.name);
     await page.fill("#ug-reg", account.reg);
+    conflict=true;
+    await page.click("#ug-go");
+    await page.waitForSelector("#ug-help");
+    const wa=new URL(await page.getAttribute("#ug-help","href"));
+    s.check("تعارض الجلسة يعرض رقم المشرف ورسالة واتساب دون بلاغ تلقائي",
+      wa.origin==="https://wa.me" && wa.pathname==="/22220479962" &&
+      wa.searchParams.get("text").includes(account.reg) && wa.searchParams.get("text").includes(account.name) &&
+      !sessionActions.includes("report_device_in_use") && !(await page.locator("#ug-report").count()));
+    conflict=false;sessionActions=[];
     await page.click("#ug-go");
     await page.waitForSelector(".card");
     s.check(
@@ -175,7 +192,14 @@ export default async function run() {
         !(await page.locator("#ug-form").count()),
     );
     await page.click("#meBtn");
+    communityVisible=false;
     await page.click('a[href="/student#schedule"]');
+    await page.waitForSelector("#photo-pick");
+    const picture=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=c.height=50;const g=c.getContext("2d");g.fillStyle="green";g.fillRect(0,0,50,50);return c.toDataURL().split(",")[1]});
+    await page.setInputFiles("#photo-file",{name:"student.png",mimeType:"image/png",buffer:Buffer.from(picture,"base64")});
+    await page.waitForSelector("#photo:visible");
+    s.check("صورة مضغوطة في فضاء الطالب عند إخفاء المجتمع",photo?.startsWith("data:image/jpeg;base64,") && photo.length<120000 && await page.evaluate(()=>JSON.parse(localStorage.unem_student_avatar).reg==="I21567"));
+    communityVisible=true;
     await page.waitForSelector("#group");
     s.check(
       "رقم الطالب والنتيجة من جلسة مؤكدة",

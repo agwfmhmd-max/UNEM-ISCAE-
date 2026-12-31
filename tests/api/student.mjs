@@ -81,9 +81,9 @@ globalThis.fetch = async (input, init) => {
   }
   throw Error("Unexpected network request");
 };
-const post = async (token) => {
+const post = async (token, levelsOnly=false) => {
   const response = await app.fetch(
-    new Request("http://localhost/api/student", {
+    new Request("http://localhost/api/student" + (levelsOnly ? "?levelsOnly=1" : ""), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -117,6 +117,10 @@ try {
   assert.equal(counts.grades, 50);
   assert.equal(counts.metadata, 1);
   assert.equal(counts.settings, 1);
+  const lookup = await post(first,true);
+  assert.deepEqual(lookup.body, {status:"approved",reg:"I21001",spec:"BA",level:"L3",enrollments:pair});
+  assert.equal((await post("invalid",true)).status,400);
+  assert.equal(counts.grades,50);
   legacy = true;
   assert.equal((await post(first)).body.level, "L3");
   legacy = false;

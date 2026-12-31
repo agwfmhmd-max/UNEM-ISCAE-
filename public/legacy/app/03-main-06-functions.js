@@ -269,26 +269,47 @@ function escapeHtml(value){
         }
         function ensureLoginReportCard(){
             const home=document.getElementById('admin-dashboard-home');
-            if(!home || !isAdmin() || home.querySelector('[data-dash-key="login-stats"]')) return;
-            const card=document.createElement('button');
-            card.type='button'; card.className='admin-dash-card'; card.dataset.dashKey='login-stats';
-            card.innerHTML='<i class="fas fa-user-clock" aria-hidden="true"></i><b data-ops-ar="إحصائيات دخول الطلاب" data-ops-fr="Connexions étudiantes">إحصائيات دخول الطلاب</b><span data-ops-ar="سجل الدخول حسب التاريخ والوقت والتخصص والمستوى" data-ops-fr="Par date, heure, filière et niveau">سجل الدخول حسب التاريخ والوقت والتخصص والمستوى</span>';
-            card.onclick=()=>adminDashOpen('login-stats');
-            const analytics=home.querySelector('[onclick*="analytics"]');
-            if(analytics) analytics.after(card); else home.append(card);
+            if(!home)return;
+            const fr=document.documentElement.lang==='fr';
+            const anchor=home.querySelector('[onclick*="analytics"]');
+            function entry(key,url,ar,label,arNote,frNote){
+                const right={'login-stats':'view_student_logins','room-scopes':'manage_room_scopes','footer':'manage_footer'}[key];
+                if(!hasPermission(right))return;
+                let card=home.querySelector('[data-dash-key="'+key+'"]');
+                if(!card){
+                    card=document.createElement('button');
+                    card.type='button';card.className='admin-dash-card';card.dataset.dashKey=key;
+                    card.onclick=()=>{if(hasPermission(right))location.assign(url)};
+                    if(anchor)anchor.after(card);else home.append(card);
+                }
+                card.replaceChildren();
+                for(const [tag,a,f] of [['b',ar,label],['span',arNote,frNote]]){
+                    const node=document.createElement(tag);
+                    node.dataset.opsAr=a;node.dataset.opsFr=f;node.textContent=fr?f:a;
+                    card.append(node);
+                }
+            }
+            entry('footer','/admin-footer','تذييل المنصة','Pied de page',
+                'اختيار ما يظهر عند الضغط على MDA','Configurer le clic sur MDA');
+            entry('room-scopes','/admin-rooms','مشرفو الغرف','Modérateurs des salons',
+                'تعيين المشرفين وسحب التفويض','Attribuer et retirer des mandats');
+            entry('login-stats','/admin-logins','إحصائيات دخول الطلاب','Connexions étudiantes',
+                'رسوم بيانية وسجل الدخول','Graphiques et historique');
         }
         function clearLoginReport(){
             document.getElementById('login-report')?.remove();
-            if(!isAdmin()) document.querySelector('[data-dash-key="login-stats"]')?.remove();
+            for(const [key,permission] of Object.entries({'login-stats':'view_student_logins','room-scopes':'manage_room_scopes','footer':'manage_footer'})){
+                if(!hasPermission(permission))document.querySelector('[data-dash-key="'+key+'"]')?.remove();
+            }
         }
         window.addEventListener('pagehide',clearLoginReport);
         function updateAdminDashboardCards(){
-            if(isAdmin()) ensureLoginReportCard(); else clearLoginReport();
+            clearLoginReport();ensureLoginReportCard();
             const map={
                 upload:'upload_files',
                 whatsapp:'manage_whatsapp',
                 permissions:'manage_supervisors', monitor:'manage_automations', audit:'view_audit', cards:'manage_cards', membership:'manage_community',
-                'missing-files':'__admin_only__', 'login-stats':'__admin_only__',
+                'missing-files':'view_analytics', 'login-stats':'view_student_logins','room-scopes':'manage_room_scopes',footer:'manage_footer',
                 analytics:'view_analytics',
                 announcements:'manage_announcements',
                 notifications:'send_notifications',
@@ -329,7 +350,8 @@ function escapeHtml(value){
                 'curriculum-subjects':'manage_curriculum_subjects',
                 curriculum:'manage_curriculum_subjects'
             }[page];
-            if((page==='missing-files'||page==='login-stats')&&!isAdmin()) return;
+            if(page==='missing-files'&&!hasPermission('view_analytics'))return;
+            if(page==='login-stats'&&!hasPermission('view_student_logins'))return;
             if(page==='permissions'&&!hasPermission('manage_supervisors')) return alert('❌ ليست لديك صلاحية إدارة المشرفين.');
             if(required && !hasPermission(required)) return alert('❌ ليست لديك الصلاحية لهذا القسم.');
             clearLoginReport();
@@ -356,12 +378,12 @@ function escapeHtml(value){
                 report.id='login-report';
                 report.className='unem-ops';
                 const owner=currentUserId;
-                const active=()=>report.isConnected && currentAdminDashPage==='login-stats' && isAdmin() && owner===currentUserId;
+                const active=()=>report.isConnected && currentAdminDashPage==='login-stats' && hasPermission('view_student_logins') && owner===currentUserId;
                 const fr=document.documentElement.lang==='fr';
                 report.textContent=fr?'Chargement…':'جارٍ التحميل…';
                 c.replaceChildren(report);
                 try {
-                    const loginStats=await import('/admin-login-statistics.js?v=1');
+                    const loginStats=await import('/admin-login-statistics.js?v=2027');
                     if(active()) loginStats.render(report,supabaseClient,active,fr);
                 } catch {
                     if(active()) report.textContent=fr?'Chargement impossible. Rouvrez le rapport.':'تعذّر التحميل. افتح التقرير مجددًا.';
@@ -714,7 +736,7 @@ function escapeHtml(value){
 
 async function renderMissingFilesAdmin() {
             const c = document.getElementById('admin-dashboard-page-content');
-            if (!c || !isAdmin()) return;
+            if (!c || !hasPermission('view_analytics')) return;
             c.innerHTML = `<div class="admin-page-box">
                 <h3>🧩 الملفات الناقصة</h3>
                 <p>حدّد السنة الدراسية والتخصص والمستوى والفصل ونوع الملف لمعرفة المواد التي ينقصها Devoir أو Examen.</p>
@@ -815,7 +837,7 @@ async function renderMissingFilesAdmin() {
         }
 
 function ensureMissingFilesAdminCard() {
-            if (!isAdmin()) return;
+            if (!hasPermission('view_analytics')) return;
             const home = document.getElementById('admin-dashboard-home');
             if (!home || home.querySelector('[data-dash-key="missing-files"]')) return;
             const card = document.createElement('button');
