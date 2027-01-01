@@ -16,7 +16,7 @@ export default async function run(){
     await pg.evaluate(()=>{
       window.isAdmin=()=>true;
       window.hasPermission=()=>true;
-      window.confirm=()=>true;
+      window.confirm=message=>{window.confirmation=message;return true};
       window.captured=[];
       window.table=[['Nom','Matricule','Niveau','Filière'],['Test Student','I93250','L2','BA'],
         ['Test Student','i93250','L2','BA'],['Test Student','I93250','L3','BA']];
@@ -27,9 +27,9 @@ export default async function run(){
         if(name==='student_admin'&&action==='stats')return {data:{accounts:{},roster:[],level_totals:{students:1,dual:1,by_level:[{key:'L2',count:1},{key:'L3',count:1}]}}};
         if(name==='student_admin'&&action==='list')return {data:[{reg_no:'I93250',full_name:'Test Student',status:'approved',spec:'BA',level:'L3',enrollments}]};
         if(name==='student_owner'&&action==='create')return {data:{ok:true,merged_level:true,enrollments}};
-        if(name==='student_roster_replace_admin'&&action==='begin')return {data:{upload_id:args.level}};
-        if(name==='student_roster_replace_admin'&&action==='finish')return {data:{imported_students:1}};
-        if(name==='student_roster_finish_levels')return {data:enrollments.map(e=>({...e,imported_students:1}))};
+        if(name==='student_roster_replace_admin'&&action==='begin')return {data:{upload_id:args.level,mode:window.legacyServer?undefined:'append'}};
+        if(name==='student_roster_replace_admin'&&action==='finish')return {data:{added_students:0,existing_students:1}};
+        if(name==='student_roster_finish_levels')return {data:enrollments.map(e=>({...e,added_students:1,existing_students:0}))};
         return {data:null};
       }};
     });
@@ -43,9 +43,11 @@ export default async function run(){
     await choose();
     await pg.waitForSelector('#st-save');
     const details=await pg.innerText('#st-prev');
-    s.check('معاينة لائحتين دون تكرار الطالب داخل المستوى',details.includes('L2 (1)')&&details.includes('L3 (1)')&&details.includes('عدد الطلاب 1'));
+    s.check('معاينة لائحتين دون تكرار الطالب داخل المستوى',details.includes('L2 (1)')&&details.includes('L3 (1)')&&details.includes('عدد الطلاب في الملف 1'));
     await pg.click('#st-save');
     await pg.waitForSelector('#st-res .success');
+    s.check('المعاينة والتأكيد يوضّحان بقاء اللائحة',details.includes('سيبقى جميع الطلاب')&&(await pg.evaluate(()=>window.confirmation)).includes('دون حذف'));
+    s.check('الملخص يوضح ما أضيف إلى كل مستوى',(await pg.innerText('#st-res')).split('أُضيف إلى اللائحة 1').length===3);
     const calls=await pg.evaluate(()=>window.captured);
     s.eq('دفعتان مستقلتان لنفس رقم التسجيل',calls.filter(r=>r.action==='chunk').map(r=>[r.args.upload_id,r.args.rows.length,r.args.rows[0].r]),[['L2',1,'I93250'],['L3',1,'I93250']]);
     s.eq('تأكيد المستويين في عملية واحدة',calls.find(r=>r.name==='student_roster_finish_levels')?.uploads,['L2','L3']);
@@ -56,6 +58,14 @@ export default async function run(){
     await pg.click('#st-save');
     await pg.waitForSelector('#st-res .success');
     s.eq('بقاء الرفع التقليدي بلائحة واحدة',await pg.evaluate(()=>window.captured.filter(r=>r.action==='finish').map(r=>r.args.upload_id)),['L1']);
+    const summary=await pg.innerText('#st-res');
+    s.check('إعادة الرفع تعرض عدد المسجلين مسبقًا',summary.includes('أُضيف إلى اللائحة 0')&&summary.includes('مسجّلون سابقًا في اللائحة 1'));
+    await pg.evaluate(()=>{window.legacyServer=true;window.captured=[]});
+    await choose();
+    await pg.waitForSelector('#st-save:enabled');
+    await pg.click('#st-save');
+    await pg.waitForSelector('#st-res .error');
+    s.eq('يتوقف الرفع قبل إرسال الصفوف إذا كانت القاعدة تستبدل اللائحة',await pg.evaluate(()=>window.captured.filter(r=>r.name==='student_roster_replace_admin').map(r=>r.action)),['begin','abort']);
     await pg.click('#st-owner-add');
     await pg.fill('#st-owner input[name=studentName]','Test Student');
     await pg.fill('#st-owner input[name=registration]','I93250');

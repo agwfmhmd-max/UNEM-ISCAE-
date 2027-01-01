@@ -93,3 +93,4 @@ supabase/migrations/20270101001500_membership_admin_directory.sql
 supabase/migrations/20270101090000_member_card_access.sql
 supabase/migrations/20270101100000_membership_permissions.sql
 supabase/migrations/20270101143000_dual_registration.sql
+supabase/migrations/20270101160000_append_student_rosters.sql

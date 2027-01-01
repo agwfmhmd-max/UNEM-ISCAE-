@@ -18,8 +18,6 @@ begin
     batch := (public.student_roster_replace_admin('begin',jsonb_build_object('spec','BA','level',scope,'expected_rows',1))->>'upload_id')::uuid;
     perform public.student_roster_replace_admin('chunk',jsonb_build_object('upload_id',batch,'offset',0,'rows','[{"n":"Dual Student","r":"I93543"}]'::jsonb));
     perform public.student_roster_replace_admin('finish',jsonb_build_object('upload_id',batch));
-    -- Emulate the end of each independent PostgREST import within this transaction.
-    drop table pg_temp._sr_affected, pg_temp._sr_scopes, pg_temp._sr_removed_scope;
   end loop;
   perform set_config('request.jwt.claim.sub','',true);
   set local role anon;
@@ -52,13 +50,12 @@ begin
   perform public.student_roster_replace_admin('finish',jsonb_build_object('upload_id',batch));
   perform set_config('request.jwt.claim.sub','',true);
   got:=public.student_study_status(token,args);
-  assert got->'enrollments'='[{"spec":"BA","level":"L3"}]'::jsonb,got::text;
-  assert public.community_api(token,'me','{}')->'enrollments'=got->'enrollments';
+  assert jsonb_array_length(got->'enrollments')=2 and got->'enrollments' @> expected,got::text;
+  assert exists(select from public.student_roster where reg_no_norm='i93544' and level='L2');
+  -- The student page lists the primary level first. The community sorts by level.
+  assert public.community_api(token,'me','{}')->'enrollments'=expected;
   perform public.community_api(token,'msgs','{"room":"class:BA:L3"}');
-  begin
-    perform public.community_api(token,'msgs','{"room":"class:BA:L2"}');
-    raise exception 'Removed room still accessible';
-  exception when others then if sqlerrm <> 'forbidden' then raise; end if; end;
+  perform public.community_api(token,'msgs','{"room":"class:BA:L2"}');
   assert (select count(*)=1 and bool_and(scopes @> expected) from public.student_login_events where account=uid),'Lost historical scope or counted a heartbeat';
   perform public.student_gate(token,'logout',args);
   assert not public.student_study_status(token,args) ? 'enrollments';
