@@ -257,7 +257,7 @@
         window.openAdminDashboard = openAdminDashboard;
         const WHATSAPP_LICENCE_SPECIALIZATIONS = [
             ['BA','spec_ba'],['FC','spec_fc'],['TCM','spec_tcm'],
-            ['GRH','spec_grh'],['SAE','spec_sae'],['IG','spec_ig']
+            ['GRH','spec_grh'],['SAE','spec_sae'],['IG','spec_ig'],['RT','spec_rt'],['DI','spec_di']
         ];
         const WHATSAPP_MASTER_SPECIALIZATIONS = [
             ['MASTER_FC','master_fc_desc'],['MASTER_IG','master_ig_desc']

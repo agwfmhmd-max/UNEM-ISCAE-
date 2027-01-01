@@ -1,7 +1,7 @@
 
 /* UNEM ISCAE — إدارة تسجيلات الطلاب (لائحة Excel + موافقة/رفض الحسابات) — للمشرف الرئيسي. Developer: MDA */
 (function(){'use strict';
-var SPECS=[['BA','BA'],['FC','FC'],['TCM','TCM'],['GRH','GRH'],['SAE','SAE'],['IG','IG'],['MASTER_FC','Master FC'],['MASTER_IG','Master IG']];
+var SPECS=[['BA','BA'],['FC','FC'],['TCM','TCM'],['GRH','GRH'],['SAE','SAE'],['IG','IG'],['RT','RT'],['DI','DI'],['MASTER_FC','Master FC'],['MASTER_IG','Master IG']];
 var SL={};SPECS.forEach(function(s){SL[s[0]]=s[1]});
 var st={parsed:null,status:'',q:'',timer:null};
 function h(s){return typeof escapeHtml==='function'?escapeHtml(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -124,9 +124,11 @@ function detectRosterScope(header){
   var m=/\b(L|M)\s?([1-3])\d*\s?([A-Za-z]{2,4})\b/.exec(header);
   var lv=/[—–-]\s*(L[1-3]|M[12])\s+/i.exec(header);
   if(lv)out.level=lv[1].toUpperCase();else if(m)out.level=(m[1]+m[2]).toUpperCase();
-  var code=m?m[3].toUpperCase():'',spec=({BA:1,FC:1,TCM:1,GRH:1,SAE:1,IG:1})[code]?code:'';
+  var code=m?m[3].toUpperCase():'',spec=code==='RIT'?'RT':(SL[code]?code:'');
   if(!spec){var t=header.toLowerCase();
-    if(/informatique de gestion/.test(t))spec='IG';else if(/banque|assurance/.test(t))spec='BA';else if(/finance et comptab|finance comptab/.test(t))spec='FC';else if(/techniques? commerc|commercialisation|marketing/.test(t))spec='TCM';else if(/ressources humaines/.test(t))spec='GRH';else if(/actuariat|statistique/.test(t))spec='SAE'}
+    if(/d[ée]veloppement\s+informatique|تطوير المعلوماتية/.test(t))spec='DI';
+    else if(/r[ée]seaux\b|الشبكات/.test(t))spec='RT';
+    else if(/informatique de gestion/.test(t))spec='IG';else if(/banque|assurance/.test(t))spec='BA';else if(/finance et comptab|finance comptab/.test(t))spec='FC';else if(/techniques? commerc|commercialisation|marketing/.test(t))spec='TCM';else if(/ressources humaines/.test(t))spec='GRH';else if(/actuariat|statistique/.test(t))spec='SAE'}
   if(spec&&/^M/.test(out.level)&&(spec==='FC'||spec==='IG'))spec='MASTER_'+spec;
   out.spec=spec;return out;
 }

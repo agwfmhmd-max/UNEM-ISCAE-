@@ -306,6 +306,8 @@
     var l = String(level || "").trim().toUpperCase();
     function canonical(value) {
       var code = String(value || "").trim().toUpperCase();
+      // The schedule service stores RT as RIT. Keep the registration code unchanged.
+      if (code === "RIT") return "RT";
       return /^M[12]$/.test(l) ? code.replace(/^MASTER[ _-]/, "") : code;
     }
     return scope.level === l && canonical(scope.spec) === canonical(track);
@@ -511,6 +513,8 @@
       ["GRH", "GRH"],
       ["SAE", "SAE"],
       ["IG", "IG"],
+      ["RT", "RT"],
+      ["DI", "DI"],
       ["MASTER_FC", "Master FC"],
       ["MASTER_IG", "Master IG"],
     ];

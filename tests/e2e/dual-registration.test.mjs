@@ -41,6 +41,12 @@ export default async function run(){
     const list=await pg.innerText('#st-list');
     s.check('عرض المستويين على بطاقة الحساب نفسها',list.includes('L2')&&list.includes('L3')&&list.includes('مستويين')&&list.split('I93250').length===2);
     s.check('فصل إجمالي الطلاب عن عدد المستويات',(await pg.innerText('#st-stats')).includes('يشمل المستوى الثاني'));
+    for(const track of ['RT','DI']){
+      await pg.selectOption('#st-spec',track);
+      s.eq('مستويات رفع اللائحة في '+track,await pg.locator('#st-level option').evaluateAll(
+        options=>options.map(o=>o.value).filter(v=>/^[LM]/.test(v))),['L1','L2','L3']);
+    }
+    await pg.selectOption('#st-spec','BA');
     const choose=()=>pg.setInputFiles('#st-file',{name:'students.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('mock')});
     await choose();
     await pg.waitForSelector('#st-save');
@@ -94,6 +100,13 @@ export default async function run(){
     await pg.waitForSelector('#st-res .error');
     s.eq('يتوقف الرفع قبل إرسال الصفوف إذا كانت القاعدة تستبدل اللائحة',await pg.evaluate(()=>window.captured.filter(r=>r.name==='student_roster_replace_admin').map(r=>r.action)),['begin','abort']);
     await pg.click('#st-owner-add');
+    const pair=pg.locator('#st-owner .st-pair').first().locator('select');
+    for(const track of ['RT','DI']){
+      await pair.first().selectOption(track);
+      s.eq('مستويات الإضافة اليدوية في '+track,await pair.nth(1).locator('option').evaluateAll(
+        options=>options.map(o=>o.value)),['L1','L2','L3']);
+    }
+    await pair.first().selectOption('BA');
     await pg.fill('#st-owner input[name=studentName]','Test Student');
     await pg.fill('#st-owner input[name=registration]','I93250');
     await pg.selectOption('#st-owner .st-pair:first-of-type select:last-child >> nth=1','L2');

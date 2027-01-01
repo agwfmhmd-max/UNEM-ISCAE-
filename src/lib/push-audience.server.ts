@@ -1,5 +1,5 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./unem-config";
-const tracks = ["BA", "FC", "IG", "TCM", "GRH", "SAE", "MASTER_FC", "MASTER_IG"];
+const tracks = ["BA", "FC", "IG", "TCM", "GRH", "SAE", "RT", "DI", "MASTER_FC", "MASTER_IG"];
 const levels = ["L1", "L2", "L3", "M1", "M2"];
 type Audience = { spec: string | null; level: string | null };
 export function parseAudience(value: unknown, targeted: boolean): Audience | null {

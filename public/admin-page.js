@@ -107,7 +107,7 @@ async function open() {
       const view = footer
         ? await import("/admin-footer.js?v=2027")
         : logins
-          ? await import("/admin-login-statistics.js?v=2027")
+          ? await import("/admin-login-statistics.js?v=2027-rt-di")
           : await import("/admin-room-scopes.js?v=2027");
       if (closed) return;
       document.title =

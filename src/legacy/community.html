@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<script src="/unem-gate.js?v=60"></script>
+<script src="/unem-gate.js?v=65"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>مجتمع الطلاب | UNEM ISCAE</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0f5132">
 <meta name="author" content="Mohamed Dah Agove"><meta name="developer" content="MDA — Mohamed Dah Agove">
@@ -8,7 +8,7 @@
 <link href="/icons/css/all.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/unem-qr.js"></script>
-<script src="/legacy/unem-membership-card.js?v=membership-card-8"></script>
+<script src="/legacy/unem-membership-card.js?v=membership-card-9"></script>
 <style>
 :root{--g:#0f5132;--g2:#15803d;--gold:#f5b942;--bg:#f1f5f4;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--soft:#f8fafc;--mine:#fef3c7}
 body.dark-mode{--bg:#0f172a;--card:#1e293b;--ink:#f1f5f9;--mut:#94a3b8;--line:#334155;--soft:#0f172a;--mine:#5b4a12}
@@ -223,7 +223,7 @@ body.dark-mode .st.off{background:rgba(148,163,184,.14);color:#cbd5e1;border-col
 </footer>
 <script>
 const SB_URL='https://cbaswqaufawdsvadizyi.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiYXN3cWF1ZmF3ZHN2YWRpenlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4Mzg1MTQsImV4cCI6MjA5MzQxNDUxNH0.tv-u05JTkUFFkdYgR4gUyRb0TZKtDEwEwRQLRQSljHU';
-const SPECS={BA:'BA',FC:'FC',TCM:'TCM',GRH:'GRH',SAE:'SAE',IG:'IG',MASTER_FC:'Master FC',MASTER_IG:'Master IG'},LEVELS=['L1','L2','L3','M1','M2'];
+const SPECS={BA:'BA',FC:'FC',TCM:'TCM',GRH:'GRH',SAE:'SAE',IG:'IG',RT:'RT',DI:'DI',MASTER_FC:'Master FC',MASTER_IG:'Master IG'},LEVELS=['L1','L2','L3','M1','M2'];
 /* ===== الترجمة: العربية / الفرنسية (تتبع اللغة المختارة في المنصة: unem_lang) ===== */
 const I18N={
 ar:{home:'الرئيسية',me:'ملفي',title:'مجتمع الطلاب | UNEM ISCAE',h1:'مجتمع <b>الطلاب</b>',sub:'نقاش، أسئلة، مجموعات دراسة ورسائل — صور وصوتيات أيضاً، والرسائل تختفي بعد 24 ساعة.',
@@ -443,9 +443,11 @@ async function cms(id){const box=$('#c'+id);if(box.innerHTML)return box.innerHTM
 const bump=(id,n)=>{const b=document.querySelector(`#p${id} .acts button:nth-child(2)`);if(b)b.lastChild.textContent=' '+Math.max(0,(parseInt(b.textContent)||0)+n)};
 const addCm=id=>{const body=$('#ci'+id).value.trim();if(!body)return;run('comment',{id,body},d=>{if(/@(الكل|الجميع|all|everyone|tous|toutes)/i.test(body))notifyActivity('comment',d&&d.id);bump(id,1);$('#c'+id).innerHTML='';cms(id)})};
 const delCm=(id,pid)=>run('del_comment',{id},()=>{bump(pid,-1);$('#c'+pid).innerHTML='';cms(pid)});
-const ROOM_ICONS={BA:['fa-calculator','#1d4ed8'],FC:['fa-coins','#047857'],TCM:['fa-chart-line','#7c3aed'],GRH:['fa-people-group','#be185d'],SAE:['fa-briefcase','#b45309'],IG:['fa-laptop-code','#0369a1'],MASTER_FC:['fa-graduation-cap','#0f766e'],MASTER_IG:['fa-microchip','#4338ca']};
+const ROOM_ICONS={RT:['fa-network-wired','#0f766e'],DI:['fa-code','#4338ca'],BA:['fa-calculator','#1d4ed8'],FC:['fa-coins','#047857'],TCM:['fa-chart-line','#7c3aed'],GRH:['fa-people-group','#be185d'],SAE:['fa-briefcase','#b45309'],IG:['fa-laptop-code','#0369a1'],MASTER_FC:['fa-graduation-cap','#0f766e'],MASTER_IG:['fa-microchip','#4338ca']};
 function roomVisual(r){if(r.startsWith('sortants'))return ['fa-graduation-cap','#0a1a44'];if(r.startsWith('class:'))return ['fa-layer-group','#0369a1'];if(r==='general')return ['fa-comments','#0f766e'];if(r.startsWith('group:'))return ['fa-people-group','#7c3aed'];if(r.startsWith('dm:'))return ['fa-user-group','#be185d'];if(r.startsWith('spec:'))return ROOM_ICONS[r.slice(5)]||['fa-book-open','#1d4ed8'];return ['fa-comments','#475569']}
 const SP_LOGO={
+RT:[['#0f766e','#2dd4bf'],'<rect x="14" y="4" width="12" height="9" rx="2"/><path d="M20 13v7M9 26v-6h22v6"/><rect x="4" y="26" width="10" height="9" rx="2"/><rect x="26" y="26" width="10" height="9" rx="2"/>'],
+DI:[['#4338ca','#818cf8'],'<path d="M13 12l-8 8 8 8M27 12l8 8-8 8M23 8l-6 24"/>'],
 BA:[['#1d4ed8','#38bdf8'],'<path d="M20 3l14 5v10c0 9-6 15-14 19C12 33 6 27 6 18V8z" fill="rgba(255,255,255,.2)"/><path d="M12.5 17L20 12l7.5 5M14 19v7M20 19v7M26 19v7M12 28h16"/>'],
 FC:[['#047857','#34d399'],'<ellipse cx="20" cy="11" rx="11" ry="5" fill="rgba(255,255,255,.22)"/><path d="M9 11v8c0 2.8 4.9 5 11 5s11-2.2 11-5v-8M9 19v8c0 2.8 4.9 5 11 5s11-2.2 11-5v-8"/>'],
 TCM:[['#6d28d9','#c084fc'],'<path d="M4 35h32"/><path d="M5 29l9-9 7 6 13-15"/><path d="M26 11h8v8"/>'],

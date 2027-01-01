@@ -71,6 +71,8 @@ export function render(root, client, active, fr) {
     "GRH",
     "SAE",
     "IG",
+    "RT",
+    "DI",
     "MASTER_FC",
     "MASTER_IG",
   ]);

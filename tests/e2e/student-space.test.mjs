@@ -281,6 +281,12 @@ export default async function run() {
     await go("/emplois");
     await page.waitForSelector("#track-switch");
     await page.waitForSelector(".schedule");
+    s.check("توافق RT مع جداول RIT مع عزل DI والمستويات الأخرى",await page.evaluate(()=>{
+      const matches=(window.UNEM_STUDY || window.UNEM_GATE).matchesStudyLevel;
+      const rt={spec:"RT",level:"L2"},di={spec:"DI",level:"L2"};
+      return matches(rt,"RIT","L2") && matches(rt,"RT","L2") && matches(di,"DI","L2") &&
+        !matches(di,"RIT","L2") && !matches(rt,"DI","L2") && !matches(rt,"RIT","L1");
+    }));
     const mine=await page.innerText("#results");
     s.check("صفحة الجداول تبدأ بالمستويين المسجلين",mine.includes("BA 1")&&mine.includes("Comptabilité L2")&&!/Other|Unrelated/.test(mine));
     await page.click("#track-switch");

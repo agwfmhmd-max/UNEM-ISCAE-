@@ -10,7 +10,7 @@ export function adminPage(page: "logins" | "rooms" | "footer" | "feedback") {
 <link rel="stylesheet" href="/admin-page.css?v=2027">
 <link rel="icon" href="/icon-192.png">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script type="module" src="/admin-page.js?v=2027-voice2"></script>
+<script type="module" src="/admin-page.js?v=2027-rt-di"></script>
 </head><body data-page="${page}" data-url="${SUPABASE_URL}" data-anon="${SUPABASE_ANON_KEY}">
 <header><nav><a href="/"><img width="38" height="38" src="/icon-192.png" alt="">UNEM ISCAE</a>
 <a id="home" href="/">الرئيسية</a><button type="button" id="language">FR</button></nav></header>

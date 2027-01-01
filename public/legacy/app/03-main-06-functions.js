@@ -385,7 +385,7 @@ function escapeHtml(value){
                 report.textContent=fr?'Chargement…':'جارٍ التحميل…';
                 c.replaceChildren(report);
                 try {
-                    const loginStats=await import('/admin-login-statistics.js?v=2027');
+                    const loginStats=await import('/admin-login-statistics.js?v=2027-rt-di');
                     if(active()) loginStats.render(report,supabaseClient,active,fr);
                 } catch {
                     if(active()) report.textContent=fr?'Chargement impossible. Rouvrez le rapport.':'تعذّر التحميل. افتح التقرير مجددًا.';
@@ -400,7 +400,7 @@ function escapeHtml(value){
 
         async function renderWhatsAppAdmin(){
             const c=document.getElementById('admin-dashboard-page-content');
-            c.innerHTML='<div class="admin-page-box"><h3>🟢 إدارة مجموعات WhatsApp</h3><p>يمكنك إضافة مجموعات عامة للمستوى (تظهر لجميع التخصصات) أو مجموعة خاصة بتخصص ومستوى محدد. عند إضافة رابط جديد لنفس النوع والمستوى يتم استبدال الرابط القديم تلقائياً.</p><div class="wa-admin-row"><div style="display:grid;gap:8px;grid-template-columns:repeat(4,1fr)"><select id="wa-type" onchange="toggleWhatsAppSpecField()"><option value="general">🌐 مجموعة عامة للمستوى</option><option value="specialization">🎓 مجموعة خاصة بالتخصص</option></select><select id="wa-spec"><optgroup label="Licence"><option>BA</option><option>FC</option><option>TCM</option><option>GRH</option><option>SAE</option><option>IG</option></optgroup><optgroup label="Master"><option>MASTER_FC</option><option>MASTER_IG</option></optgroup></select><select id="wa-level"><optgroup label="Licence"><option>L1</option><option>L2</option><option>L3</option></optgroup><optgroup label="Master"><option>M1</option><option>M2</option></optgroup></select><input id="wa-url" type="url" placeholder="رابط مجموعة WhatsApp"></div><div class="wa-actions"><button class="wa-save" onclick="saveWhatsAppGroup()">حفظ الرابط</button></div></div><div id="wa-admin-list">⏳ جاري التحميل...</div></div>'; toggleWhatsAppSpecField();
+            c.innerHTML='<div class="admin-page-box"><h3>🟢 إدارة مجموعات WhatsApp</h3><p>يمكنك إضافة مجموعات عامة للمستوى (تظهر لجميع التخصصات) أو مجموعة خاصة بتخصص ومستوى محدد. عند إضافة رابط جديد لنفس النوع والمستوى يتم استبدال الرابط القديم تلقائياً.</p><div class="wa-admin-row"><div style="display:grid;gap:8px;grid-template-columns:repeat(4,1fr)"><select id="wa-type" onchange="toggleWhatsAppSpecField()"><option value="general">🌐 مجموعة عامة للمستوى</option><option value="specialization">🎓 مجموعة خاصة بالتخصص</option></select><select id="wa-spec"><optgroup label="Licence"><option>BA</option><option>FC</option><option>TCM</option><option>GRH</option><option>SAE</option><option>IG</option><option>RT</option><option>DI</option></optgroup><optgroup label="Master"><option>MASTER_FC</option><option>MASTER_IG</option></optgroup></select><select id="wa-level"><optgroup label="Licence"><option>L1</option><option>L2</option><option>L3</option></optgroup><optgroup label="Master"><option>M1</option><option>M2</option></optgroup></select><input id="wa-url" type="url" placeholder="رابط مجموعة WhatsApp"></div><div class="wa-actions"><button class="wa-save" onclick="saveWhatsAppGroup()">حفظ الرابط</button></div></div><div id="wa-admin-list">⏳ جاري التحميل...</div></div>'; toggleWhatsAppSpecField();
             await loadWhatsAppAdminList();
         }
         function toggleWhatsAppSpecField(){
@@ -652,7 +652,16 @@ function escapeHtml(value){
             } else if(section==='announcements'){
                 if(hasPermission('manage_announcements')) allowed = ['ann-admin-section'];
             } else if(section==='notifications'){
-                if(hasPermission('send_notifications')) allowed = ['push-admin-section'];
+                if(hasPermission('send_notifications')){
+                    allowed = ['push-admin-section'];
+                    const spec=document.getElementById('push-spec');
+                    if(spec){
+                        const master=spec.querySelector('option[value="MASTER_FC"]');
+                        for(const code of ['RT','DI']){
+                            if(!spec.querySelector('option[value="'+code+'"]'))spec.add(new Option(code,code),master);
+                        }
+                    }
+                }
             }
 
             const title=overlay.querySelector('[data-i18n="upload_title"]');

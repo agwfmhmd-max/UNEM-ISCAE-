@@ -1,7 +1,7 @@
 
 /* UNEM ISCAE — إدارة تسجيلات الطلاب (لائحة Excel + موافقة/رفض الحسابات) — للمشرف الرئيسي. Developer: MDA */
 (function(){'use strict';
-var SPECS=[['BA','BA'],['FC','FC'],['TCM','TCM'],['GRH','GRH'],['SAE','SAE'],['IG','IG'],['MASTER_FC','Master FC'],['MASTER_IG','Master IG']];
+var SPECS=[['BA','BA'],['FC','FC'],['TCM','TCM'],['GRH','GRH'],['SAE','SAE'],['IG','IG'],['RT','RT'],['DI','DI'],['MASTER_FC','Master FC'],['MASTER_IG','Master IG']];
 var SL={};SPECS.forEach(function(s){SL[s[0]]=s[1]});
 var st={parsed:null,status:'',q:'',timer:null};
 function h(s){return typeof escapeHtml==='function'?escapeHtml(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -154,9 +154,11 @@ function detectRosterScope(header){
   var m=/\b(L|M)\s?([1-3])\d*\s?([A-Za-z]{2,4})\b/.exec(header.toUpperCase());
   var lv=/[—–-]\s*(L[1-3]|M[12])\s+/i.exec(header);
   if(lv)out.level=lv[1].toUpperCase();else if(m)out.level=(m[1]+m[2]).toUpperCase();
-  var code=m?m[3].toUpperCase():'',spec=({BA:1,FC:1,TCM:1,GRH:1,SAE:1,IG:1})[code]?code:'';
+  var code=m?m[3].toUpperCase():'',spec=code==='RIT'?'RT':(SL[code]?code:'');
   if(!spec){var t=header.toLowerCase();
-    if(/informatique de gestion/.test(t))spec='IG';else if(/banque|assurance/.test(t))spec='BA';else if(/finance et comptab|finance comptab/.test(t))spec='FC';else if(/techniques? commerc|commercialisation|marketing/.test(t))spec='TCM';else if(/ressources humaines/.test(t))spec='GRH';else if(/actuariat|statistique/.test(t))spec='SAE'}
+    if(/d[ée]veloppement\s+informatique|تطوير المعلوماتية/.test(t))spec='DI';
+    else if(/r[ée]seaux\b|الشبكات/.test(t))spec='RT';
+    else if(/informatique de gestion/.test(t))spec='IG';else if(/banque|assurance/.test(t))spec='BA';else if(/finance et comptab|finance comptab/.test(t))spec='FC';else if(/techniques? commerc|commercialisation|marketing/.test(t))spec='TCM';else if(/ressources humaines/.test(t))spec='GRH';else if(/actuariat|statistique/.test(t))spec='SAE'}
   if(spec&&/^M/.test(out.level)&&(spec==='FC'||spec==='IG'))spec='MASTER_'+spec;
   var hint=fileScope(header);out.level=out.level||hint.level;out.spec=spec||hint.spec;return out;
 }
@@ -184,8 +186,11 @@ function sheetLevel(v){
 function fileScope(label){
   var value=String(label||'').toUpperCase().replace(/[_-]/g,' ');
   var level=/(?:^|\s)(L[123]|M[12])(?:\s|$)/.exec(value);
-  var spec=/(?:^|\s)(BA|FC|TCM|GRH|SAE|IG)(?:\s|$)/.exec(value);
+  var spec=/(?:^|\s)(BA|FC|TCM|GRH|SAE|IG|RT|RIT|DI)(?:\s|$)/.exec(value);
   var lv=level?level[1]:'',sp=spec?spec[1]:'';
+  var compact=/(?:^|\s)(L[123])\d*(RIT|RT|DI)(?:\s|$)/.exec(value);
+  if(compact){lv=lv||compact[1];sp=sp||compact[2]}
+  if(sp==='RIT')sp='RT';
   if(/^M/.test(lv)&&/^(IG|FC)$/.test(sp))sp='MASTER_'+sp;
   return {level:lv,spec:sp};
 }
@@ -209,6 +214,7 @@ async function readExcelRoster(f){
       var lv=lc>=0?sheetLevel(rows[i][lc]):hint.level||fromFile.level;
       if(lc>=0&&!lv)throw Error('تحقق من المستوى في «'+f.name+'» عند رقم التسجيل '+r+' (L1، L2، L3، M1 أو M2).');
       var sp=sc>=0?String(rows[i][sc]||'').trim().toUpperCase().replace(/^MASTER[ -]/,'MASTER_'):hint.spec||fromFile.spec;
+      if(sp==='RIT')sp='RT';
       if(!SL[sp])sp=detectRosterScope(sp).spec;
       if(/^M/.test(lv)&&/^(IG|FC)$/.test(sp))sp='MASTER_'+sp;
       if(sc>=0&&!SL[sp])throw Error('تحقق من رمز التخصص في «'+f.name+'» عند رقم التسجيل '+r+'.');

@@ -63,6 +63,11 @@ export default async function run() {
   await pg.fill('#ug-name', 'New Student'); await pg.fill('#ug-reg', 'I18077'); await pg.click('#ug-go');
   await pg.waitForSelector('#ug-spec', { timeout: 5000 });
   s.check('طالب غير معروف ينتقل لنموذج إنشاء الحساب', true);
+  for (const track of ['RT', 'DI']) {
+    await pg.selectOption('#ug-spec', track);
+    s.eq('مستويات إنشاء الحساب في ' + track, await pg.locator('#ug-level option').evaluateAll(
+      options => options.map(o => o.value).filter(Boolean)), ['L1', 'L2', 'L3']);
+  }
   await pg.selectOption('#ug-spec', 'FC');
   await pg.selectOption('#ug-level', 'L1');
   await pg.click('#ug-go');
