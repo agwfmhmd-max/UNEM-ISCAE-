@@ -49,7 +49,9 @@ export async function open(client, id, saved, specs) {
     return data;
   }
   const errors = {
-    duplicate_registration: "رقم التسجيل مرتبط بطالب آخر.",
+    duplicate_registration: id ? "رقم التسجيل مرتبط بطالب آخر." : "الطالب مسجّل في هذا المستوى بالفعل.",
+    scope_conflict: "التخصص مختلف للمستوى نفسه. راجع معلومات الطالب من صفحة التعديل.",
+    account_unavailable: "راجع حالة الحساب قبل إضافة مستوى. الإضافة لا تغيّر حالة الاعتماد أو الحظر.",
     roster_conflict: "بيانات الطالب لا تطابق اللائحة الرسمية.",
     bad_identity: "تحقق من الاسم ورقم التسجيل.",
     bad_scope: "اختر مستويين مختلفين ومتوافقين مع التخصص.",
@@ -70,6 +72,7 @@ export async function open(client, id, saved, specs) {
   }
   if (!dialog.open) return;
   notice.textContent = original?.blocked ? "هذا الحساب محظور." : "";
+  if (!id) notice.textContent = "لإضافة مستوى إلى طالب معتمد، أدخل اسمه ورقم تسجيله واختر المستوى الجديد. سيبقى حسابه ومستواه السابق محفوظين.";
   const form = el("form");
   const label = (text, field) => {
     const l = el("label", text);
@@ -148,7 +151,7 @@ export async function open(client, id, saved, specs) {
       const result = await rpc(action, args);
       if (!result.ok) throw Error();
       dialog.close();
-      saved();
+      saved(result);
     } catch (e) {
       report(e);
       busy = false;

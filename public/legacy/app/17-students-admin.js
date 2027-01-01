@@ -13,7 +13,7 @@ function rpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline
 function rosterReplaceRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_roster_replace_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
 function sessionRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_session_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
 function deviceRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_device_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
-function errMsg(e){var m=String((e&&e.message)||e);if(/student_admin|student_roster_replace_admin|student_session_admin|schema cache|PGRST202/.test(m))return 'يلزم تنفيذ ترحيلات الطلاب بالترتيب، بما فيها db/20261128100000_student_roster_atomic_replace.sql في Supabase.';if(/forbidden/.test(m))return 'ليست لديك الصلاحية الممنوحة لهذه العملية.';if(/bad_reg_format/.test(m))return 'يوجد رقم تسجيل غير صالح في اللائحة؛ يجب أن يكون بالشكل Ixxxxx (حرف I وخمسة أرقام).';return m}
+function errMsg(e){var m=String((e&&e.message)||e);if(/roster_identity_conflict|duplicate_name_conflict/.test(m))return 'يوجد رقم تسجيل مرتبط باسمين مختلفين. راجع اللوائح ثم أعد المحاولة. لم تُستبدل أي لائحة.';if(/expired_academic_year|incomplete_upload/.test(m))return 'لم يكتمل رفع اللوائح للسنة الحالية. أعد رفعها.';if(/student_admin|student_roster_replace_admin|student_session_admin|schema cache|PGRST202/.test(m))return 'يلزم تنفيذ ترحيلات الطلاب بالترتيب، بما فيها db/20261128100000_student_roster_atomic_replace.sql في Supabase.';if(/forbidden/.test(m))return 'ليست لديك الصلاحية الممنوحة لهذه العملية.';if(/bad_reg_format/.test(m))return 'يوجد رقم تسجيل غير صالح في اللائحة؛ يجب أن يكون بالشكل Ixxxxx (حرف I وخمسة أرقام).';return m}
 function $(id){return document.getElementById(id)}
 function fmt(d){try{return new Date(d).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'})}catch(e){return ''}}
 function canManageStudentRecords(){return typeof hasPermission==='function'&&hasPermission('manage_students')}
@@ -35,7 +35,7 @@ window.renderStudentsAdmin=async function(){
   st.parsed=null;
   var canManage=canManageStudentRecords();
   c.innerHTML=(canManage?'<div class="admin-page-box" id="st-import"><h3>📥 رفع لائحة الطلاب (Excel أو PDF)</h3>'+
-  '<p>اختر التخصص والمستوى ثم ارفع ملف Excel أو PDF يحتوي على عمودين: <b>اسم الطالب</b> و<b>رقم التسجيل</b>. يمكنك رفع عدة ملفات PDF دفعة واحدة (مثل لوائح المجموعات الرسمية)، ويُحدَّد التخصص والمستوى تلقائياً إن ذُكرا في رأس الملف. السنة الدراسية تبدأ تلقائياً في 1 سبتمبر: يرتقي كل الطلاب مستوى واحداً مع كل سنة جديدة حتى يصبحوا خريجين في غرفة دفعتهم (UNEM ISCAE Sortants Promo N). عند رفع لائحة جديدة للتخصص والمستوى نفسيهما تُستبدل اللائحة السابقة بعد التحقق من اكتمال الجديدة؛ وإذا كان فيها خطأ تبقى السابقة كما هي. الطالب المتكرر في أكثر من مستوى يُحتسب في المستوى الأعلى، مع بقاء دخوله إلى غرف كل مستوياته. لتسجيل الخريجين اختر «Sortants» ثم رقم الدفعة. الطالب الموجود في اللائحة يدخل مباشرة، وغير الموجود يظهر كحساب جديد للمراجعة.</p>'+
+  '<p>اختر التخصص والمستوى ثم ارفع ملف Excel أو PDF يحتوي على عمودين: <b>اسم الطالب</b> و<b>رقم التسجيل</b>. يمكنك رفع عدة ملفات PDF دفعة واحدة (مثل لوائح المجموعات الرسمية)، ويُحدَّد التخصص والمستوى تلقائياً إن ذُكرا في رأس الملف. السنة الدراسية تبدأ تلقائياً في 1 سبتمبر: يرتقي كل الطلاب مستوى واحداً مع كل سنة جديدة حتى يصبحوا خريجين في غرفة دفعتهم (UNEM ISCAE Sortants Promo N). عند رفع لائحة جديدة للتخصص والمستوى نفسيهما تُستبدل اللائحة السابقة بعد التحقق من اكتمال الجديدة؛ وإذا كان فيها خطأ تبقى السابقة كما هي. عند تكرار رقم التسجيل والاسم في مستوى آخر يُضاف المستوى إلى الحساب نفسه. يُحتسب الطالب مرة في كل مستوى ومرة واحدة في الإجمالي، وتظهر له غرف كل مستوى وجدوله. لرفع مستويين في ملف Excel واحد أضف عمود «المستوى» (L1، L2، L3، M1 أو M2)، ويمكنك إضافة عمود «التخصص» برمزه. لتسجيل الخريجين اختر «Sortants» ثم رقم الدفعة. الطالب الموجود في اللائحة يدخل مباشرة، وغير الموجود يظهر كحساب جديد للمراجعة.</p>'+
   '<div class="wa-admin-row" style="grid-template-columns:1fr"><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+
   '<select id="st-spec" onchange="stSpecChange()">'+specOpts('BA')+'</select><select id="st-level" onchange="stLevelChange()">'+lvlOptsImport('BA','L1')+'</select><input id="st-promo" type="number" min="1" max="99" placeholder="رقم الدفعة Promo" style="display:none">'+
   '<input id="st-file" type="file" multiple accept=".xlsx,.xls,.csv,.pdf,application/pdf" onchange="stFile(this)"></div><div id="st-prev" style="margin-top:10px"></div></div></div>':'')+
@@ -58,12 +58,19 @@ window.renderStudentsAdmin=async function(){
 window.stOwnerOpen=async function(id){
   if(typeof isAdmin!=='function'||!isAdmin())return;
   try{
-    var editor=await import('/student-owner.js?v=2027-1');
-    if(isAdmin())editor.open(supabaseClient,id,function(){loadStats();loadList();loadSessions()},SPECS);
+    var editor=await import('/student-owner.js?v=2027-2');
+    if(isAdmin())editor.open(supabaseClient,id,function(result){
+      if(result?.merged_level){
+        var note=$('st-merge-info')||document.createElement('p');note.id='st-merge-info';note.setAttribute('role','status');
+        note.textContent='تم ربط المستويين بحساب الطالب نفسه. '+result.enrollments.map(x=>x.spec+' · '+x.level).join(' / ');
+        $('st-owner-add')?.after(note);
+      }else $('st-merge-info')?.remove();
+      loadStats();loadList();loadSessions()
+    },SPECS);
   }catch(e){alert('تعذّر فتح إدارة الطالب. أعد المحاولة.')}
 };
 window.stSpecChange=function(){var s=$('st-spec').value;$('st-level').innerHTML=lvlOptsImport(s,'');stLevelChange()};
-window.stLevelChange=function(){var l=$('st-level'),p=$('st-promo');if(!l||!p)return;var on=l.value==='S';p.style.display=on?'':'none';if(on&&!p.value)p.value=st.curPromo||17};
+window.stLevelChange=function(){var l=$('st-level'),p=$('st-promo');if(!l||!p)return;var on=l.value==='S';p.style.display=on?'':'none';if(on&&!p.value)p.value=st.curPromo||17;if(st.parsed&&!st.parsed.busy)previewParsed()};
 window.stRowSpec=function(id){var s=$('sp-'+id).value,l=$('lv-'+id);var cur=l.value;l.innerHTML=lvlOpts(s,cur)};
 
 /* ---------- قراءة ملف Excel ---------- */
@@ -115,7 +122,7 @@ function parseRosterPages(pages){
   var REG=/^([A-Za-z]{0,4}\d{3,}[A-Za-z0-9\-\/]*)\s+(\S.*)$/,
       SKIP=/(iscae|institut|scolarit|liste des|ann[ée]e acad|groupe|num[ée]ro|nom et pr|^page\b|\bpage\s*\d+|الاسم|رقم)/i,
       LET=/[A-Za-zÀ-ɏ؀-ۿ]/;
-  var rows=[],header=[],prev=null,seen={};
+  var rows=[],header=[],prev=null;
   pages.forEach(function(items){
     var lines=[];
     items.filter(function(i){return i&&String(i.str||'').trim()}).sort(function(a,b){return b.y-a.y||a.x-b.x}).forEach(function(it){
@@ -131,7 +138,7 @@ function parseRosterPages(pages){
       if(m&&LET.test(m[2])&&!/^(page|num[ée]ro)\b/i.test(text)){
         var reg=m[1].trim(),name=m[2].trim();
         prev={n:name,r:reg,x:ln.items.length>1?ln.items[1].x:ln.items[0].x};
-        if(!seen[reg.toUpperCase()]){seen[reg.toUpperCase()]=1;rows.push(prev)}else prev=null;
+        rows.push(prev);
         return;
       }
       if(rows.length===0||SKIP.test(text)){header.push(text);prev=null;return}
@@ -144,14 +151,14 @@ function parseRosterPages(pages){
 }
 function detectRosterScope(header){
   var out={spec:'',level:''};
-  var m=/\b(L|M)\s?([1-3])\d*\s?([A-Za-z]{2,4})\b/.exec(header);
+  var m=/\b(L|M)\s?([1-3])\d*\s?([A-Za-z]{2,4})\b/.exec(header.toUpperCase());
   var lv=/[—–-]\s*(L[1-3]|M[12])\s+/i.exec(header);
   if(lv)out.level=lv[1].toUpperCase();else if(m)out.level=(m[1]+m[2]).toUpperCase();
   var code=m?m[3].toUpperCase():'',spec=({BA:1,FC:1,TCM:1,GRH:1,SAE:1,IG:1})[code]?code:'';
   if(!spec){var t=header.toLowerCase();
     if(/informatique de gestion/.test(t))spec='IG';else if(/banque|assurance/.test(t))spec='BA';else if(/finance et comptab|finance comptab/.test(t))spec='FC';else if(/techniques? commerc|commercialisation|marketing/.test(t))spec='TCM';else if(/ressources humaines/.test(t))spec='GRH';else if(/actuariat|statistique/.test(t))spec='SAE'}
   if(spec&&/^M/.test(out.level)&&(spec==='FC'||spec==='IG'))spec='MASTER_'+spec;
-  out.spec=spec;return out;
+  var hint=fileScope(header);out.level=out.level||hint.level;out.spec=spec||hint.spec;return out;
 }
 async function readPdfRoster(f){
   await loadPdfJsRoster();
@@ -160,80 +167,163 @@ async function readPdfRoster(f){
     var pg=await doc.getPage(i),tc=await pg.getTextContent();
     pages.push(tc.items.map(function(it){return{str:it.str,x:it.transform[4],y:it.transform[5]}}));
   }
-  var r=parseRosterPages(pages);
+  var r={rows:[],header:''},last={};
+  pages.forEach(function(items){
+    var part=parseRosterPages([items]),scope=detectRosterScope(part.header);
+    if(scope.level||scope.spec)last={level:scope.level||last.level,spec:scope.spec||last.spec};
+    part.rows.forEach(function(row){r.rows.push({...row,level:last.level,spec:last.spec})});
+    if(!r.header)r.header=part.header;
+  });
   if(!r.rows.length)throw new Error('لم أجد في «'+f.name+'» أي صف (رقم تسجيل + اسم). إن كان الملف صورة ممسوحة فيلزم ملف PDF نصي أو Excel.');
   return r;
 }
+function sheetLevel(v){
+  var s=String(v||'').toUpperCase().replace(/\s+/g,'');
+  return /^(L[123]|M[12])$/.test(s)?s:'';
+}
+function fileScope(label){
+  var value=String(label||'').toUpperCase().replace(/[_-]/g,' ');
+  var level=/(?:^|\s)(L[123]|M[12])(?:\s|$)/.exec(value);
+  var spec=/(?:^|\s)(BA|FC|TCM|GRH|SAE|IG)(?:\s|$)/.exec(value);
+  var lv=level?level[1]:'',sp=spec?spec[1]:'';
+  if(/^M/.test(lv)&&/^(IG|FC)$/.test(sp))sp='MASTER_'+sp;
+  return {level:lv,spec:sp};
+}
 async function readExcelRoster(f){
   await loadXlsx();
-  var buf=await f.arrayBuffer();
-  var wb=XLSX.read(buf,{type:'array'});
-  var ws=wb.Sheets[wb.SheetNames[0]];
-  var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
-  rows=rows.filter(function(r){return r.some(function(v){return String(v).trim()})});
-  if(!rows.length)throw new Error('الملف «'+f.name+'» فارغ.');
-  var d=detect(rows),out=[];
-  for(var i=d.hr+1;i<rows.length;i++){
-    var n=String(rows[i][d.nc]==null?'':rows[i][d.nc]).replace(/\s+/g,' ').trim(),r=String(rows[i][d.rc]==null?'':rows[i][d.rc]).trim().replace(/\.0+$/,'');
-    if(n&&r)out.push({n:n,r:r});
-  }
-  if(!out.length)throw new Error('لم أجد صفوفاً صالحة (اسم + رقم تسجيل) في «'+f.name+'». تأكد أن العمود الأول للاسم والثاني لرقم التسجيل.');
-  return{rows:out,header:''};
+  var wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),out=[];
+  var fromFile=fileScope(f.name.replace(/\.[^.]+$/,''));
+  wb.SheetNames.forEach(function(sheet,index){
+    var hint=fileScope(sheet);
+    // Only treat additional sheets explicitly labelled by level as rosters.
+    if(index && !hint.level)return;
+    var rows=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,raw:false,defval:''})
+      .filter(function(r){return r.some(function(v){return String(v).trim()})});
+    if(!rows.length)return;
+    var d=detect(rows),header=rows[d.hr]||[];
+    var lc=header.findIndex(function(v){return /^(niveau|level|المستوى|مستوى|المستوى الدراسي)$/i.test(String(v).trim())});
+    var sc=header.findIndex(function(v){return /^(sp[eé]cialit[eé]|fili[eè]re|spec|التخصص|تخصص)$/i.test(String(v).trim())});
+    for(var i=d.hr+1;i<rows.length;i++){
+      var n=String(rows[i][d.nc]||'').replace(/\s+/g,' ').trim(),r=String(rows[i][d.rc]||'').trim().replace(/\.0+$/,'');
+      if(!n||!r)continue;
+      var lv=lc>=0?sheetLevel(rows[i][lc]):hint.level||fromFile.level;
+      if(lc>=0&&!lv)throw Error('تحقق من المستوى في «'+f.name+'» عند رقم التسجيل '+r+' (L1، L2، L3، M1 أو M2).');
+      var sp=sc>=0?String(rows[i][sc]||'').trim().toUpperCase().replace(/^MASTER[ -]/,'MASTER_'):hint.spec||fromFile.spec;
+      if(!SL[sp])sp=detectRosterScope(sp).spec;
+      if(/^M/.test(lv)&&/^(IG|FC)$/.test(sp))sp='MASTER_'+sp;
+      if(sc>=0&&!SL[sp])throw Error('تحقق من رمز التخصص في «'+f.name+'» عند رقم التسجيل '+r+'.');
+      out.push({n:n,r:r,spec:sp,level:lv});
+    }
+  });
+  if(!out.length)throw Error('لم أجد صفوفاً صالحة (اسم + رقم تسجيل) في «'+f.name+'».');
+  return {rows:out};
 }
+var fileRevision=0;
 window.stFile=async function(inp){
-  var files=Array.prototype.slice.call(inp.files||[]),box=$('st-prev');if(!files.length)return;
-  box.innerHTML='⏳ جاري قراءة '+(files.length>1?files.length+' ملفات':'الملف')+'...';
+  var files=Array.from(inp.files||[]),box=$('st-prev'),revision=++fileRevision;
+  st.parsed=null;box.innerHTML='';if(!files.length)return;
+  box.textContent='⏳ جارٍ قراءة الملفات…';
   try{
-    var all=[],seen={},names=[],perFile=[],scopes=[],dup=0;
-    for(var k=0;k<files.length;k++){
-      var f=files[k],isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
-      var r=isPdf?await readPdfRoster(f):await readExcelRoster(f);
-      var added=0;
-      r.rows.forEach(function(x){var key=String(x.r).toUpperCase();if(seen[key]){dup++;return}seen[key]=1;all.push(x);added++});
-      names.push(f.name);perFile.push(f.name+' ('+added+')');
-      if(isPdf){var sc=detectRosterScope(r.header);if(sc.spec&&sc.level)scopes.push(sc.spec+'|'+sc.level)}
+    var all=[],details=[];
+    for(var f of files){
+      var pdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
+      var data=pdf?await readPdfRoster(f):await readExcelRoster(f);
+      if(revision!==fileRevision||box!==$('st-prev'))return;
+      if(pdf){
+        var detected=detectRosterScope(data.header),fallback=fileScope(f.name.replace(/\.pdf$/i,''));
+        data.rows.forEach(function(x){x.spec=x.spec||detected.spec||fallback.spec;x.level=x.level||detected.level||fallback.level});
+      }
+      details.push(f.name+' ('+data.rows.length+')');
+      data.rows.forEach(function(x){all.push(x)});
     }
-    if(!all.length)throw new Error('لم أجد صفوفاً صالحة.');
-    var uniq=scopes.filter(function(v,i,a){return a.indexOf(v)===i}),note='';
-    if(uniq.length===1){
-      var parts=uniq[0].split('|'),sp=$('st-spec'),lv=$('st-level');
-      if(sp&&lv&&SL[parts[0]]){sp.value=parts[0];lv.innerHTML=lvlOptsImport(parts[0],parts[1]);lv.value=parts[1];stLevelChange();note='✅ تم تحديد التخصص والمستوى تلقائياً من رأس الملف: <b>'+h(SL[parts[0]])+' · '+h(parts[1])+'</b> — تأكد منهما قبل الحفظ.'}
-    }else if(uniq.length>1){note='⚠️ الملفات تخص أكثر من تخصص/مستوى ('+h(uniq.join('، '))+'). ارفع كل تخصص ومستوى على حدة حتى لا تُحفظ في النطاق الخاطئ.'}
-    else{note='ℹ️ لم يُحدَّد التخصص/المستوى تلقائياً؛ اختَرهما من القائمتين أعلاه قبل الحفظ.'}
-    st.parsed={rows:all,file:names.length>1?names.length+' ملفات':names[0],detail:perFile,dup:dup,note:note};
+    var levels=new Set(all.map(x=>x.level).filter(Boolean)),specs=new Set(all.map(x=>x.spec).filter(Boolean));
+    var mixed=levels.size>1||specs.size>1;
+    if(mixed&&all.some(x=>(levels.size>1&&!x.level)||(specs.size>1&&!x.spec)))
+      throw Error('تعذّر تحديد مستوى أو تخصص بعض الصفوف. أكمل البيانات أو ارفع كل لائحة على حدة.');
+    var level=$('st-level'),spec=$('st-spec'),detectedLevel=levels.size===1?[...levels][0]:'';
+    if(level.value==='S'&&mixed)throw Error('ارفع لائحة الخريجين منفصلة عن قوائم المستويات.');
+    if(level.value!=='S'){
+      if(specs.size===1){spec.value=[...specs][0];level.innerHTML=lvlOptsImport(spec.value,level.value)}
+      if(detectedLevel&&!mixed&&!lvls(spec.value).includes(detectedLevel))
+        throw Error('اختر تخصصًا متوافقًا مع '+detectedLevel+' ثم أعد اختيار الملف.');
+      if(detectedLevel&&lvls(spec.value).includes(detectedLevel))level.value=detectedLevel;
+    }
+    // A single scope remains editable. In a mixed file only a common missing field uses the selectors.
+    st.parsed={rows:all,detail:details,multiLevel:levels.size>1,multiSpec:specs.size>1};
     previewParsed();
-  }catch(e){st.parsed=null;box.innerHTML='<div class="status-msg error">❌ '+h(errMsg(e))+'</div>'}
+  }catch(e){if(revision===fileRevision){st.parsed=null;box.innerHTML='<div class="status-msg error" style="display:block">'+h(errMsg(e))+'</div>'}}
 };
-function previewParsed(){
-  var p=st.parsed,box=$('st-prev');if(!p)return;
-  box.innerHTML='<div style="font-weight:800;margin-bottom:6px">📄 '+h(p.file)+' — '+p.rows.length+' طالب</div>'+
-  (p.detail&&p.detail.length>1?'<div style="font-size:.78rem;color:#64748b;margin-bottom:6px">'+p.detail.map(h).join(' · ')+(p.dup?' · مكرّر تم تجاهله: '+p.dup:'')+'</div>':'')+
-  (p.note?'<div style="font-size:.85rem;margin-bottom:8px;padding:8px 10px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0">'+p.note+'</div>':'')+
-  '<div style="overflow:auto;max-height:190px;border:1px solid #e2e8f0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:.85rem"><tr style="background:#f1f5f9"><th style="padding:6px">الاسم</th><th style="padding:6px">رقم التسجيل</th></tr>'+
-  p.rows.slice(0,6).map(function(r){return '<tr><td style="padding:6px;border-top:1px solid #e2e8f0">'+h(r.n)+'</td><td style="padding:6px;border-top:1px solid #e2e8f0;direction:ltr">'+h(r.r)+'</td></tr>'}).join('')+'</table></div>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="wa-save" id="st-save" onclick="stSave()">✅ حفظ اللائحة ('+p.rows.length+')</button><button class="wa-save" style="background:#64748b" onclick="stSwap()">⇄ تبديل العمودين</button></div>'+
-  '<div id="st-res" style="margin-top:10px"></div>';
+function groupRoster(p){
+  var groups=new Map(),names=new Map(),dups=0;
+  p.rows.forEach(function(x){
+    var spec=p.multiSpec?x.spec:$('st-spec').value,level=p.multiLevel?x.level:$('st-level').value;
+    if(!SL[spec]||!(lvls(spec).includes(level)||level==='S'&&!p.multiSpec&&!p.multiLevel))
+      throw Error('تأكد من توافق التخصص والمستوى في كل لائحة.');
+    var reg=x.r.toUpperCase().replace(/[\s.-]/g,''),key=spec+'|'+level;
+    if(!groups.has(key))groups.set(key,{spec:spec,level:level,rows:[],seen:new Set()});
+    var g=groups.get(key);
+    if(!names.has(reg))names.set(reg,new Set());
+    names.get(reg).add(level);
+    var identity=reg+'|'+x.n.trim().toUpperCase();
+    if(g.seen.has(identity)){dups++;return}
+    g.seen.add(identity);
+    g.rows.push({r:x.r,n:x.n});
+  });
+  return {groups:[...groups.values()],duplicates:dups,students:names.size,dual:[...names.values()].filter(set=>set.size>1).length};
 }
-window.stSwap=function(){if(!st.parsed)return;st.parsed.rows=st.parsed.rows.map(function(r){return{n:r.r,r:r.n}});previewParsed()};
+function groupLabel(g){return SL[g.spec]+' · '+(g.level==='S'?'Sortants · Promo '+$('st-promo').value:g.level)+' ('+g.rows.length+')'}
+function previewParsed(){
+  var p=st.parsed,box=$('st-prev');if(!p||!box)return;
+  var data;
+  try{data=groupRoster(p)}catch(e){box.textContent=e.message;return}
+  box.innerHTML='<div style="font-weight:800;overflow-wrap:anywhere">'+p.detail.map(h).join(' · ')+'</div>'+
+   '<div style="margin:8px 0">عدد الطلاب '+data.students+' · في أكثر من مستوى داخل الملفات '+data.dual+' · تكرارات مطابقة مستبعدة '+data.duplicates+'</div>'+
+   (data.groups.length>1?'<p>سيُحفظ كل مستوى في لائحته. راجع جميع اللوائح التالية قبل التأكيد.</p>':'<p>تأكد من التخصص والمستوى قبل الحفظ. يمكنك تصحيحهما من القائمتين أعلاه.</p>')+
+   data.groups.map(function(g){return '<div style="font-weight:bold;padding:6px" dir="ltr">'+h(groupLabel(g))+'</div>'+
+    '<div style="overflow:auto;max-height:190px"><table style="width:100%;font-size:.85rem"><tr><th>الاسم</th><th>رقم التسجيل</th></tr>'+
+    g.rows.slice(0,6).map(function(r){return '<tr><td>'+h(r.n)+'</td><td dir="ltr">'+h(r.r)+'</td></tr>'}).join('')+'</table></div>'}).join('')+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="wa-save" id="st-save" onclick="stSave()">✅ حفظ '+(data.groups.length>1?'اللوائح':'اللائحة')+'</button><button class="wa-save" id="st-swap" style="background:#64748b" onclick="stSwap()">⇄ تبديل العمودين</button></div>'+
+   '<div id="st-res" role="status" style="margin-top:10px"></div>';
+}
+window.stSwap=function(){if(!st.parsed||st.parsed.busy)return;st.parsed.rows=st.parsed.rows.map(r=>({...r,n:r.r,r:r.n}));previewParsed()};
 window.stSave=async function(){
-  var p=st.parsed;if(!p)return;
-  var spec=$('st-spec').value,level=$('st-level').value,btn=$('st-save'),res=$('st-res'),promo=level==='S'?parseInt($('st-promo').value,10):null;
-  if(level==='S'&&!(promo>0)){alert('أدخل رقم الدفعة (Promo) للخريجين.');return}
-  var where=level==='S'?'Sortants · Promo '+promo:level;
-  if(!confirm('حفظ '+p.rows.length+' طالب في '+SL[spec]+' · '+where+' ؟'))return;
-  btn.disabled=true;var uploadId=null;
+  var p=st.parsed;if(!p||p.busy)return;
+  var data=groupRoster(p),res=$('st-res'),promo=$('st-level').value==='S'?parseInt($('st-promo').value,10):null;
+  if(data.groups.some(g=>g.level==='S')&&!(promo>0)){alert('أدخل رقم الدفعة (Promo) للخريجين.');return}
+  if(!confirm('سيتم استبدال اللوائح التالية فقط مع الاحتفاظ بمستويات الطلاب الأخرى في السنة نفسها. هل تريد المتابعة؟\n'+data.groups.map(groupLabel).join('\n')))return;
+  p.busy=true;
+  var uploads=[],controls=['st-file','st-save','st-swap','st-spec','st-level','st-promo'].map($);
+  controls.forEach(el=>el.disabled=true);
   try{
-    var started=await rosterReplaceRpc('begin',{spec:spec,level:level,promo:promo,expected_rows:p.rows.length});
-    if(!started||!started.upload_id)throw new Error('تعذّر بدء رفع اللائحة الجديدة.');uploadId=started.upload_id;
-    for(var i=0;i<p.rows.length;i+=400){
-      res.innerHTML='⏳ جاري الحفظ... '+Math.min(i+400,p.rows.length)+' / '+p.rows.length;
-      await rosterReplaceRpc('chunk',{upload_id:uploadId,offset:i,rows:p.rows.slice(i,i+400)});
+    for(var g of data.groups){
+      var started=await rosterReplaceRpc('begin',{spec:g.spec,level:g.level,promo:g.level==='S'?promo:null,expected_rows:g.rows.length});
+      if(!started||!started.upload_id)throw Error('تعذّر بدء رفع اللائحة الجديدة.');
+      uploads.push(started.upload_id);
+      for(var i=0;i<g.rows.length;i+=400){
+        res.textContent='⏳ '+groupLabel(g)+' · '+Math.min(i+400,g.rows.length)+' / '+g.rows.length;
+        await rosterReplaceRpc('chunk',{upload_id:started.upload_id,offset:i,rows:g.rows.slice(i,i+400)});
+      }
     }
-    var result=await rosterReplaceRpc('finish',{upload_id:uploadId});
-    if(result&&result.error)throw new Error(result.message||('تعذّر إكمال الاستبدال: '+result.error));
-    res.innerHTML='<div class="status-msg success" style="display:block">✅ تم استبدال اللائحة ذرياً — طلاب اللائحة الجديدة: <b>'+Number(result.imported_students||0)+'</b> · طلاب كانوا في النطاق السابق: <b>'+Number(result.replaced_students||0)+'</b> · تكرارات أُزيلت: <b>'+Number(result.duplicates_ignored||0)+'</b> · مستويات إضافية محفوظة لدخول الغرف: <b>'+Number(result.extra_levels||0)+'</b>'+(result.auto_approved?' · حسابات اعتُمدت تلقائياً: <b>'+result.auto_approved+'</b>':'')+'</div>';
+    var results;
+    if(uploads.length===1){
+      var result=await rosterReplaceRpc('finish',{upload_id:uploads[0]});
+      if(result&&result.error)throw Error(result.message||result.error);
+      results=[{...result,spec:data.groups[0].spec,level:data.groups[0].level}];
+    }else{
+      var reply=await supabaseClient.rpc('student_roster_finish_levels',{p_uploads:uploads});
+      if(reply.error)throw reply.error;
+      results=reply.data;
+    }
+    uploads=[];
+    res.innerHTML='<div class="status-msg success" style="display:block">✅ تم الحفظ. عدد الطلاب دون تكرار '+data.students+
+      ' · التكرارات المستبعدة '+(data.duplicates+results.reduce((n,x)=>n+Number(x.duplicates_ignored||0),0))+
+      (results.length===1&&results[0].dual_students!=null?' · مسجّلون في أكثر من مستوى ضمن هذه اللائحة '+Number(results[0].dual_students):'')+
+      results.map(x=>'<br>'+h(SL[x.spec]||x.spec)+' · '+h(x.level)+' — المسجلون '+Number(x.imported_students||0)+' · في اللائحة السابقة '+Number(x.replaced_students||0)+' · مستويات إضافية '+Number(x.extra_levels||0)+' · اعتماد تلقائي '+Number(x.auto_approved||0)).join('')+'</div>';
     st.parsed=null;$('st-file').value='';loadStats();loadList();
-  }catch(e){if(uploadId)try{await rosterReplaceRpc('abort',{upload_id:uploadId})}catch(ignore){}res.innerHTML='<div class="status-msg error" style="display:block">❌ '+h(errMsg(e))+'</div>';btn.disabled=false}
+  }catch(e){
+    for(var id of uploads)try{await rosterReplaceRpc('abort',{upload_id:id})}catch(ignore){}
+    res.innerHTML='<div class="status-msg error" style="display:block">❌ '+h(errMsg(e))+'</div>';
+  }finally{p.busy=false;controls.forEach(el=>el.disabled=false);if(!st.parsed){controls[1].disabled=true;controls[2].disabled=true}}
 };
 
 /* ---------- الإحصائيات ---------- */
@@ -245,9 +335,10 @@ async function loadStats(){
     var bs={},bl={},bsc={},blc={},bsm={},blm={};(d.roster||[]).forEach(function(x){var spec=SL[x.spec]||x.spec||'غير محدد',level=x.promo?'Sortants · Promo '+x.promo:(x.level||'غير محدد'),n=Number(x.n||0),nonSortant=!x.promo&&String(x.level||'').toUpperCase()!=='S';bs[spec]=(bs[spec]||0)+n;bl[level]=(bl[level]||0)+n;if(nonSortant){bsc[spec]=(bsc[spec]||0)+n;blc[level]=(blc[level]||0)+n;bsm[spec]=(bsm[spec]||0)+0;blm[level]=(blm[level]||0)+0}});Object.keys(bs).forEach(function(k){g.by_specialization.push({key:k,count:bs[k]});if(bsm[k]!=null)g.membership_by_specialization.push({key:k,members:bsm[k],total:bsc[k],rate:0})});Object.keys(bl).forEach(function(k){g.by_level.push({key:k,count:bl[k]});if(blm[k]!=null)g.membership_by_level.push({key:k,members:blm[k],total:blc[k],rate:0})});
     try{var sr=await supabaseClient.rpc('student_registration_stats');if(!sr.error&&sr.data)g=sr.data}catch(ignore){/* official roster charts above remain available */}
     var canManage=canManageStudentRecords();
+    var totals=d.level_totals;
     var rows=(d.roster||[]).map(function(x){return '<tr><td style="padding:7px;border-top:1px solid #e2e8f0">'+h(SL[x.spec]||x.spec)+'</td><td style="padding:7px;border-top:1px solid #e2e8f0">'+(x.promo?'🎓 Sortants · Promo '+h(x.promo):h(x.level))+'</td><td style="padding:7px;border-top:1px solid #e2e8f0"><b>'+x.n+'</b></td><td style="padding:7px;border-top:1px solid #e2e8f0">'+(canManage?'<button class="wa-save" style="background:#dc2626;padding:5px 10px;font-size:.78rem" onclick="stClear(\''+x.spec+'\',\''+(x.promo?'S':x.level)+'\','+(x.promo||'null')+')">حذف اللائحة</button>':'')+'</td></tr>'}).join('');
-    el.innerHTML='<div style="margin-bottom:8px;color:#475569">السنة الدراسية الحالية: <b>'+h(g.academic_year||d.academic_year)+'–'+h((g.academic_year||d.academic_year)+1)+'</b> · الدفعة الحالية للخريجين: <b>Promo '+h(d.current_promo)+'</b></div><div style="margin-bottom:8px;font-weight:700">النسبة دون Sortant: اللائحة المحتسبة <b>'+Number(g.coverage_roster_total||0)+'</b> · المنتسبون منها <b>'+Number(g.coverage_roster_members||0)+'</b> · نسبة الانتساب <b>'+Number(g.coverage_rate||0).toFixed(2)+'%</b> · إجمالي البطاقات المفعّلة <b>'+Number(g.active_cards||0)+'</b></div><div style="margin-bottom:8px;font-weight:700">إجمالي اللائحة مع الخريجين <b>'+Number(g.official_roster_total||0)+'</b> · حسابات بانتظار الموافقة <b>'+Number(g.pending_accounts||acc.pending||0)+'</b> · مرفوضة <b>'+Number(g.rejected_accounts||acc.rejected||0)+'</b></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:12px 0">'+stBars(g.by_specialization,'طلاب اللائحة حسب التخصص','#15803d')+stBars(g.by_level,'طلاب اللائحة حسب المستوى','#d49b00')+stBars(g.cards_by_specialization,'البطاقات المفعّلة حسب التخصص','#0f766e')+stBars(g.cards_by_level,'البطاقات المفعّلة حسب المستوى','#b45309')+stCoverageBars(g.membership_by_specialization,'نسبة الانتساب من كل تخصص (دون Sortant)','#7c3aed')+stCoverageBars(g.membership_by_level,'نسبة الانتساب من كل مستوى (دون Sortant)','#9333ea')+'</div>'+
-      (rows?'<table style="width:100%;border-collapse:collapse;font-size:.88rem"><tr style="background:#f1f5f9"><th style="padding:7px;text-align:start">التخصص</th><th style="padding:7px;text-align:start">المستوى</th><th style="padding:7px;text-align:start">عدد الطلاب</th><th></th></tr>'+rows+'</table>':'<div style="color:#64748b">لا توجد لوائح محفوظة بعد.</div>');
+    el.innerHTML=(totals?'<div id="st-level-totals" style="margin-bottom:10px;font-weight:700">الطلاب الحاليون دون تكرار <b>'+Number(totals.students)+'</b> · المسجّلون في أكثر من مستوى <b>'+Number(totals.dual)+'</b><br><small>يُحتسب كل طالب مرة في كل مستوى يدرس فيه، ومرة واحدة في إجمالي الطلاب.</small></div>':'')+'<div style="margin-bottom:8px;color:#475569">السنة الدراسية الحالية: <b>'+h(g.academic_year||d.academic_year)+'–'+h((g.academic_year||d.academic_year)+1)+'</b> · الدفعة الحالية للخريجين: <b>Promo '+h(d.current_promo)+'</b></div><div style="margin-bottom:8px;font-weight:700">النسبة دون Sortant: اللائحة المحتسبة <b>'+Number(g.coverage_roster_total||0)+'</b> · المنتسبون منها <b>'+Number(g.coverage_roster_members||0)+'</b> · نسبة الانتساب <b>'+Number(g.coverage_rate||0).toFixed(2)+'%</b> · إجمالي البطاقات المفعّلة <b>'+Number(g.active_cards||0)+'</b></div><div style="margin-bottom:8px;font-weight:700">إجمالي اللائحة مع الخريجين <b>'+Number(g.official_roster_total||0)+'</b> · حسابات بانتظار الموافقة <b>'+Number(g.pending_accounts||acc.pending||0)+'</b> · مرفوضة <b>'+Number(g.rejected_accounts||acc.rejected||0)+'</b></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:12px 0">'+stBars(g.by_specialization,'طلاب اللائحة حسب التخصص','#15803d')+(totals?stBars(totals.by_level,'التسجيلات حسب المستوى (يشمل المستوى الثاني)','#15803d'):'')+stBars(g.by_level,'اللائحة حسب المستوى الأساسي والدفعة','#d49b00')+stBars(g.cards_by_specialization,'البطاقات المفعّلة حسب التخصص','#0f766e')+stBars(g.cards_by_level,'البطاقات المفعّلة حسب المستوى','#b45309')+stCoverageBars(g.membership_by_specialization,'نسبة الانتساب من كل تخصص (دون Sortant)','#7c3aed')+stCoverageBars(g.membership_by_level,'نسبة الانتساب من كل مستوى (دون Sortant)','#9333ea')+'</div>'+
+      (rows?'<table style="width:100%;border-collapse:collapse;font-size:.88rem"><tr style="background:#f1f5f9"><th style="padding:7px;text-align:start">التخصص</th><th style="padding:7px;text-align:start">المستوى</th><th style="padding:7px;text-align:start">طلاب المستوى الأساسي</th><th></th></tr>'+rows+'</table>':'<div style="color:#64748b">لا توجد لوائح محفوظة بعد.</div>');
     renderTabs(acc);
   }catch(e){el.innerHTML='<div class="status-msg error" style="display:block">❌ '+h(errMsg(e))+'</div>'}
 }
@@ -330,6 +421,10 @@ async function loadList(){
         '<button class="wa-save" style="background:#64748b" onclick="stDelete(\''+a.id+'\')">🗑 حذف</button>'
         :'<span style="font-size:.78rem;color:#64748b;font-weight:700">عرض فقط</span>';
       var state=flags[a.id]||{};
+      var tracks=Array.isArray(a.enrollments)&&a.enrollments.length?a.enrollments:[{spec:a.spec,level:a.level}];
+      var studies=tracks.map(x=>h(SL[x.spec]||x.spec||'')+' · '+h(x.level||'')).join(' / ');
+      if(a.status==='approved' && new Set(tracks.map(x=>x.level)).size>1)
+        badge+=' <small class="st-multiple" style="color:#087147;font-weight:800">'+(tracks.length===2?'مسجّل في مستويين':'مسجّل في عدة مستويات')+'</small>';
       if(state.blocked){
         badge='<span style="color:#a62020;background:#fee2e2;border-radius:8px;padding:2px 8px;font-weight:800">محظور</span>';
         actions='';
@@ -339,7 +434,7 @@ async function loadList(){
         actions+='<button type="button" class="wa-save st-owner-edit" onclick="stOwnerOpen(\''+a.id+'\')">تعديل وإدارة الحظر</button>';
       return '<div class="wa-admin-row" style="grid-template-columns:1fr"><div><b>'+h(a.full_name)+'</b> '+badge+'<div style="font-size:.82rem;color:#64748b;margin-top:3px;direction:ltr;text-align:start">'+h(a.reg_no)+'</div>'+
         (a.note?'<div style="font-size:.78rem;color:#b45309;margin-top:3px">⚠️ '+h(a.note)+'</div>':'')+
-        '<div style="font-size:.74rem;color:#94a3b8;margin-top:3px">'+h(fmt(a.created_at))+(a.status==='approved'?' · '+h(SL[a.spec]||'')+' · '+h(a.level||''):'')+'</div></div>'+
+        '<div style="font-size:.74rem;color:#94a3b8;margin-top:3px">'+h(fmt(a.created_at))+(a.status==='approved'?' · <bdi dir="ltr">'+studies+'</bdi>':'')+'</div></div>'+
         '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+actions+'</div></div>';
     }).join('');
   }catch(e){el.innerHTML='<div class="status-msg error" style="display:block">❌ '+h(errMsg(e))+'</div>'}
