@@ -1307,17 +1307,17 @@
         var r = await fetch(SB_URL + "/rest/v1/rpc/membership_visibility", {
           method: "POST", credentials: "omit", cache: "no-store", signal: controller.signal,
           headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" },
-          body: JSON.stringify({p_token:ls(K_TOKEN)})
+          // Page visibility is the same for all signed-in students. No card lookup here.
+          body: "{}"
         });
         var info = r.ok && await r.json();
-        // A validated personal card remains accessible outside the application window.
-        if (info && info.card_access === true) {
-          visible = true;
-        } else if (info && info.admin_controlled === true && info.enabled === true) {
+        // Ignore card_access even when a cached or older API reports it as true.
+        if (info && info.admin_controlled === true && info.enabled === true) {
           var now = Date.parse(info.server_now);
           var from = info.show_at == null ? -Infinity : Date.parse(info.show_at);
           var until = info.hide_at == null ? Infinity : Date.parse(info.hide_at);
           visible = info.visible === true && now >= from && now < until;
+          if (visible && isMembership) delay = 12000 + Math.random() * 3000;
           if (visible && Number.isFinite(until)) closeIn = until - now;
           if (from > now) delay = Math.min(delay, from - now + 100);
         }
@@ -1333,7 +1333,7 @@
       }
       if (closeIn && closeIn <= 2147483647) {
         deadline = setTimeout(function () {
-          // The student may have completed enrollment since the last schedule read.
+          // Close before fetching again, even if the student holds a valid card.
           showMembership(false);
           readMembership();
         }, closeIn);
@@ -1351,7 +1351,12 @@
     window.addEventListener("unem:student", function (e) { if (!e.detail) resetMembership(); });
     document.addEventListener("DOMContentLoaded", function () { showMembership(api.membershipVisible); });
     function refreshMembership() {
-      if (document.hidden) { clearTimeout(tick); return; }
+      if (document.hidden) {
+        clearTimeout(tick);
+        if (isMembership) document.documentElement.classList.remove("enrollment-open");
+        return;
+      }
+      if (isMembership) document.documentElement.classList.remove("enrollment-open");
       readMembership();
     }
     window.addEventListener("storage", function (e) {
@@ -1359,7 +1364,7 @@
         if (!verifiedStudent() || e.key === K_TOKEN) resetMembership();
       }
       if (e.key === "unem_membership_change") {
-        showMembership(false);
+        resetMembership();
         refreshMembership();
       }
     });

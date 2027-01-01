@@ -75,7 +75,7 @@ export default async function run() {
       r.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } });
     if (u.pathname.endsWith("/rpc/membership_visibility")) {
       if (policy === null) return r.abort();
-      if (policy.card_access && r.request().postDataJSON().p_token!==token) return json({visible:false});
+      if (r.request().postDataJSON().p_token) return json({visible:false});
       return json({ server_now: new Date().toISOString(), ...policy });
     }
     if (u.pathname.endsWith("/rpc/student_membership")) {
@@ -370,6 +370,18 @@ export default async function run() {
     s.check("يُكمل المنتسب الجديد بياناته بعد قبول طلبه",!(await page.isVisible("#cardBox"))&&!(await page.isVisible("#requestBox")));
     policy={admin_controlled:true,enabled:false,visible:false,card_access:true};
     await go("/");
+    await page.waitForSelector("#student-link");
+    s.check("لا تتجاوز البطاقة إعداد الإخفاء",!(await page.evaluate(()=>window.UNEM_GATE.membershipReady)) && !(await page.isVisible("#membership-top-cta")));
+    const beforeHidden=enrollments;
+    await go("/membership");
+    await page.waitForSelector("#student-link");
+    s.check("المنتسب يعود للرئيسية دون جلب البطاقة",new URL(page.url()).pathname==="/" && enrollments===beforeHidden);
+    policy={admin_controlled:true,enabled:true,visible:true,card_access:true,hide_at:new Date(Date.now()-60000).toISOString()};
+    await go("/membership");
+    await page.waitForSelector("#student-link");
+    s.check("انتهاء موعد الظهور يحجب الرابط المباشر للمنتسب",enrollments===beforeHidden);
+    policy={admin_controlled:true,enabled:true,visible:true,card_access:true};
+    await go("/");
     await page.reload();
     await page.waitForSelector("#membership-top-cta",{state:"visible"});
     await page.click("#membership-top-cta");
@@ -385,10 +397,10 @@ export default async function run() {
     const welcomes=[firstWelcome,await page.innerText("#state")];
     s.check("الترحيب بالعربية والفرنسية",welcomes.some(v=>v.includes("Bienvenue")) && welcomes.some(v=>v.includes("الاتحاد الوطني لطلبة موريتانيا")));
     await page.click("#languageToggle");
-    policy={admin_controlled:true,enabled:false,visible:false,card_access:false};
+    policy={admin_controlled:true,enabled:false,visible:false,card_access:true};
     await page.evaluate(()=>window.dispatchEvent(new StorageEvent("storage",{key:"unem_membership_change"})));
     await page.waitForSelector("#student-link");
-    s.check("سحب حق البطاقة يعيد إخفاء الصفحة",!(await page.isVisible("#membership-top-cta")));
+    s.check("إغلاق الصفحة المفتوحة مع بقاء حق البطاقة",!(await page.isVisible("#membership-top-cta")));
     await go("/student");
     await page.waitForSelector(".grade");
     await page.click("#logout");

@@ -61,6 +61,13 @@ begin
   set local role anon;
   assert public.student_gate(device,'login',jsonb_build_object('session_id',gen_random_uuid(),'device_type','computer',
       'reg','I97002','name','First Student'))->>'status'='approved';
+  assert public.student_membership(device,'status','{}')->>'error'='membership_closed';
+  reset role;
+  perform set_config('request.jwt.claim.sub',manager::text,true);
+  perform set_config('request.jwt.claims','{}',true);
+  perform public.membership_visibility_set(true,null,null);
+  perform set_config('request.jwt.claim.sub','',true);
+  set local role anon;
   result:=public.student_membership(device,'status','{}');
   assert result @> '{"approved":true,"card_enabled":true,"enrollment_status":"approved"}';
   assert result->>'phone' is null and result->>'token' is not null;

@@ -60,14 +60,14 @@
 
     <section id="app" class="hidden">
       <section class="card" id="membershipControls" hidden>
-        <h2>استقبال طلبات الانتساب</h2>
-        <p class="small">يحدّد المشرف الرئيسي متى تظهر طلبات الانتساب الجديدة للطلبة المسجّلين دخولهم. تبقى البطاقة متاحة للمنتسبين حتى عند إغلاق الطلبات.</p>
+        <h2>ظهور صفحة الانتساب</h2>
+        <p class="small">عند اختيار «مخفي» وحفظ الإعدادات، تختفي الصفحة عن جميع الطلاب، بمن فيهم المنتسبون. تبقى البطاقات والطلبات محفوظة.</p>
         <div class="grid">
           <div class="field"><label for="membershipEnabled">الحالة</label><select id="membershipEnabled" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:12px;font:inherit"><option value="false">مخفي</option><option value="true">ظاهر</option></select></div>
           <div class="field"><label for="membershipShowAt">تاريخ الظهور</label><input id="membershipShowAt" type="datetime-local"></div>
           <div class="field"><label for="membershipHideAt">تاريخ الإخفاء</label><input id="membershipHideAt" type="datetime-local"></div>
         </div>
-        <div class="row"><button class="btn" id="saveMembershipVisibility" type="button">حفظ إعدادات استقبال الطلبات</button></div>
+        <div class="row"><button class="btn" id="saveMembershipVisibility" type="button">حفظ إعدادات ظهور الانتساب</button></div>
         <div id="membershipVisibilityMsg" aria-live="polite"></div>
       </section>
 
@@ -144,7 +144,7 @@
 
       <section class="card" id="uploadPanel" hidden>
         <h2>رفع قائمة المنتسبين</h2>
-        <p class="small">اختر ملف Excel أو CSV يحتوي على أرقام التسجيل وراجع المعاينة قبل التأكيد. تُستبعد الأرقام المكررة، ويستلم الطالب المدرج في اللائحة الرسمية بطاقته عند تسجيل الدخول دون طلب إكمال معلومات الانتساب. لا تتغير البطاقات المفعّلة سابقًا.</p>
+        <p class="small">اختر ملف Excel أو CSV يحتوي على أرقام التسجيل وراجع المعاينة قبل التأكيد. تُستبعد الأرقام المكررة، وعند إظهار الصفحة يجد الطالب المدرج في اللائحة الرسمية بطاقته دون طلب إكمال معلومات الانتساب. لا تتغير البطاقات المفعّلة سابقًا.</p>
         <div class="field"><label for="cardExcel">ملف Excel</label><input id="cardExcel" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"></div>
         <div id="cardExcelPreview" class="small" style="margin-top:10px"></div>
         <div class="row"><button class="btn" id="importCards" type="button" disabled>تأكيد رفع القائمة</button><button class="btn alt" id="clearCardExcel" type="button">مسح المعاينة</button></div>
@@ -153,7 +153,7 @@
 
       <section class="card" id="manualPanel" hidden>
         <h2>إظهار بطاقات الانتساب للطلاب</h2>
-        <p class="small">ارفع قائمة أرقام التسجيل، رقماً في كل سطر أو افصل بينها بمسافة. تحفظ القائمة للسنة المختارة وتظهر البطاقة فقط للطلاب المعتمدين.</p>
+        <p class="small">ارفع قائمة أرقام التسجيل، رقماً في كل سطر أو افصل بينها بمسافة. تحفظ القائمة للسنة المختارة وتظهر البطاقة للطلاب المعتمدين عند إظهار صفحة الانتساب.</p>
         <div class="field"><label for="regs">أرقام التسجيل</label><textarea id="regs" placeholder="I21567&#10;I21568"></textarea></div>
         <div class="row"><button class="btn" id="showCards" type="button">إظهار البطاقات</button><button class="btn alt" id="hideCards" type="button">إخفاء البطاقات</button></div>
         <div id="cardMsg" aria-live="polite"></div>
@@ -193,7 +193,12 @@
       $('membershipEnabled').value=String(d.enabled===true);
       $('membershipShowAt').value=localDate(d.show_at);
       $('membershipHideAt').value=localDate(d.hide_at);
-      msg('membershipVisibilityMsg',d.visible?'استقبال طلبات الانتساب مفتوح الآن.':'استقبال الطلبات مغلق حاليًا. تبقى بطاقات المنتسبين متاحة.');
+      const status = d.visible===true ? 'صفحة الانتساب ظاهرة الآن للطلاب المسجّلين دخولهم.'
+        : !d.enabled ? 'صفحة الانتساب مخفية عن جميع الطلاب.'
+        : d.hide_at && Date.parse(d.hide_at)<=Date.parse(d.server_now)
+          ? 'صفحة الانتساب مخفية لانتهاء فترة الظهور. لإظهارها الآن، عدّل تاريخ الإخفاء أو امسحه ثم احفظ.'
+          : 'صفحة الانتساب مخفية حاليًا وفق التوقيت المحدد.';
+      msg('membershipVisibilityMsg',status);
     }
     async function loadVisibility(){
       $('saveMembershipVisibility').disabled=true;

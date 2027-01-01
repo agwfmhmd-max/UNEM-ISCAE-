@@ -138,6 +138,8 @@ export default async function run() {
           await pg.click('#saveMembershipVisibility');
           await pg.waitForSelector('#saveMembershipVisibility:enabled');
           s.eq('يُحفظ اختيار المشرف الرئيسي',enabled,choice);
+          s.check('رسالة الحفظ توضّح حالة الصفحة لجميع الطلاب',
+            (await pg.innerText('#membershipVisibilityMsg')).includes(choice?'ظاهرة الآن':'مخفية عن جميع الطلاب'));
         }
         s.eq('تفعيل واحد وإغلاق واحد',edits,2);
       }
