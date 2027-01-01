@@ -34,6 +34,15 @@
     @media(max-width:560px){.grid{grid-template-columns:1fr}}
     @media(max-width:620px){body{padding:18px 16px}.wrap{max-width:520px}.top{gap:10px;margin-bottom:18px}.top img{width:48px;height:48px;object-fit:contain}.top h1{font-size:1.15rem;line-height:1.35}.card{padding:20px 18px;border-radius:22px;margin:14px 0}.grid{grid-template-columns:1fr;gap:8px}.field{margin-top:8px}.field input{min-height:54px;padding:13px 14px;font-size:1rem}.row{margin-top:16px}.row .btn{min-width:0}.btn{padding:12px 20px}}
     @media(max-width:380px){body{padding:12px}.top h1{font-size:1rem}.card{padding:17px 14px}}
+    #memberDirectory select{width:100%;min-height:46px;border:1px solid #cbd5e1;border-radius:12px;padding:8px;color:var(--g);background:white;font:inherit}
+    #memberDirectory .field{min-width:0}
+    #membersTable{overflow:auto;max-height:410px;border-radius:12px;border:1px solid #dbe7df}
+    #membersTable table{border-collapse:collapse;font-size:.88rem;width:100%;text-align:start}
+    #membersTable th,#membersTable td{text-align:start;white-space:nowrap;padding:10px;border-bottom:1px solid #e2e8f0}
+    #membersTable th{position:sticky;top:0;color:var(--g);background:#ecfdf5}
+    #membersTable tr:nth-child(even){background:#f8fafc}
+    #membersSummary{color:var(--g);font-size:.9rem;font-weight:800}
+    #memberDirectory .btn:disabled{cursor:default}
   </style>
 </head>
 <body>
@@ -52,7 +61,7 @@
     <section id="app" class="hidden">
       <section class="card" id="membershipControls" hidden>
         <h2>إظهار الانتساب للطلبة</h2>
-        <p class="small">يختار المشرف الرئيسي إتاحة الانتساب للطلبة، ويمكنه تحديد موعد لفتح الانتساب وإغلاقه.</p>
+        <p class="small">يختار المشرف الرئيسي إتاحة الانتساب للطلبة المسجّلين دخولهم، ويمكنه تحديد موعد لفتح الانتساب وإغلاقه.</p>
         <div class="grid">
           <div class="field"><label for="membershipEnabled">الحالة</label><select id="membershipEnabled" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:12px;font:inherit"><option value="false">مخفي</option><option value="true">ظاهر</option></select></div>
           <div class="field"><label for="membershipShowAt">تاريخ الظهور</label><input id="membershipShowAt" type="datetime-local"></div>
@@ -72,6 +81,37 @@
         <div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h2 style="margin:0">طلبات قيد المراجعة</h2><button class="btn alt" id="refreshMembershipRequests" type="button">تحديث القائمة</button></div>
         <div id="membershipRequests" aria-live="polite"><div class="empty">سجّل الدخول لتحميل الطلبات.</div></div>
         <div id="membershipRequestsMsg" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="memberDirectory" hidden>
+        <div class="row" style="justify-content:space-between;align-items:center;margin-top:0">
+          <h2 style="margin:0">قائمة المنتسبين</h2>
+          <button type="button" class="btn alt" id="membersRefresh">تحديث القائمة</button>
+        </div>
+        <p class="small">تشمل القائمة البطاقات المفعّلة. تُحسب الأسبقية من وقت التفعيل بتوقيت نواكشوط. يظهر كل رقم تسجيل مرة واحدة.</p>
+        <div class="grid">
+          <div class="field"><label for="membersSpec">التخصص</label><select id="membersSpec"><option value="">كل التخصصات</option></select></div>
+          <div class="field"><label for="membersLevel">المستوى</label><select id="membersLevel"><option value="">كل المستويات</option></select></div>
+          <div class="field"><label for="membersOrder">الترتيب</label><select id="membersOrder">
+            <option value="first">الأسبقية • الأقدم أولًا</option><option value="last">الأحدث أولًا</option>
+            <option value="reg">رقم التسجيل • تصاعدي</option><option value="regDesc">رقم التسجيل • تنازلي</option>
+          </select></div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn alt" id="membersReset">عرض الكل</button>
+          <button type="button" class="btn" id="membersDownload" disabled>تنزيل القائمة Excel</button>
+          <button type="button" class="btn alt" id="membersCsv" disabled>تنزيل CSV</button>
+        </div>
+        <p id="membersSummary" role="status"></p>
+        <div id="membersMessage" aria-live="polite"></div>
+        <div id="membersTable" tabindex="0" role="region" aria-label="قائمة المنتسبين" hidden>
+          <table><thead><tr><th scope="col">رقم التسجيل</th><th scope="col">الاسم الكامل</th><th scope="col">التخصص</th><th scope="col">المستوى</th><th scope="col">وقت التفعيل</th></tr></thead>
+          <tbody id="membersBody"></tbody></table>
+        </div>
+        <div id="membersPages" class="row" hidden>
+          <button class="btn alt" type="button" id="membersPrev">السابق</button>
+          <button class="btn alt" type="button" id="membersNext">التالي</button>
+        </div>
       </section>
 
       <section class="card">
@@ -143,7 +183,7 @@
       $('membershipEnabled').value=String(d.enabled===true);
       $('membershipShowAt').value=localDate(d.show_at);
       $('membershipHideAt').value=localDate(d.hide_at);
-      msg('membershipVisibilityMsg',d.visible?'الانتساب ظاهر الآن للطلبة.':'الانتساب مخفي حاليًا.');
+      msg('membershipVisibilityMsg',d.visible?'الانتساب ظاهر الآن للطلبة المسجّلين دخولهم.':'الانتساب مخفي حاليًا.');
     }
     async function loadVisibility(){
       $('saveMembershipVisibility').disabled=true;
@@ -184,7 +224,7 @@
         if(!d.reviewed)throw Error(d.reason==='stale_request'?'انتهت السنة الدراسية لهذا الطلب؛ حدّث القائمة.':d.reason==='account_not_approved'?'حساب الطالب لم يعد معتمدًا؛ راجع حالة الحساب.':'الطلب لم يعد قيد المراجعة.');
         msg('membershipRequestsMsg',decision==='approved'?'تم قبول طلب الانتساب. سيُطلب من الطالب إكمال بياناته قبل تفعيل البطاقة.':'تم رفض طلب الانتساب.');
         await loadMembershipRequests();
-        await loadMembershipStats();
+        await Promise.all([loadMembershipStats(),loadDirectory()]);
       }catch(e){msg('membershipRequestsMsg',e.message||'تعذر حفظ القرار.',true)}
       finally{button.disabled=false}
     }
@@ -212,6 +252,108 @@
         msg('membershipStatsMsg','');
       }catch(e){el.innerHTML='<div class="empty">تعذر تحميل الإحصائيات.</div>';msg('membershipStatsMsg',e.message||'تعذر تحميل الإحصائيات.',true)}
     }
+    // Keep one registration per row. Both filters must match the same enrollment.
+    const memberSort=new Intl.Collator('fr',{numeric:true,sensitivity:'base'});
+    const pageSize=50;
+    let directory=[], filtered=[], memberPage=0, canList=false, listVersion=0;
+    function memberDate(value){
+      return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString().slice(0,19).replace('T',' ') : '';
+    }
+    function memberValues(item){
+      const studies=item.studies;
+      return [item.reg_no,item.full_name,studies.map(s=>s.spec).join(' / '),studies.map(s=>s.level).join(' / '),memberDate(item.joined_at)].map(v=>String(v??''));
+    }
+    function showMemberPage(){
+      const n=filtered.length, offset=memberPage*pageSize;
+      $('membersBody').innerHTML=filtered.slice(offset,offset+pageSize).map(item=>'<tr>'+memberValues(item).map(value=>'<td><bdi>'+esc(value||'—')+'</bdi></td>').join('')+'</tr>').join('');
+      $('membersTable').hidden=!n;
+      $('membersPages').hidden=n<=pageSize;
+      $('membersPrev').disabled=memberPage===0;
+      $('membersNext').disabled=offset+pageSize>=n;
+      $('membersDownload').disabled=!n || !window.XLSX;
+      $('membersCsv').disabled=!n;
+      const range=n>pageSize?' · المعروض '+(offset+1)+' إلى '+Math.min(offset+pageSize,n):'';
+      $('membersSummary').textContent=n?'المنتسبون المطابقون '+n+' من '+directory.length+range:'لا يوجد منتسبون مطابقون.';
+    }
+    function filterMembers(){
+      const spec=$('membersSpec').value, level=$('membersLevel').value, order=$('membersOrder').value;
+      filtered=directory.filter(item=>item.studies.some(s=>(!spec||spec===s.spec)&&(!level||level===s.level)));
+      filtered.sort((a,b)=>{
+        const reg=memberSort.compare(a.reg_no,b.reg_no);
+        if(order==='reg'||order==='regDesc')return order==='reg'?reg:-reg;
+        // SQL returns precise chronological order including fractional seconds.
+        if(a.joined_at==null || b.joined_at==null)return Number(a.joined_at==null)-Number(b.joined_at==null)||reg;
+        return (order==='last'?-1:1)*(a.position-b.position);
+      });
+      memberPage=0;
+      showMemberPage();
+    }
+    function memberOptions(id,key){
+      const select=$(id), saved=select.value;
+      const options=new Set(directory.flatMap(item=>item.studies.map(s=>s[key])));
+      select.length=1;
+      // Do not widen a selected filter if its last member disappears on refresh.
+      if(saved)options.add(saved);
+      for(const value of [...options].sort(memberSort.compare))select.add(new Option(value,value));
+      select.value=saved;
+    }
+    async function loadDirectory(){
+      if(!canList)return;
+      const version=++listVersion;
+      directory=[]; filtered=[]; memberPage=0; showMemberPage();
+      $('membersRefresh').disabled=true;
+      $('membersSummary').textContent='جارٍ تحميل المنتسبين…';
+      msg('membersMessage','');
+      try{
+        const rows=await rpc('membership_admin_directory',{});
+        if(version!==listVersion)return;
+        if(!Array.isArray(rows))throw Error();
+        directory=rows.map((row,position)=>({...row,position,studies:row.studies.map(s=>({
+          spec:String(s.spec||'').trim()||'غير محدد',level:String(s.level||'').trim()||'غير محدد'
+        }))}));
+        memberOptions('membersSpec','spec');
+        memberOptions('membersLevel','level');
+        filterMembers();
+        if(!window.XLSX)msg('membersMessage','تعذّر تحميل أداة Excel. يمكنك تنزيل القائمة بصيغة CSV.');
+      }catch(e){
+        if(version!==listVersion)return;
+        $('membersSummary').textContent='';
+        msg('membersMessage','تعذّر تحميل قائمة المنتسبين. تحقّق من صلاحية إدارة البطاقات ثم أعد المحاولة.',true);
+      }finally{if(version===listVersion)$('membersRefresh').disabled=false}
+    }
+    function exportMembers(csv){
+      if(!canList||!filtered.length)return;
+      const rows=[['رقم التسجيل','الاسم الكامل','التخصص','المستوى','وقت التفعيل بتوقيت نواكشوط'],...filtered.map(memberValues)];
+      const filename='UNEM-ISCAE-members-'+new Date().toISOString().slice(0,10);
+      try{
+        if(csv){
+          // Keep cells containing spreadsheet formulas inert, including after whitespace.
+          function quote(value){
+            const safe=/^[\s\u0000-\u001f]*[=+@\-＝＋＠－]/u.test(value)?"'"+value:value;
+            return '"'+safe.replace(/"/g,'""')+'"';
+          }
+          const data=rows.map(row=>row.map(quote).join(',')).join('\r\n');
+          const link=document.createElement('a');
+          link.download=filename+'.csv';
+          link.href=URL.createObjectURL(new Blob(['\ufeff',data],{type:'text/csv;charset=utf-8'}));
+          document.body.appendChild(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+        }else{
+          const book=XLSX.utils.book_new(), sheet=XLSX.utils.aoa_to_sheet(rows);
+          sheet['!cols']=[{wch:17},{wch:38},{wch:20},{wch:17},{wch:32}];
+          sheet['!autofilter']={ref:sheet['!ref']};
+          XLSX.utils.book_append_sheet(book,sheet,'المنتسبون');
+          XLSX.writeFile(book,filename+'.xlsx');
+        }
+      }catch(e){msg('membersMessage','تعذّر إنشاء الملف. جرّب صيغة التنزيل الأخرى.',true)}
+    }
+    for(const id of ['membersSpec','membersLevel','membersOrder'])$(id).onchange=filterMembers;
+    $('membersReset').onclick=()=>{$('membersSpec').value='';$('membersLevel').value='';filterMembers()};
+    $('membersPrev').onclick=()=>{if(memberPage>0){memberPage--;showMemberPage()}};
+    $('membersNext').onclick=()=>{if((memberPage+1)*pageSize<filtered.length){memberPage++;showMemberPage()}};
+    $('membersRefresh').onclick=loadDirectory;
+    $('membersDownload').onclick=()=>exportMembers(false);
+    $('membersCsv').onclick=()=>exportMembers(true);
     var cardExcelRegs=[];
     function normalizeReg(v){var x=String(v==null?'':v).trim().toUpperCase().replace(/\s+/g,'');return /^I[0-9]{5}$/.test(x)?x:''}
     function parseCardExcel(file){
@@ -226,7 +368,7 @@
     }
     $('cardExcel').onchange=function(){parseCardExcel(this.files&&this.files[0])};
     $('clearCardExcel').onclick=function(){cardExcelRegs=[];$('cardExcel').value='';$('cardExcelPreview').innerHTML='';$('importCards').disabled=true;msg('cardExcelMsg','')};
-    $('importCards').onclick=async function(){var b=this;if(!cardExcelRegs.length)return;b.disabled=true;try{var d=await rpc('student_membership_admin_set',{p_regs:cardExcelRegs,p_year:Number($('year').value),p_enabled:true});var ok=d.filter(function(x){return x.found&&x.approved}).length;var rejected=d.length-ok;msg('cardExcelMsg','تمت معالجة '+d.length+' رقماً: فُعّلت '+ok+' بطاقات لحسابات معتمدة، ورُفضت '+rejected+' أرقام غير موجودة أو غير معتمدة.');await loadMembershipStats()}catch(e){msg('cardExcelMsg',e.message||'تعذر استيراد الأرقام.',true)}finally{b.disabled=false}};
+    $('importCards').onclick=async function(){var b=this;if(!cardExcelRegs.length)return;b.disabled=true;try{var d=await rpc('student_membership_admin_set',{p_regs:cardExcelRegs,p_year:Number($('year').value),p_enabled:true});var ok=d.filter(function(x){return x.found&&x.approved}).length;var rejected=d.length-ok;msg('cardExcelMsg','تمت معالجة '+d.length+' رقماً: فُعّلت '+ok+' بطاقات لحسابات معتمدة، ورُفضت '+rejected+' أرقام غير موجودة أو غير معتمدة.');await Promise.all([loadMembershipStats(),loadDirectory()])}catch(e){msg('cardExcelMsg',e.message||'تعذر استيراد الأرقام.',true)}finally{b.disabled=false}};
 
     $('membershipRequests').addEventListener('click',e=>{
       const button=e.target.closest('[data-review]');
@@ -248,12 +390,14 @@
         const [role,grants]=await Promise.all([rpc('get_my_role',{}),rpc('get_my_supervisor_permissions',{})]);
         const root=role==='admin',cards=root||grants?.manage_cards===true,rooms=root||grants?.manage_community===true;
         if(!cards&&!rooms){access='';await adminSupabase.auth.signOut({scope:'local'});throw Error('هذا الحساب لا يملك صلاحيات الانتساب أو جدولة المجتمع.')}
-        const sections=$('app').querySelectorAll(':scope > section.card');
+        canList=cards;
+        $('memberDirectory').hidden=!cards;
+        const sections=$('app').querySelectorAll(':scope > section.card:not(#memberDirectory)');
         [root,cards,rooms,root||grants?.view_student_registrations===true,cards,cards].forEach((visible,i)=>sections[i].hidden=!visible);
         $('login').classList.add('hidden');$('app').classList.remove('hidden');
         canPublishMembership=root;
         if(root)await loadVisibility();
-        if(cards)await loadMembershipRequests();
+        if(cards)await Promise.all([loadMembershipRequests(),loadDirectory()]);
         if(!sections[3].hidden)await loadMembershipStats();
       }catch(e){msg('loginMsg',e.message||'تعذر تسجيل الدخول. تحقق من بيانات الحساب وحاول مجددًا.',true)}
       finally{btn.disabled=false}
@@ -271,7 +415,7 @@
         const d=await rpc('student_membership_admin_set',{p_regs:r,p_year:Number($('year').value),p_enabled:on});
         const ok=d.filter(x=>x.found&&x.approved).length;
         const rejected=d.length-ok;
-        msg('cardMsg','تم '+(on?'إظهار':'إخفاء')+' البطاقات لـ '+ok+' حسابات معتمدة'+(rejected?'، ورُفضت '+rejected+' أرقام غير موجودة أو غير معتمدة':'')+'.');await loadMembershipStats();
+        msg('cardMsg','تم '+(on?'إظهار':'إخفاء')+' البطاقات لـ '+ok+' حسابات معتمدة'+(rejected?'، ورُفضت '+rejected+' أرقام غير موجودة أو غير معتمدة':'')+'.');await Promise.all([loadMembershipStats(),loadDirectory()]);
       }catch(e){msg('cardMsg',e.message,true)}
     }
     $('showCards').onclick=()=>cards(true);$('hideCards').onclick=()=>cards(false);

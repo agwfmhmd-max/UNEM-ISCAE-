@@ -1,8 +1,16 @@
 // Only simulated accounts and HTTP responses. This never changes the live schedule.
+import { readFile } from 'node:fs/promises';
 import { newPage, read, suite } from './helpers.mjs';
 export default async function run() {
   const s = suite('تحكم المشرف الرئيسي في الانتساب');
-  for (const manager of [false, true]) {
+  const directory=[
+    {reg_no:'I90002',full_name:'=1+1',joined_at:'2025-01-01T10:01:00Z',studies:[{spec:'BA',level:'L2'},{spec:'FC',level:'L3'}]},
+    {reg_no:'I90001',full_name:'طالب أول',joined_at:'2025-01-01T10:02:00Z',studies:[{spec:'BA',level:'L1'}]},
+    ...Array.from({length:310},(_,i)=>({reg_no:'I'+(91000+i),full_name:'Member '+i,joined_at:'2026-01-01T00:00:00Z',studies:[{spec:'IG',level:'L3'}]}))
+  ];
+  for (const kind of ['rooms','delegate','root']) {
+    const manager=kind==='root', cards=kind!=='rooms';
+    let reads=0;
     let enabled = false, edits = 0;
     const pg = await newPage({ serviceWorkers: 'block' });
     try {
@@ -17,7 +25,8 @@ export default async function run() {
         const rpc = u.pathname.split('/').pop();
         const json = value => route.fulfill({ json: value, headers: { 'access-control-allow-origin': '*' } });
         if (rpc === 'get_my_role') return json(manager ? 'admin' : 'user');
-        if (rpc === 'get_my_supervisor_permissions') return json({ manage_cards: true, manage_platform_settings: true });
+        if (rpc === 'get_my_supervisor_permissions') return json({ manage_cards: cards, manage_community: true, manage_platform_settings: true });
+        if (rpc === 'membership_admin_directory') {reads++;return json(directory)}
         if (rpc === 'membership_visibility_set') {
           edits++;
           enabled = route.request().postDataJSON().p_enabled;
@@ -31,6 +40,40 @@ export default async function run() {
       await pg.click('#loginBtn');
       await pg.waitForSelector('#app:not(.hidden)',{timeout:5000});
       s.eq('ظهور إعداد الانتساب حسب الدور', await pg.isVisible('#membershipControls'), manager);
+      if (!cards) {
+        s.check('لا تظهر قائمة المنتسبين لمشرف المجتمع وحده',!(await pg.isVisible('#memberDirectory')) && reads===0);
+        continue;
+      }
+      await pg.waitForSelector('#membersBody tr');
+      s.eq('تحميل القائمة مرة واحدة للمخوّل',reads,1);
+      const first=()=>pg.locator('#membersBody tr:first-child td:first-child').innerText();
+      s.eq('الأسبقية عند الفتح',await first(),'I90002');
+      await pg.selectOption('#membersOrder','reg');
+      s.eq('ترتيب رقم التسجيل',await first(),'I90001');
+      await pg.selectOption('#membersLevel','L3');
+      s.eq('المستوى الإضافي يدخل ضمن التصفية',await first(),'I90002');
+      await pg.selectOption('#membersSpec','BA');
+      s.check('تطابق التخصص والمستوى في القيد نفسه',await pg.isDisabled('#membersCsv') && !(await pg.isVisible('#membersTable')));
+      await pg.selectOption('#membersSpec','FC');
+      s.eq('التخصص والمستوى معًا دون تكرار',await pg.locator('#membersBody tr').count(),1);
+      const csv=async()=>{
+        const downloaded=pg.waitForEvent('download',{timeout:5000});
+        await pg.click('#membersCsv');
+        return readFile(await (await downloaded).path(),'utf8');
+      };
+      const one=await csv();
+      s.check('الملف يطابق الفلتر ويحمي من صيغ الجداول',one.includes("'=1+1") && !one.includes('I90001') && one.split('\r\n').length===2);
+      await pg.selectOption('#membersLevel','');
+      await pg.selectOption('#membersSpec','BA');
+      s.eq('التخصص وحده',await pg.locator('#membersBody tr').count(),2);
+      await pg.click('#membersReset');
+      await pg.click('#membersNext');
+      s.eq('تصفح القائمة',await first(),'I91048');
+      const all=(await csv()).split('\r\n');
+      s.check('تنزيل جميع الصفحات دون حد 300 مع حفظ الترتيب',all.length===313 && all[1].includes('I90001') && all[312].includes('I91309'));
+      await pg.selectOption('#membersOrder','last');
+      s.eq('الأحدث أولًا',await first(),'I91309');
+      s.eq('التصفية محلية ولا تعيد تحميل القائمة',reads,1);
       if (!manager) {
         await pg.evaluate(() => document.getElementById('saveMembershipVisibility').click());
         s.eq('لا يرسل المفوض أمر تفعيل',edits,0);

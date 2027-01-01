@@ -53,12 +53,19 @@ async function notify(receipt: string, kind: "reply" | "test" | "moderators" = "
   }
   if (!res?.ok) return null;
   const targets: (StoredPushSubscription | { token: string })[] = await res.json();
+  // Only the service-only RPC can mark a single target as an authorized delivery check.
+  const probe =
+    moderators &&
+    targets.length === 1 &&
+    (targets[0] as { moderator_probe?: boolean })?.moderator_probe === true;
   const payload = moderators
     ? {
         title: "UNEM ISCAE · صوت الطالب",
-        body: "وصلت رسالة جديدة في صوت الطالب.",
+        body: probe
+          ? "إشعار تجريبي للتحقق من تنبيهات مشرفي جميع الغرف."
+          : "وصلت رسالة جديدة في صوت الطالب.",
         url: "/#voice-alerts",
-        tag: "student-voice-moderation",
+        tag: probe ? "student-voice-moderation-test" : "student-voice-moderation",
       }
     : {
         title: "UNEM ISCAE · صوت الطالب",
@@ -90,6 +97,7 @@ async function notify(receipt: string, kind: "reply" | "test" | "moderators" = "
   return {
     accepted: sent.filter((s) => s.status === "fulfilled" && s.value === "ok").length,
     attempted: sent.length,
+    ...(probe ? { probe: true } : {}),
     expired: sent.filter((s) => s.status === "fulfilled" && s.value === "gone").length,
   };
 }
@@ -112,6 +120,16 @@ export async function handleFeedback(request: Request) {
   )
     return bad();
   try {
+    if (action === "dispatch-moderation") {
+      // Fixed content only. The DB verifies and consumes the short-lived receipt.
+      // Never disclose subscription counts to a student even if they know a receipt.
+      if (typeof v.receipt !== "string" || !uuid.test(v.receipt) || Object.keys(v).length !== 2)
+        return bad();
+      const delivery = await notify(v.receipt, "moderators");
+      if (!delivery) return reply({ error: "unavailable" }, 503);
+      if (delivery.probe) return reply(delivery);
+      return reply({ ok: true });
+    }
     if (action === "dispatch-test") {
       // A two-minute single-use receipt issued by the database operator.
       // No recipient, content, endpoint or student identifier is accepted here.

@@ -128,7 +128,7 @@ export function isFcmConfigured(): boolean {
 
 export async function sendFcmNotification(
   token: string,
-  payload: { title: string; body: string; url?: string },
+  payload: { title: string; body: string; url?: string; tag?: string },
 ): Promise<"ok" | "gone" | "error"> {
   const credentials = readFcmCredentials();
   if (!credentials) return "error";
@@ -153,6 +153,11 @@ export async function sendFcmNotification(
               body: payload.body,
               url: payload.url ?? "/",
             },
+            // Android can display the moderator notification while the WebView is closed.
+            // Keep data-only delivery unchanged for the other notification types.
+            ...(payload.tag?.startsWith("student-voice-moderation")
+              ? { notification: { title: payload.title, body: payload.body } }
+              : {}),
             android: { priority: "HIGH" },
           },
         }),

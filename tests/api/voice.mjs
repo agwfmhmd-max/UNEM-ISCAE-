@@ -186,6 +186,22 @@ try {
   assert.equal((await post({ action: "ack_moderation", session, token })).status, 400);
   assert.equal((await post({ action: "ack_moderation", session, token, id: "41" })).status, 200);
   assert.equal(log.at(-1)[1].p_action, "ack_moderation");
+  const dispatch = { action: "dispatch-moderation", receipt: session };
+  assert.equal((await post({ ...dispatch, recipient: "bad" })).status, 400);
+  assert.equal((await post({ ...dispatch, receipt: "" })).status, 400);
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  targets = [{ ...sub, moderator_probe: true }];
+  assert.deepEqual(await (await post(dispatch)).json(), {
+    probe: true,
+    accepted: 1,
+    attempted: 1,
+    expired: 0,
+  });
+  assert.equal(log.at(-1)[0], "voice_moderator_delivery");
+  assert.equal(outbound.length, 5);
+  targets = [];
+  assert.deepEqual(await (await post(dispatch)).json(), { ok: true });
+  assert.equal(outbound.length, 5);
   const unsigned = new Request(signed.url, { method: "POST", body: await signed.clone().text() });
   assert.equal((await bridge(unsigned)).status, 403);
   assert.equal(

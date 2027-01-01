@@ -6,27 +6,42 @@ ADMIN_PERMISSIONS.push(
   ["manage_footer", "تغيير إجراء تذييل MDA"],
 );
 
-let linkingEndpoint;
+let pendingPushBinding;
 async function linkStudentPush(endpoint) {
-  try {
-    if (!endpoint || !supabaseClient || linkingEndpoint === endpoint) return;
-    const student = await window.UNEM_GATE?.ready;
-    const token = localStorage.getItem("unem_community_token"),
-      session = localStorage.getItem("unem_student_session_id");
-    if (!student?.reg || !token || !session) return;
-    if (linkingEndpoint === endpoint) return;
-    linkingEndpoint = endpoint;
-    const result = await supabaseClient.rpc("portal_bind_push", {
-      p_token: token,
-      p_session: session,
-      p_channel: "web",
-      p_address: endpoint,
+  if (!endpoint || !supabaseClient) return false;
+  const student = await window.UNEM_GATE?.ready;
+  const token = localStorage.getItem("unem_community_token"),
+    session = localStorage.getItem("unem_student_session_id");
+  if (!student?.reg || !token || !session) return false;
+  if (
+    pendingPushBinding?.endpoint === endpoint &&
+    pendingPushBinding.session === session &&
+    pendingPushBinding.token === token
+  )
+    return pendingPushBinding.result;
+  const task = { endpoint, token, session };
+  pendingPushBinding = task;
+  task.result = Promise.resolve()
+    .then(async () => {
+      const { data, error } = await supabaseClient.rpc("portal_bind_push", {
+        p_token: token,
+        p_session: session,
+        p_channel: "web",
+        p_address: endpoint,
+      });
+      const linked =
+        !error &&
+        data === true &&
+        session === localStorage.getItem("unem_student_session_id") &&
+        token === localStorage.getItem("unem_community_token");
+      if (linked) window.dispatchEvent(new Event("unem:push-linked"));
+      return linked;
+    })
+    .catch(() => false)
+    .finally(() => {
+      if (pendingPushBinding === task) pendingPushBinding = undefined;
     });
-    if (result.error || result.data !== true) linkingEndpoint = undefined;
-  } catch {
-    linkingEndpoint = undefined;
-    /* The next sign-in or subscription renewal will retry. */
-  }
+  return task.result;
 }
 window.addEventListener(
   "load",

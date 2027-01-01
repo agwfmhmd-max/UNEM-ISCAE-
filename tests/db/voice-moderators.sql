@@ -10,7 +10,7 @@ begin
  insert into public.supervisor_permissions(email,manage_room_scopes) values('room-delegate@fixture.invalid',true);
  insert into public.user_roles(user_id,role) values(owner_id,'admin');
  perform set_config('request.jwt.claim.sub',owner_id::text,true);
- -- Sender, two all-room appointees, class only, general only, banned, offline, regular student.
+ -- Sender, two all-room appointees, class only, general only, banned, unlinked, regular student.
  for i in 1..8 loop
   sid:=gen_random_uuid();tok:=repeat('alert-device-',3)||i;reg:='I9890'||i;
   insert into public.student_accounts(reg_no,reg_no_norm,full_name,name_norm,spec,level,status)
@@ -37,7 +37,14 @@ begin
  insert into public.fcm_tokens(token,platform,app_id) values('alert-device-native','android','mr.unem.iscae');
  assert public.portal_bind_push(tokens[3],sessions[3],'android','alert-device-native');
  update public.community_profiles set banned=true where account=actors[6];
+ delete from public.portal_push_devices where account=actors[7];
  update public.student_sessions set logout_at=now() where account=actors[7];
+ -- A closed tab is not an explicit logout, and does not keep an interactive session alive.
+ perform public.student_gate(tokens[2],'end_session',jsonb_build_object('session_id',sessions[2]));
+ assert public.portal_account(tokens[2],sessions[2]) is null;
+ assert jsonb_array_length(public.voice_targets(actors[2]))=0;
+ assert (select count(*)=1 from public.voice_moderator_devices(actors[2]));
+ assert (select count(*)=0 from public.voice_moderator_devices(actors[7]));
  perform set_config('request.jwt.claim.sub','',true);
  set local role anon;
  res:=public.student_voice(tokens[1],sessions[1],'create',null,'note','test',null,request_id);
@@ -46,14 +53,18 @@ begin
  assert public.student_voice(tokens[1],sessions[1],'create',null,'note','test',null,request_id)=jsonb_build_object('id',first_msg::text);
  begin perform public.voice_moderator_delivery(receipt);raise exception 'target exposure';exception when insufficient_privilege then null;end;
  begin perform * from public.voice_moderator_alerts;raise exception 'table exposure';exception when insufficient_privilege then null;end;
+ begin perform public.voice_enqueue_moderator(receipt);raise exception 'anon webhook';exception when insufficient_privilege then null;end;
+ begin perform * from public.voice_moderator_devices(actors[2]);raise exception 'anon target';exception when insufficient_privilege then null;end;
+ perform public.student_gate(tokens[2],'status',jsonb_build_object('session_id',sessions[2],'device_type','phone'));
  for i in 1..8 loop
   if i=7 then continue;end if;
   res:=public.student_voice(tokens[i],sessions[i],'badge');
   if i in (2,3) then
+   assert res->>'moderator_device'='true';
    assert res->'moderation'->>'count'='1' and res->>'unread'='0',res::text;
    assert not (res->'moderation' ?| array['name','message','answer','photo','reg']);
    assert public.student_voice(tokens[i],sessions[i],'list')='[]'::jsonb;
-  else assert not res?'moderation', res::text;end if;
+  else assert not res?'moderation' and not res?'moderator_device', res::text;end if;
  end loop;
  set local role authenticated;
  begin perform public.voice_moderator_delivery(receipt);raise exception 'token exposure';exception when insufficient_privilege then null;end;
@@ -64,6 +75,7 @@ begin
  reset role;
  assert (select count(*)=3 from public.voice_moderator_alerts where message_id=first_msg);
  update public.student_sessions set logout_at=null where account=actors[7];
+ assert public.student_voice(tokens[7],sessions[7],'badge')->>'moderator_device'='false';
  assert public.student_voice(tokens[7],sessions[7],'badge')->'moderation'->>'count'='1';
  res:=public.student_voice(tokens[1],sessions[1],'create',null,'idea','next',null,gen_random_uuid());
  another:=(res->>'id')::bigint; receipt:=(res->>'moderator_receipt')::uuid;
@@ -86,5 +98,14 @@ begin
  perform public.admin_room_scopes('revoke','I98908','all',actors[8]);
  perform public.admin_room_scopes('grant','I98908','all',actors[8]);
  assert exists(select from public.voice_all_moderators() where recipient=actors[8]);
+ receipt:=gen_random_uuid();
+ insert into public.student_voice_tests(ticket_hash,account,moderator_probe)
+   values(encode(sha256(convert_to(receipt::text,'UTF8')),'hex'),actors[3],true);
+ assert public.voice_test_delivery(receipt)='[]'::jsonb;
+ res:=public.voice_moderator_delivery(receipt);
+ assert jsonb_array_length(res)=1 and res->0->>'moderator_probe'='true';
+ assert public.voice_moderator_delivery(receipt)='[]'::jsonb;
+ perform public.student_gate(tokens[3],'logout',jsonb_build_object('session_id',sessions[3]));
+ assert not exists(select from public.voice_moderator_devices(actors[3]));
 end $fixture$;
 rollback;

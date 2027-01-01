@@ -26,6 +26,7 @@ export default async function run() {
     main = false,
     hidden = false,
     moderation = null,
+    deviceState,
     staffReads = 0;
   const shell = read("src/lib/admin-page.server.ts")
     .match(/<!doctype html>[\s\S]*?<\/html>/)[0]
@@ -107,6 +108,7 @@ export default async function run() {
       }
       if (a.action === "read") inbox[0].seen_at = "2026-12-31T19:48:00Z";
       return json({
+        moderator_device: deviceState,
         moderation,
         visible: inbox.map((m) => m.id),
         unread: inbox.filter((row) => row.answer && !row.seen_at).length,
@@ -239,6 +241,7 @@ export default async function run() {
     await p.waitForSelector(".sv-message", { state: "detached" });
     eq("تحديث صندوق مفتوح بعد الحذف لدى الجميع", await p.locator(".sv-message").count(), 0);
     moderation = { count: 2, at: "2026-12-31T22:30:00Z", latest: "54" };
+    deviceState = false;
     await go("/#voice-alerts");
     await p.waitForSelector("#student-voice .sv-moderation:visible");
     check(
@@ -250,6 +253,15 @@ export default async function run() {
     await p.click(".sv-moderation button");
     await p.waitForSelector(".sv-moderation", { state: "hidden" });
     eq("إقرار تنبيه المشرف منفصل عن قراءة الرد", moderation, null);
+    eq(
+      "تفعيل إشعار الجهاز متاح للمشرف غير المرتبط",
+      await p.locator("#voice-device-enable").count(),
+      1,
+    );
+    deviceState = true;
+    await go("/student?linked");
+    await p.waitForSelector("#voice-open");
+    eq("إخفاء طلب التفعيل بعد ربط الجهاز", await p.locator("#voice-device-enable").count(), 0);
     hidden = true;
     await go("/student?hidden#feedback");
     await p.waitForFunction(

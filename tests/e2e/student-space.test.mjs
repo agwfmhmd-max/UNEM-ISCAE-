@@ -165,6 +165,14 @@ export default async function run() {
       !sessionActions.length && !(await page.evaluate(() => localStorage.getItem("unem_student"))),
     );
     s.check("لا يكفي الإعداد الافتراضي القديم لعرض الانتساب", !(await page.isVisible("#membership-top-cta")));
+    policy={admin_controlled:true,enabled:true,visible:true};
+    await page.reload();
+    await page.waitForSelector("#student-link");
+    s.check("لا يظهر الانتساب للضيف حتى عند فتحه", !(await page.evaluate(()=>window.UNEM_GATE.membershipReady)) && !(await page.isVisible("#membership-top-cta")));
+    await go("/membership");
+    await page.waitForSelector("#student-link");
+    s.check("لا يستدعي الرابط المباشر بيانات طالب للضيف", enrollments===0 && new URL(page.url()).pathname==="/");
+    policy={visible:true,enabled:true};
     await go("/community");
     await page.waitForSelector("#nlB");
     s.check(
@@ -330,6 +338,9 @@ export default async function run() {
     offline = false;
     await page.click("#retry");
     await page.waitForSelector(".grade");
+    await go("/");
+    await page.waitForSelector("#student-link");
+    s.check("يظل الإعداد القديم مخفيًا للطالب الموثق",!(await page.evaluate(()=>window.UNEM_GATE.membershipReady)));
     policy = null;
     await go("/membership");
     await page.waitForSelector("#student-link");

@@ -24,7 +24,7 @@
   if (!current() || !host) return;
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = "/voice.css?v=2027-3";
+  css.href = "/voice.css?v=2027-4";
   document.head.append(css);
   const link = document.createElement("button");
   link.hidden = true;
@@ -37,7 +37,70 @@
   else host.prepend(link);
   const french = () =>
     document.documentElement.lang === "fr" || localStorage.getItem("unem_lang") === "fr";
+  // Render only for a verified global appointee whose current device needs setup.
+  const enable = document.createElement("button");
+  enable.id = "voice-device-enable";
+  enable.type = "button";
+  function deviceLabel() {
+    enable.textContent = french()
+      ? "Activer les notifications de modération sur cet appareil"
+      : "تفعيل إشعارات الإشراف على هذا الجهاز";
+  }
+  enable.onclick = async () => {
+    if (!current() || enable.disabled) return;
+    if (!home) {
+      location.assign("/#voice-device-enable");
+      return;
+    }
+    enable.disabled = true;
+    try {
+      if (typeof nativeFcmSupported === "function" && nativeFcmSupported()) {
+        window.AndroidNotifications.requestNotificationPermission();
+        return;
+      }
+      if (!window.Notification || !navigator.serviceWorker || !window.PushManager) {
+        window.alert(
+          french()
+            ? "Utilisez un navigateur compatible ou installez le site sur votre écran d’accueil."
+            : "افتح المنصة في متصفح يدعم الإشعارات أو أضفها إلى الشاشة الرئيسية.",
+        );
+        return;
+      }
+      const permission =
+        Notification.permission === "default"
+          ? await Notification.requestPermission()
+          : Notification.permission;
+      if (permission !== "granted") {
+        window.alert(
+          french()
+            ? "Autorisez les notifications dans les réglages du site."
+            : "اسمح بالإشعارات من إعدادات الموقع في المتصفح ثم أعد المحاولة.",
+        );
+        return;
+      }
+      if (!current() || typeof subscribeToPush !== "function" || !(await subscribeToPush())) return;
+      const sw = await navigator.serviceWorker.getRegistration("/");
+      const sub = await sw?.pushManager?.getSubscription();
+      if (!current() || !sub || !(await linkStudentPush(sub.endpoint))) throw Error("binding");
+      if (typeof setPushIcon === "function") setPushIcon(true);
+      enable.remove();
+      refresh();
+    } catch {
+      if (current())
+        window.alert(
+          french()
+            ? "Connexion de l’appareil impossible. Réessayez."
+            : "تعذّر ربط هذا الجهاز بتنبيهات الإشراف. أعد المحاولة.",
+        );
+    } finally {
+      enable.disabled = false;
+    }
+  };
+  window.addEventListener("unem:push-linked", () => {
+    if (current() && enable.isConnected) refresh();
+  });
   function paint() {
+    deviceLabel();
     link.querySelector("span").textContent = french() ? "Voix étudiante" : "صوت الطالب";
     const badge = link.querySelector("strong");
     badge.hidden = !unread && !moderation;
@@ -62,6 +125,7 @@
     clearTimeout(timer);
     lang.disconnect();
     link.remove();
+    enable.remove();
     dialog?.close();
     dialog?.remove();
     dialog = null;
@@ -137,6 +201,16 @@
         )
           dialog.dispatchEvent(new CustomEvent("voice:moderation", { detail: moderation }));
         link.hidden = false;
+        if (
+          v.moderator_device === false ||
+          (v.moderator_device === true &&
+            window.Notification?.permission !== "granted" &&
+            typeof webPushSupported === "function" &&
+            webPushSupported() &&
+            !(typeof nativeFcmSupported === "function" && nativeFcmSupported()))
+        ) {
+          if (!enable.isConnected) link.after(enable);
+        } else enable.remove();
         unread = v.unread;
         paint();
         if (!unread && dialog?.open) dialog.dispatchEvent(new CustomEvent("voice:empty"));

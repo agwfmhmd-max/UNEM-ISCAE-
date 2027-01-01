@@ -378,3 +378,19 @@
 #student-voice section.sv-moderation[hidden] {
   display: none !important;
 }
+
+#voice-device-enable {
+  display: block;
+  width: 100%;
+  max-width: var(--unem-menu-max, 820px);
+  margin: 0 auto 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid #147551;
+  background: #086344;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#voice-device-enable:disabled { opacity: .7; }

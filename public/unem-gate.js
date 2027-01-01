@@ -363,6 +363,7 @@
     }
   }
   function forget() {
+    verifiedReg = null;
     // Keep the token, including on banned devices.
     ls(K_STUDENT, null);
     ls("unem_student_avatar", null);
@@ -1111,7 +1112,7 @@
       body: JSON.stringify({ p_token: token(), p_endpoint: sub.endpoint }),
     });
   }
-  var leaving = false, checking = null, lastCheck = 0;
+  var leaving = false, checking = null, lastCheck = 0, verifiedReg = null;
   var previousStudyLevels;
   function checkAccount(initial) {
     if (checking) return checking;
@@ -1147,6 +1148,7 @@
         if (!initial || previous.reg !== current.reg) { location.reload(); return null; }
         window.dispatchEvent(new CustomEvent("unem:student", { detail: current }));
       }
+      verifiedReg = current.reg;
       passed = true;
       return d;
     }).catch(function () {
@@ -1264,10 +1266,16 @@
   if (!IS_LOGIN) setInterval(refresh, 55000 + Math.random() * 10000);
   // Hide by default, including old databases with a seeded enabled=true row.
   var isMembership = /^\/membership\/?$/.test(location.pathname);
+  // The existing status check must validate this device before showing enrollment.
+  api.ready = Promise.resolve(start());
   if (IS_APP || isMembership || IS_COMMUNITY) {
+    function verifiedStudent() {
+      return !leaving && !!verifiedReg && cached()?.reg === verifiedReg;
+    }
     var tick, deadline, version = 0;
     api.membershipVisible = false;
     function showMembership(visible) {
+      visible = visible === true && verifiedStudent();
       var changed = api.membershipVisible !== visible;
       api.membershipVisible = visible;
       var link = document.getElementById("membership-top-cta");
@@ -1279,7 +1287,15 @@
       if (changed) window.dispatchEvent(new CustomEvent("unem:membership", {detail: visible}));
     }
     async function readMembership() {
-      var seq = ++version, controller = new AbortController();
+      var seq = ++version;
+      await (checking || api.ready);
+      if (seq !== version) return api.membershipVisible;
+      if (!verifiedStudent()) {
+        showMembership(false);
+        if (isMembership && !leaving && (api.guest() || cached() || ls(K_STAFF))) location.replace("/");
+        return false;
+      }
+      var controller = new AbortController();
       var timeout = setTimeout(function () { controller.abort(); }, 6500);
       var visible = false, delay = 90000 + Math.random() * 30000, closeIn = 0;
       clearTimeout(tick);
@@ -1302,6 +1318,7 @@
       finally { clearTimeout(timeout); }
       if (seq !== version) return api.membershipVisible;
       clearTimeout(deadline);
+      visible = visible && verifiedStudent();
       showMembership(visible);
       if (isMembership && !visible) {
         location.replace("/");
@@ -1317,22 +1334,29 @@
       return visible;
     }
     api.membershipReady = readMembership();
+    function resetMembership() {
+      ++version;
+      clearTimeout(tick);
+      clearTimeout(deadline);
+      showMembership(false);
+    }
+    window.addEventListener("unem:student", function (e) { if (!e.detail) resetMembership(); });
     document.addEventListener("DOMContentLoaded", function () { showMembership(api.membershipVisible); });
     function refreshMembership() {
       if (document.hidden) { clearTimeout(tick); return; }
       readMembership();
     }
     window.addEventListener("storage", function (e) {
+      if (e.key === K_STUDENT || e.key === K_TOKEN || e.key === null) {
+        if (!verifiedStudent() || e.key === K_TOKEN) resetMembership();
+      }
       if (e.key === "unem_membership_change") {
         showMembership(false);
         refreshMembership();
       }
     });
     window.addEventListener("pageshow", function (e) { if (e.persisted) refreshMembership(); });
-    window.addEventListener("pagehide", function () { ++version; clearTimeout(tick); showMembership(false); });
+    window.addEventListener("pagehide", resetMembership);
     document.addEventListener("visibilitychange", refreshMembership);
   }
-  api.ready = isMembership
-    ? api.membershipReady.then(function (open) { return open ? start() : null; })
-    : Promise.resolve(start());
 })();
