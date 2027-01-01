@@ -27,6 +27,8 @@ export default async function run(){
         if(name==='student_admin'&&action==='stats')return {data:{accounts:{},roster:[],level_totals:{students:1,dual:1,by_level:[{key:'L2',count:1},{key:'L3',count:1}]}}};
         if(name==='student_admin'&&action==='list')return {data:[{reg_no:'I93250',full_name:'Test Student',status:'approved',spec:'BA',level:'L3',enrollments}]};
         if(name==='student_owner'&&action==='create')return {data:{ok:true,merged_level:true,enrollments}};
+        if(window.issues&&(name==='student_roster_finish_levels'||action==='finish'&&args.report_conflicts))
+          return {data:{error:'roster_identity_conflict',issues:window.issues}};
         if(name==='student_roster_replace_admin'&&action==='begin')return {data:{upload_id:args.level,mode:window.legacyServer?undefined:'append'}};
         if(name==='student_roster_replace_admin'&&action==='finish')return {data:{added_students:0,existing_students:1}};
         if(name==='student_roster_finish_levels')return {data:enrollments.map(e=>({...e,added_students:1,existing_students:0}))};
@@ -60,7 +62,32 @@ export default async function run(){
     s.eq('بقاء الرفع التقليدي بلائحة واحدة',await pg.evaluate(()=>window.captured.filter(r=>r.action==='finish').map(r=>r.args.upload_id)),['L1']);
     const summary=await pg.innerText('#st-res');
     s.check('إعادة الرفع تعرض عدد المسجلين مسبقًا',summary.includes('أُضيف إلى اللائحة 0')&&summary.includes('مسجّلون سابقًا في اللائحة 1'));
-    await pg.evaluate(()=>{window.legacyServer=true;window.captured=[]});
+    await pg.evaluate(()=>{window.issues=[
+      {reg:'I93250',name_conflict:true,entries:[
+        {source:'upload',name:'<b>New name</b>',spec:'BA',level:'L1'},
+        {source:'roster',name:'Roster Student',spec:'BA',level:'L2'},
+        {source:'account',name:'Account Student',spec:'BA',level:'L2'}]},
+      {reg:'I93251',level_conflict:true,entries:[
+        {source:'upload',name:'One Student',spec:'BA',level:'L1'},
+        {source:'roster',name:'One Student',spec:'FC',level:'L1'}]}
+    ]});
+    await choose();
+    await pg.waitForSelector('#st-save:enabled');
+    await pg.click('#st-save');
+    await pg.waitForSelector('#st-roster-conflicts');
+    const issues=await pg.innerText('#st-roster-conflicts');
+    s.check('تظهر كل الأرقام والأسماء ومصادرها وتخصصا المستوى نفسه',
+      ['I93250','I93251','Roster Student','Account Student','<b>New name</b>','الملف المرفوع','اللائحة المحفوظة','حساب الطالب','BA · L1','FC · L1','لم تُحفظ أي تغييرات'].every(v=>issues.includes(v)));
+    s.eq('التعارضات نصوص آمنة ولا تظهر رسالة نجاح',await pg.locator('#st-roster-conflicts b,#st-res .success').count(),0);
+    await pg.waitForSelector('#st-save:enabled');
+    await pg.evaluate(()=>{window.table=[['Nom','Matricule','Niveau','Filière'],['A Student','I93250','L2','BA'],['Other Name','I93250','L3','BA']];window.captured=[]});
+    await choose();
+    await pg.waitForSelector('#st-save:enabled');
+    await pg.click('#st-save');
+    await pg.waitForSelector('#st-roster-conflicts');
+    await pg.waitForSelector('#st-save:enabled');
+    s.eq('الإبلاغ عند تعدد اللوائح وإلغاء الدفعتين',await pg.evaluate(()=>window.captured.filter(c=>c.action==='abort').length),2);
+    await pg.evaluate(()=>{window.table=[['Nom','Matricule'],['Test Student','I93250']];window.issues=null;window.legacyServer=true;window.captured=[]});
     await choose();
     await pg.waitForSelector('#st-save:enabled');
     await pg.click('#st-save');

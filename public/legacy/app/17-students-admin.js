@@ -13,7 +13,7 @@ function rpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline
 function rosterUploadRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_roster_replace_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
 function sessionRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_session_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
 function deviceRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_device_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
-function errMsg(e){var m=String((e&&e.message)||e);if(/roster_identity_conflict|duplicate_name_conflict/.test(m))return 'يوجد رقم تسجيل مرتبط باسمين مختلفين. راجع اللوائح ثم أعد المحاولة. لم تُحفظ أي تغييرات.';if(/expired_academic_year|incomplete_upload/.test(m))return 'لم يكتمل رفع اللوائح للسنة الحالية. أعد رفعها.';if(/student_admin|student_roster_replace_admin|student_session_admin|schema cache|PGRST202/.test(m))return 'يلزم تحديث دوال تسجيل الطلاب في Supabase قبل المتابعة.';if(/forbidden/.test(m))return 'ليست لديك الصلاحية الممنوحة لهذه العملية.';if(/bad_reg_format/.test(m))return 'يوجد رقم تسجيل غير صالح في اللائحة؛ يجب أن يكون بالشكل Ixxxxx (حرف I وخمسة أرقام).';return m}
+function errMsg(e){var m=String((e&&e.message)||e);if(/roster_identity_conflict|duplicate_name_conflict/.test(m))return 'يوجد رقم تسجيل مرتبط باسمين مختلفين. راجع اللوائح ثم أعد المحاولة. لم تُحفظ أي تغييرات.';if(/roster_level_conflict/.test(m))return 'لا يمكن تسجيل الطالب في تخصصين في المستوى نفسه.';if(/expired_academic_year|incomplete_upload/.test(m))return 'لم يكتمل رفع اللوائح للسنة الحالية. أعد رفعها.';if(/student_admin|student_roster_replace_admin|student_session_admin|schema cache|PGRST202/.test(m))return 'يلزم تحديث دوال تسجيل الطلاب في Supabase قبل المتابعة.';if(/forbidden/.test(m))return 'ليست لديك الصلاحية الممنوحة لهذه العملية.';if(/bad_reg_format/.test(m))return 'يوجد رقم تسجيل غير صالح في اللائحة؛ يجب أن يكون بالشكل Ixxxxx (حرف I وخمسة أرقام).';return m}
 function $(id){return document.getElementById(id)}
 function fmt(d){try{return new Date(d).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'})}catch(e){return ''}}
 function canManageStudentRecords(){return typeof hasPermission==='function'&&hasPermission('manage_students')}
@@ -35,7 +35,7 @@ window.renderStudentsAdmin=async function(){
   st.parsed=null;
   var canManage=canManageStudentRecords();
   c.innerHTML=(canManage?'<div class="admin-page-box" id="st-import"><h3>📥 رفع لائحة الطلاب (Excel أو PDF)</h3>'+
-  '<p>اختر التخصص والمستوى ثم ارفع ملف Excel أو PDF يحتوي على عمودين: <b>اسم الطالب</b> و<b>رقم التسجيل</b>. يمكنك رفع عدة ملفات PDF دفعة واحدة (مثل لوائح المجموعات الرسمية)، ويُحدَّد التخصص والمستوى تلقائياً إن ذُكرا في رأس الملف. السنة الدراسية تبدأ تلقائياً في 1 سبتمبر: يرتقي كل الطلاب مستوى واحداً مع كل سنة جديدة حتى يصبحوا خريجين في غرفة دفعتهم (UNEM ISCAE Sortants Promo N). <b>يضيف الرفع التسجيلات الجديدة فقط.</b> يبقى كل طالب مسجّلًا حتى لو لم يرد اسمه في الملف الجديد. يمكنك رفع الملف نفسه مجددًا دون تكرار التسجيل. عند تكرار رقم التسجيل والاسم في مستوى آخر يُضاف المستوى إلى الحساب نفسه. يُحتسب الطالب مرة في كل مستوى ومرة واحدة في الإجمالي، وتظهر له غرف كل مستوى وجدوله. لرفع مستويين في ملف Excel واحد أضف عمود «المستوى» (L1، L2، L3، M1 أو M2)، ويمكنك إضافة عمود «التخصص» برمزه. لتسجيل الخريجين اختر «Sortants» ثم رقم الدفعة. الطالب الموجود في اللائحة يدخل مباشرة، وغير الموجود يظهر كحساب جديد للمراجعة.</p>'+
+  '<p>اختر التخصص والمستوى ثم ارفع ملف Excel أو PDF يحتوي على عمودين: <b>اسم الطالب</b> و<b>رقم التسجيل</b>. يمكنك رفع عدة ملفات PDF دفعة واحدة (مثل لوائح المجموعات الرسمية)، ويُحدَّد التخصص والمستوى تلقائياً إن ذُكرا في رأس الملف. السنة الدراسية تبدأ تلقائياً في 1 سبتمبر: يرتقي كل الطلاب مستوى واحداً مع كل سنة جديدة حتى يصبحوا خريجين في غرفة دفعتهم (UNEM ISCAE Sortants Promo N). <b>يضيف الرفع التسجيلات الجديدة فقط.</b> يبقى كل طالب مسجّلًا حتى لو لم يرد اسمه في الملف الجديد. يمكنك رفع الملف نفسه مجددًا دون تكرار التسجيل. إذا ارتبط رقم واحد بأسماء مختلفة أو بتخصصين في المستوى نفسه، تظهر التفاصيل للمراجعة قبل حفظ أي تغيير. عند تكرار رقم التسجيل والاسم في مستوى آخر يُضاف المستوى إلى الحساب نفسه. يُحتسب الطالب مرة في كل مستوى ومرة واحدة في الإجمالي، وتظهر له غرف كل مستوى وجدوله. لرفع مستويين في ملف Excel واحد أضف عمود «المستوى» (L1، L2، L3، M1 أو M2)، ويمكنك إضافة عمود «التخصص» برمزه. لتسجيل الخريجين اختر «Sortants» ثم رقم الدفعة. الطالب الموجود في اللائحة يدخل مباشرة، وغير الموجود يظهر كحساب جديد للمراجعة.</p>'+
   '<div class="wa-admin-row" style="grid-template-columns:1fr"><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+
   '<select id="st-spec" onchange="stSpecChange()">'+specOpts('BA')+'</select><select id="st-level" onchange="stLevelChange()">'+lvlOptsImport('BA','L1')+'</select><input id="st-promo" type="number" min="1" max="99" placeholder="رقم الدفعة Promo" style="display:none">'+
   '<input id="st-file" type="file" multiple accept=".xlsx,.xls,.csv,.pdf,application/pdf" onchange="stFile(this)"></div><div id="st-prev" style="margin-top:10px"></div></div></div>':'')+
@@ -287,6 +287,60 @@ function previewParsed(){
    '<div id="st-res" role="status" style="margin-top:10px"></div>';
 }
 window.stSwap=function(){if(!st.parsed||st.parsed.busy)return;st.parsed.rows=st.parsed.rows.map(r=>({...r,n:r.r,r:r.n}));previewParsed()};
+function checkRosterReply(result){
+  if(!result||!result.error)return result;
+  var error=new Error(result.message||result.error);
+  if(Array.isArray(result.issues)&&result.issues.length)error.rosterIssues=result.issues;
+  throw error;
+}
+function showRosterIssues(box,issues){
+  function node(tag,value){
+    var el=document.createElement(tag);
+    if(value!=null)el.textContent=String(value);
+    return el;
+  }
+  var panel=node('div');
+  panel.className='status-msg error';
+  panel.id='st-roster-conflicts';
+  panel.dir='rtl';
+  panel.tabIndex=-1;
+  panel.style.cssText='display:block;text-align:start;white-space:normal;overflow-wrap:anywhere;line-height:1.7';
+  panel.append(node('strong','لم تُحفظ أي تغييرات. عدد أرقام التسجيل المتعارضة '+issues.length),
+    node('div','راجع الأسماء والتخصصات أدناه، ثم صحّح البيانات وأعد رفع الملف.'));
+  var list=node('div');
+  list.style.cssText='max-height:55vh;overflow:auto;margin-top:8px;overscroll-behavior:contain';
+  issues.forEach(function(issue){
+    var card=node('section');
+    card.style.cssText='margin:0 0 8px;padding:12px;border:1px solid #fecaca;background:#fff;border-radius:12px;color:#24352e';
+    var heading=node('strong','رقم التسجيل ');
+    var number=node('bdi',issue.reg);
+    number.dir='ltr';
+    heading.append(number);
+    card.append(heading);
+    var reason=node('div');
+    reason.style.cssText='color:#991b1b;font-weight:700';
+    if(issue.name_conflict)reason.append(node('div','هذا الرقم مرتبط بأسماء مختلفة.'));
+    if(issue.level_conflict)reason.append(node('div','لا يمكن تسجيل الطالب في تخصصين في المستوى نفسه.'));
+    card.append(reason);
+    (issue.entries||[]).forEach(function(entry){
+      var line=node('div');
+      line.style.cssText='padding-top:6px;margin-top:6px;border-top:1px solid #e2e8e6';
+      var source=entry.source==='upload'?'الملف المرفوع':entry.source==='account'?'حساب الطالب':'اللائحة المحفوظة';
+      var group=[SL[entry.spec]||entry.spec,entry.promo?'Promo '+entry.promo:entry.level].filter(Boolean).join(' · ');
+      var meta=node('div',source);
+      meta.style.cssText='color:#52645b;font-size:.88em';
+      if(group){var scope=node('bdi',group);scope.dir='ltr';meta.append(' · ',scope)}
+      var name=node('bdi',entry.name);name.dir='auto';
+      line.append(meta,name);
+      card.append(line);
+    });
+    list.append(card);
+  });
+  panel.append(list);
+  box.replaceChildren(panel);
+  panel.focus({preventScroll:true});
+  panel.scrollIntoView({block:'nearest'});
+}
 window.stSave=async function(){
   var p=st.parsed;if(!p||p.busy)return;
   var data=groupRoster(p),res=$('st-res'),promo=$('st-level').value==='S'?parseInt($('st-promo').value,10):null;
@@ -309,13 +363,12 @@ window.stSave=async function(){
     }
     var results;
     if(uploads.length===1){
-      var result=await rosterUploadRpc('finish',{upload_id:uploads[0]});
-      if(result&&result.error)throw Error(result.message||result.error);
+      var result=checkRosterReply(await rosterUploadRpc('finish',{upload_id:uploads[0],report_conflicts:true}));
       results=[{...result,spec:data.groups[0].spec,level:data.groups[0].level}];
     }else{
       var reply=await supabaseClient.rpc('student_roster_finish_levels',{p_uploads:uploads});
       if(reply.error)throw reply.error;
-      results=reply.data;
+      results=checkRosterReply(reply.data);
     }
     uploads=[];
     res.innerHTML='<div class="status-msg success" style="display:block">✅ تم الحفظ دون حذف أي طالب. عدد الطلاب في الملف دون تكرار '+data.students+
@@ -327,8 +380,9 @@ window.stSave=async function(){
         ' · مستويات إضافية '+Number(x.extra_levels||0)+' · اعتماد تلقائي '+Number(x.auto_approved||0)).join('')+'</div>';
     st.parsed=null;$('st-file').value='';loadStats();loadList();
   }catch(e){
+    if(e.rosterIssues)showRosterIssues(res,e.rosterIssues);
+    else res.innerHTML='<div class="status-msg error" style="display:block">❌ '+h(errMsg(e))+'</div>';
     for(var id of uploads)try{await rosterUploadRpc('abort',{upload_id:id})}catch(ignore){}
-    res.innerHTML='<div class="status-msg error" style="display:block">❌ '+h(errMsg(e))+'</div>';
   }finally{p.busy=false;controls.forEach(el=>el.disabled=false);if(!st.parsed){controls[1].disabled=true;controls[2].disabled=true}}
 };
 
