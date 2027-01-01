@@ -1303,10 +1303,13 @@
         var r = await fetch(SB_URL + "/rest/v1/rpc/membership_visibility", {
           method: "POST", credentials: "omit", cache: "no-store", signal: controller.signal,
           headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" },
-          body: "{}"
+          body: JSON.stringify({p_token:ls(K_TOKEN)})
         });
         var info = r.ok && await r.json();
-        if (info && info.admin_controlled === true && info.enabled === true) {
+        // A validated personal card remains accessible outside the application window.
+        if (info && info.card_access === true) {
+          visible = true;
+        } else if (info && info.admin_controlled === true && info.enabled === true) {
           var now = Date.parse(info.server_now);
           var from = info.show_at == null ? -Infinity : Date.parse(info.show_at);
           var until = info.hide_at == null ? Infinity : Date.parse(info.hide_at);
@@ -1326,8 +1329,9 @@
       }
       if (closeIn && closeIn <= 2147483647) {
         deadline = setTimeout(function () {
+          // The student may have completed enrollment since the last schedule read.
           showMembership(false);
-          if (isMembership) location.replace("/");
+          readMembership();
         }, closeIn);
       }
       if (!document.hidden) tick = setTimeout(readMembership, delay);

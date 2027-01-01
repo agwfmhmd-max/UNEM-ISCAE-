@@ -60,14 +60,14 @@
 
     <section id="app" class="hidden">
       <section class="card" id="membershipControls" hidden>
-        <h2>إظهار الانتساب للطلبة</h2>
-        <p class="small">يختار المشرف الرئيسي إتاحة الانتساب للطلبة المسجّلين دخولهم، ويمكنه تحديد موعد لفتح الانتساب وإغلاقه.</p>
+        <h2>استقبال طلبات الانتساب</h2>
+        <p class="small">يحدّد المشرف الرئيسي متى تظهر طلبات الانتساب الجديدة للطلبة المسجّلين دخولهم. تبقى البطاقة متاحة للمنتسبين حتى عند إغلاق الطلبات.</p>
         <div class="grid">
           <div class="field"><label for="membershipEnabled">الحالة</label><select id="membershipEnabled" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:12px;font:inherit"><option value="false">مخفي</option><option value="true">ظاهر</option></select></div>
           <div class="field"><label for="membershipShowAt">تاريخ الظهور</label><input id="membershipShowAt" type="datetime-local"></div>
           <div class="field"><label for="membershipHideAt">تاريخ الإخفاء</label><input id="membershipHideAt" type="datetime-local"></div>
         </div>
-        <div class="row"><button class="btn" id="saveMembershipVisibility" type="button">حفظ تحكم زر الانتساب</button></div>
+        <div class="row"><button class="btn" id="saveMembershipVisibility" type="button">حفظ إعدادات استقبال الطلبات</button></div>
         <div id="membershipVisibilityMsg" aria-live="polite"></div>
       </section>
 
@@ -97,9 +97,18 @@
             <option value="reg">رقم التسجيل • تصاعدي</option><option value="regDesc">رقم التسجيل • تنازلي</option>
           </select></div>
         </div>
+        <div class="field" style="margin-top:14px">
+          <label for="membersColumns">الأعمدة المراد تنزيلها</label>
+          <select id="membersColumns">
+            <option value="2">رقم التسجيل والاسم فقط</option>
+            <option value="4" selected>رقم التسجيل والاسم والتخصص والمستوى</option>
+            <option value="5">جميع الأعمدة مع وقت التفعيل</option>
+          </select>
+        </div>
         <div class="row">
           <button type="button" class="btn alt" id="membersReset">عرض الكل</button>
-          <button type="button" class="btn" id="membersDownload" disabled>تنزيل القائمة Excel</button>
+          <button type="button" class="btn" id="membersPdf" disabled>تنزيل PDF</button>
+          <button type="button" class="btn alt" id="membersDownload" disabled>تنزيل Excel</button>
           <button type="button" class="btn alt" id="membersCsv" disabled>تنزيل CSV</button>
         </div>
         <p id="membersSummary" role="status"></p>
@@ -152,6 +161,7 @@
     </section>
   </main>
 
+  <script defer src="/legacy/membership-pdf.js?v=7139df2784"></script>
   <script>
     const SUPABASE_URL='https://cbaswqaufawdsvadizyi.supabase.co';
     const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiYXN3cWF1ZmF3ZHN2YWRpenlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4Mzg1MTQsImV4cCI6MjA5MzQxNDUxNH0.tv-u05JTkUFFkdYgR4gUyRb0TZKtDEwEwRQLRQSljHU';
@@ -183,7 +193,7 @@
       $('membershipEnabled').value=String(d.enabled===true);
       $('membershipShowAt').value=localDate(d.show_at);
       $('membershipHideAt').value=localDate(d.hide_at);
-      msg('membershipVisibilityMsg',d.visible?'الانتساب ظاهر الآن للطلبة المسجّلين دخولهم.':'الانتساب مخفي حاليًا.');
+      msg('membershipVisibilityMsg',d.visible?'استقبال طلبات الانتساب مفتوح الآن.':'استقبال الطلبات مغلق حاليًا. تبقى بطاقات المنتسبين متاحة.');
     }
     async function loadVisibility(){
       $('saveMembershipVisibility').disabled=true;
@@ -272,6 +282,7 @@
       $('membersNext').disabled=offset+pageSize>=n;
       $('membersDownload').disabled=!n || !window.XLSX;
       $('membersCsv').disabled=!n;
+      $('membersPdf').disabled=!n || preparingPdf;
       const range=n>pageSize?' · المعروض '+(offset+1)+' إلى '+Math.min(offset+pageSize,n):'';
       $('membersSummary').textContent=n?'المنتسبون المطابقون '+n+' من '+directory.length+range:'لا يوجد منتسبون مطابقون.';
     }
@@ -321,9 +332,39 @@
         msg('membersMessage','تعذّر تحميل قائمة المنتسبين. تحقّق من صلاحية إدارة البطاقات ثم أعد المحاولة.',true);
       }finally{if(version===listVersion)$('membersRefresh').disabled=false}
     }
+    let preparingPdf=false;
+    function memberExportRows(){
+      const count=Number($('membersColumns').value);
+      const header=['رقم التسجيل','الاسم الكامل','التخصص','المستوى','وقت التفعيل بتوقيت نواكشوط'];
+      return [header.slice(0,count),...filtered.map(item=>memberValues(item).slice(0,count))];
+    }
+    async function exportMemberPdf(){
+      if(preparingPdf||!canList||!filtered.length)return;
+      const button=$('membersPdf'), rows=memberExportRows(), version=listVersion;
+      preparingPdf=true;
+      button.disabled=true;
+      button.textContent='جارٍ تجهيز الملف…';
+      try{
+        const pdf=await window.UNEMMemberPDF(rows,(page,total)=>{
+          button.textContent='جارٍ التجهيز '+page+' / '+total;
+        });
+        if(!canList||version!==listVersion)return;
+        const link=document.createElement('a');
+        link.download='UNEM-ISCAE-members-'+new Date().toISOString().slice(0,10)+'.pdf';
+        link.href=URL.createObjectURL(pdf);
+        document.body.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      }catch(e){msg('membersMessage','تعذّر إنشاء ملف PDF. حدّث الصفحة ثم أعد المحاولة.',true)}
+      finally{
+        preparingPdf=false;
+        button.textContent='تنزيل PDF';
+        button.disabled=!filtered.length;
+      }
+    }
+    $('membersPdf').onclick=exportMemberPdf;
     function exportMembers(csv){
       if(!canList||!filtered.length)return;
-      const rows=[['رقم التسجيل','الاسم الكامل','التخصص','المستوى','وقت التفعيل بتوقيت نواكشوط'],...filtered.map(memberValues)];
+      const rows=memberExportRows();
       const filename='UNEM-ISCAE-members-'+new Date().toISOString().slice(0,10);
       try{
         if(csv){

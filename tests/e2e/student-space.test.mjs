@@ -75,10 +75,12 @@ export default async function run() {
       r.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } });
     if (u.pathname.endsWith("/rpc/membership_visibility")) {
       if (policy === null) return r.abort();
+      if (policy.card_access && r.request().postDataJSON().p_token!==token) return json({visible:false});
       return json({ server_now: new Date().toISOString(), ...policy });
     }
     if (u.pathname.endsWith("/rpc/student_membership")) {
       enrollments++;
+      if(policy?.card_access)return json({approved:true,card_enabled:true,card_code:"UNEM-ISCAE-2026-0050",token:"TESTMEMBER123456",full_name:account.name,reg_no:account.reg,spec:"BA",level:"L3",academic_year:2026,phone:null,enrollment_status:"approved"});
       return json({approved:true, full_name:account.name, reg_no:account.reg, spec:"BA", level:"L3", academic_year:2026, enrollment_status:"not_requested"});
     }
     if(u.pathname.endsWith("/rpc/student_study_status")){
@@ -355,6 +357,26 @@ export default async function run() {
     await page.evaluate(()=>window.dispatchEvent(new StorageEvent("storage",{key:"unem_membership_change"})));
     await page.waitForSelector("#student-link");
     s.check("إخفاء الانتساب يسحب الصفحة المفتوحة", !(await page.isVisible("#membership-top-cta")));
+    policy={admin_controlled:true,enabled:false,visible:false,card_access:true};
+    await page.reload();
+    await page.waitForSelector("#membership-top-cta",{state:"visible"});
+    await page.click("#membership-top-cta");
+    await page.waitForSelector("#downloadMembershipCard",{state:"visible"});
+    await page.waitForFunction(()=>typeof document.querySelector("#downloadMembershipCard")?.onclick==="function");
+    s.check("بطاقة المنتسب جاهزة عند إغلاق الطلبات وقبل إدخال الهاتف",await page.isVisible("#formBox")&&!(await page.isVisible("#requestBox")));
+    s.check("رسالة ترحيب بهوية الاتحاد",(await page.innerText("#state")).includes("UNEM ISCAE") && !(await page.innerText("#state")).includes("معلوماتك محفوظة"));
+    const download=page.waitForEvent("download");
+    await page.click("#downloadMembershipCard");
+    s.check("تنزيل صورة البطاقة متاح دون طلب جديد",(await download).suggestedFilename().endsWith(".png"));
+    const firstWelcome=await page.innerText("#state");
+    await page.click("#languageToggle");
+    const welcomes=[firstWelcome,await page.innerText("#state")];
+    s.check("الترحيب بالعربية والفرنسية",welcomes.some(v=>v.includes("Bienvenue")) && welcomes.some(v=>v.includes("الاتحاد الوطني لطلبة موريتانيا")));
+    await page.click("#languageToggle");
+    policy={admin_controlled:true,enabled:false,visible:false,card_access:false};
+    await page.evaluate(()=>window.dispatchEvent(new StorageEvent("storage",{key:"unem_membership_change"})));
+    await page.waitForSelector("#student-link");
+    s.check("سحب حق البطاقة يعيد إخفاء الصفحة",!(await page.isVisible("#membership-top-cta")));
     await go("/student");
     await page.waitForSelector(".grade");
     await page.click("#logout");

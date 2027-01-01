@@ -18,6 +18,8 @@ export default async function run() {
         const u = new URL(route.request().url());
         if (u.origin === 'http://localhost' && u.pathname === '/membership-admin')
           return route.fulfill({ contentType: 'text/html', body: read('src/legacy/membership-admin.html') });
+        if (u.pathname === '/legacy/membership-pdf.js')
+          return route.fulfill({contentType:'application/javascript',body:read('public/legacy/membership-pdf.js')});
         if (u.href.includes('supabase-js'))
           return route.fulfill({ contentType: 'application/javascript', body:
             "window.supabase={createClient:()=>({auth:{signInWithPassword:async()=>({data:{session:{access_token:'local-test'}}})}})}" });
@@ -61,6 +63,19 @@ export default async function run() {
         await pg.click('#membersCsv');
         return readFile(await (await downloaded).path(),'utf8');
       };
+      const pdf=async()=>{
+        const downloaded=pg.waitForEvent('download',{timeout:20000});
+        await pg.click('#membersPdf');
+        const file=await downloaded;
+        const raw=await readFile(await file.path(),'latin1');
+        s.check('تنزيل ملف PDF سليم',file.suggestedFilename().endsWith('.pdf') && raw.startsWith('%PDF-') && raw.endsWith('%%EOF\n'));
+        return [...raw.matchAll(/ActualText <FEFF([a-f0-9]+)>/gi)].map(m=>Buffer.from(m[1],'hex').swap16().toString('utf16le'));
+      };
+      await pg.selectOption('#membersColumns','2');
+      const minimal=await pdf();
+      s.eq('تنزيل التقرير المختصر للمطابقين فقط',minimal,['رقم التسجيل','الاسم الكامل','I90002','=1+1']);
+      s.check('الملف المختصر لا يحتوي على التخصص أو المستوى',!(await csv()).includes('BA / FC'));
+      await pg.selectOption('#membersColumns','4');
       const one=await csv();
       s.check('الملف يطابق الفلتر ويحمي من صيغ الجداول',one.includes("'=1+1") && !one.includes('I90001') && one.split('\r\n').length===2);
       await pg.selectOption('#membersLevel','');
@@ -71,6 +86,14 @@ export default async function run() {
       s.eq('تصفح القائمة',await first(),'I91048');
       const all=(await csv()).split('\r\n');
       s.check('تنزيل جميع الصفحات دون حد 300 مع حفظ الترتيب',all.length===313 && all[1].includes('I90001') && all[312].includes('I91309'));
+      if(manager){
+        const expanded=await pdf();
+        const ids=expanded.filter(v=>/^I[0-9]+$/.test(v));
+        s.check('تقرير متعدد الصفحات يشمل كل النتائج المرتبة',ids.length===312&&new Set(ids).size===312&&ids[0]==='I90001'&&ids[311]==='I91309');
+        s.check('إدراج المستوى والتخصص دون وقت التفعيل',expanded.includes('BA / FC')&&expanded.includes('L2 / L3')&&!expanded.some(x=>x.includes('2025-')));
+        await pg.selectOption('#membersColumns','5');
+        s.check('إبقاء التصدير الكامل مع التوقيت',(await csv()).includes('2025-01-01 10:01:00'));
+      }
       await pg.selectOption('#membersOrder','last');
       s.eq('الأحدث أولًا',await first(),'I91309');
       s.eq('التصفية محلية ولا تعيد تحميل القائمة',reads,1);
