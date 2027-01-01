@@ -3,27 +3,36 @@
       if ('serviceWorker' in navigator) {
         const __unemSwBoot = () => {
           navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(reg => {
+            if (!reg) return; // Registration can be unavailable in restricted browsing contexts.
             console.log('SW Registered');
             
-            // 1. فحص التحديث فور تشغيل التطبيق المثبت
-            reg.update();
-
-            // 2. فحص التحديث عند عودة الطالب للتطبيق (App Focus)
-            window.addEventListener('focus', () => {
-                reg.update();
-            });
-
-            // 3. فحص التحديث عند ظهور شاشة التطبيق
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') {
-                    reg.update();
+            // A focus change often fires both events. Share one update check per
+            // interval across tabs, and let registration handle the first installation.
+            const period = 15 * 60 * 1000;
+            const checkKey = 'unem_sw_checked_at';
+            let lastCheck = 0;
+            async function checkWorker() {
+                if (document.hidden || navigator.onLine === false) return;
+                const now = Date.now();
+                try {
+                    const other = Number(localStorage.getItem(checkKey));
+                    if (other > lastCheck && other <= now) lastCheck = other;
+                } catch {}
+                if (lastCheck && now >= lastCheck && now - lastCheck < period) return;
+                lastCheck = now;
+                try { localStorage.setItem(checkKey, String(now)); } catch {}
+                if (reg.installing || !reg.active) return;
+                try {
+                    await reg.update();
+                } catch {
+                    lastCheck = 0;
+                    try { if (localStorage.getItem(checkKey) === String(now)) localStorage.removeItem(checkKey); } catch {}
                 }
-            });
-
-            // 4. فحص صامت كل 15 دقيقة (لتوفير بطارية الطلاب وبيانات الإنترنت)
-            setInterval(() => {
-                reg.update();
-            }, 15 * 60 * 1000);
+            }
+            window.addEventListener('focus', checkWorker);
+            document.addEventListener('visibilitychange', checkWorker);
+            setInterval(checkWorker, period);
+            checkWorker();
 
             const readWorkerCacheName = worker => new Promise(resolve => {
               if (!worker) { resolve(null); return; }

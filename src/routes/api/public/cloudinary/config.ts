@@ -11,7 +11,10 @@ export const Route = createFileRoute("/api/public/cloudinary/config")({
       GET: () => {
         const env = readCloudinaryEnv();
         if (!env) return json({ cloudName: null }, 200);
-        return json({ cloudName: env.cloudName });
+        const response = json({ cloudName: env.cloudName });
+        response.headers.set("Cache-Control", "public, max-age=300");
+        response.headers.set("Vercel-CDN-Cache-Control", "public, max-age=3600");
+        return response;
       },
     },
   },

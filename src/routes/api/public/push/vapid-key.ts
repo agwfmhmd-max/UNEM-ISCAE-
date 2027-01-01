@@ -12,7 +12,10 @@ export const Route = createFileRoute("/api/public/push/vapid-key")({
       GET: () => {
         const vapid = readVapidEnv();
         if (!vapid) return json({ publicKey: null }, 200);
-        return json({ publicKey: vapid.publicKey });
+        const response = json({ publicKey: vapid.publicKey });
+        response.headers.set("Cache-Control", "public, max-age=300");
+        response.headers.set("Vercel-CDN-Cache-Control", "public, max-age=3600");
+        return response;
       },
     },
   },

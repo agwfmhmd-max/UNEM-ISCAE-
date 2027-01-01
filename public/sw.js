@@ -1,6 +1,6 @@
 // UNEM ISCAE Service Worker
 // ملاحظة: التطبيق يقرأ رقم الإصدار من CACHE_NAME لعرض رسالة التحديث المناسبة.
-const CACHE_NAME = "unem-iscae-v60";
+const CACHE_NAME = "unem-iscae-v61";
 const PRECACHE = ["/", "/login", "/unem-gate.js?v=60", "/student.css?v=54", "/login-support.js?v=2027", "/manifest.json", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -100,13 +100,16 @@ self.addEventListener("notificationclick", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
+  if (req.method !== "GET" || req.headers.has("authorization") || req.headers.has("range")) return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // لا نخزن نداءات الـ API إطلاقاً
   if (url.pathname.startsWith("/api/") || /^\/admin-(logins|rooms|footer|feedback)\/?$/.test(url.pathname)) return;
 
-  const immutableAsset = (/^\/legacy\/app\//.test(url.pathname) && /^[a-f0-9]{10}$/.test(url.searchParams.get("v") || "")) ||
+  // Exact-version static resources only. Never cache a response for session or API data here.
+  const versionedPublic = /^(?:\/(?:unem-gate|unem-study|login-support|student|voice|mda-action)\.js|\/student\.css|\/legacy\/(?:unem-membership-card\.js|unem-membership-card-template\.png|membership-pdf\.js))$/.test(url.pathname)
+    && /^\?v=[\w.-]{1,40}$/.test(url.search);
+  const immutableAsset = versionedPublic || (/^\/legacy\/app\//.test(url.pathname) && /^[a-f0-9]{10}$/.test(url.searchParams.get("v") || "")) ||
     /^\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|png|webp|svg)$/i.test(url.pathname);
   const canCache = (response) => {
     if (
@@ -127,8 +130,10 @@ self.addEventListener("fetch", (event) => {
   };
   const saveIfPublic = async (response) => {
     if (canCache(response)) {
-      const cache = await caches.open(CACHE_NAME);
-      await cache.put(req, response.clone());
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(req, response.clone());
+      } catch { /* Storage pressure must not discard a successful network response. */ }
     }
     return response;
   };
@@ -136,7 +141,7 @@ self.addEventListener("fetch", (event) => {
   if (immutableAsset) {
     event.respondWith(
       (async () => {
-        const cached = await caches.match(req);
+        const cached = await caches.match(req, { cacheName: CACHE_NAME }).catch(() => null);
         if (cached) return cached;
         try {
           return await saveIfPublic(await fetch(req));

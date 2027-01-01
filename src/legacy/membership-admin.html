@@ -71,7 +71,7 @@
         <div id="membershipVisibilityMsg" aria-live="polite"></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="reviewPanel" hidden>
         <h2>طلبات الانتساب والموافقة التلقائية</h2>
         <p class="small">الموافقة التلقائية تقتصر على حساب الطالب المعتمد المطابق لاسمه ورقم تسجيله في لائحة الطلاب الرسمية. الطلبات التي لا تطابق اللائحة تبقى للمراجعة اليدوية. تفعيل الخيار يؤثر في الطلبات الجديدة أو التي يعيد الطالب تأكيدها؛ ولا يوافق تلقائيًا على الطلبات القديمة دون تأكيد الطالب.</p>
         <label class="checkline" for="autoApproval"><input id="autoApproval" type="checkbox"><span>الموافقة تلقائيًا على طلبات الطلاب المطابقين للائحة الرسمية</span></label>
@@ -123,7 +123,7 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="schedulePanel" hidden>
         <h2>جدولة ظهور زر المجتمع</h2>
         <p class="small">يظهر زر المجتمع من وقت الظهور المحدد. إذا تركت وقت الظهور فارغاً يظهر فوراً، ويمكن تحديد وقت الإخفاء وحده لإخفائه تلقائياً. اترك وقت الإخفاء فارغاً ليبقى ظاهراً حتى تغييره.</p>
         <div class="grid">
@@ -135,23 +135,23 @@
         <div id="scheduleMsg" aria-live="polite"></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="statsPanel" hidden>
         <h2>إحصائيات التسجيل والانتساب</h2>
         <p class="small">الأرقام هنا محسوبة مباشرة من اللائحة الرسمية والبطاقات المفعّلة: تشمل المنتسبين من اللائحة، ومن لم ينشئوا حساباً بعد، وتكشف أي بطاقة مفعّلة خارج اللائحة، وليست تقديرات من المتصفح.</p>
         <div id="membershipStats"><div class="empty">جارٍ تحميل الإحصائيات...</div></div>
         <div id="membershipStatsMsg" aria-live="polite"></div>
       </section>
 
-      <section class="card">
-        <h2>استيراد أرقام التسجيل من Excel لإظهار البطاقات</h2>
-        <p class="small">ارفع ملف XLS أو XLSX يحتوي على أرقام التسجيل. يتعرف النظام على العمود من عنوانه أو من القيم، يزيل التكرار، يعرض المعاينة، ثم يطبق العملية بعد التأكيد. لا يتم تغيير أي طالب آخر.</p>
+      <section class="card" id="uploadPanel" hidden>
+        <h2>رفع قائمة المنتسبين</h2>
+        <p class="small">اختر ملف Excel أو CSV يحتوي على أرقام التسجيل وراجع المعاينة قبل التأكيد. تُستبعد الأرقام المكررة، ويستلم الطالب المدرج في اللائحة الرسمية بطاقته عند تسجيل الدخول دون طلب إكمال معلومات الانتساب. لا تتغير البطاقات المفعّلة سابقًا.</p>
         <div class="field"><label for="cardExcel">ملف Excel</label><input id="cardExcel" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"></div>
         <div id="cardExcelPreview" class="small" style="margin-top:10px"></div>
-        <div class="row"><button class="btn" id="importCards" type="button" disabled>إظهار البطاقات للأرقام الموجودة</button><button class="btn alt" id="clearCardExcel" type="button">مسح المعاينة</button></div>
+        <div class="row"><button class="btn" id="importCards" type="button" disabled>تأكيد رفع القائمة</button><button class="btn alt" id="clearCardExcel" type="button">مسح المعاينة</button></div>
         <div id="cardExcelMsg" aria-live="polite"></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="manualPanel" hidden>
         <h2>إظهار بطاقات الانتساب للطلاب</h2>
         <p class="small">ارفع قائمة أرقام التسجيل، رقماً في كل سطر أو افصل بينها بمسافة. تحفظ القائمة للسنة المختارة وتظهر البطاقة فقط للطلاب المعتمدين.</p>
         <div class="field"><label for="regs">أرقام التسجيل</label><textarea id="regs" placeholder="I21567&#10;I21568"></textarea></div>
@@ -254,6 +254,7 @@
       return '<div style="overflow:auto;max-height:280px"><table style="width:100%;border-collapse:collapse;font-size:.82rem"><thead><tr style="background:#f1f5f9"><th style="padding:7px;text-align:start">الاسم</th><th style="padding:7px;text-align:start">رقم التسجيل</th><th style="padding:7px;text-align:start">التخصص</th><th style="padding:7px;text-align:start">المستوى</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td style="padding:7px;border-top:1px solid #e2e8f0">'+esc(x.full_name||'—')+'</td><td dir="ltr" style="padding:7px;border-top:1px solid #e2e8f0">'+esc(x.reg_no||'—')+'</td><td style="padding:7px;border-top:1px solid #e2e8f0">'+esc(x.spec||'—')+'</td><td style="padding:7px;border-top:1px solid #e2e8f0">'+esc(x.level||'—')+'</td></tr>'}).join('')+'</tbody></table></div>';
     }
     async function loadMembershipStats(){
+      if(!canStats)return;
       var el=$('membershipStats'); if(!el)return;
       try{
         var d=await rpc('student_membership_stats',{});
@@ -265,7 +266,7 @@
     // Keep one registration per row. Both filters must match the same enrollment.
     const memberSort=new Intl.Collator('fr',{numeric:true,sensitivity:'base'});
     const pageSize=50;
-    let directory=[], filtered=[], memberPage=0, canList=false, listVersion=0;
+    let directory=[], filtered=[], memberPage=0, canList=false, canImport=false, canStats=false, listVersion=0;
     function memberDate(value){
       return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString().slice(0,19).replace('T',' ') : '';
     }
@@ -395,11 +396,17 @@
     $('membersRefresh').onclick=loadDirectory;
     $('membersDownload').onclick=()=>exportMembers(false);
     $('membersCsv').onclick=()=>exportMembers(true);
-    var cardExcelRegs=[];
+    let cardExcelRegs=[], fileVersion=0;
     function normalizeReg(v){var x=String(v==null?'':v).trim().toUpperCase().replace(/\s+/g,'');return /^I[0-9]{5}$/.test(x)?x:''}
     function parseCardExcel(file){
-      if(!file)return;
-      var reader=new FileReader();reader.onload=function(){try{
+      const version=++fileVersion;
+      cardExcelRegs=[];$('importCards').disabled=true;$('cardExcelPreview').innerHTML='';msg('cardExcelMsg','');
+      if(!canImport||!file)return;
+      const reader=new FileReader();
+      reader.onerror=()=>{if(version===fileVersion)msg('cardExcelMsg','تعذر فتح الملف.',true)};
+      reader.onload=function(){
+        if(version!==fileVersion)return;
+        try{
         var wb=XLSX.read(reader.result,{type:'array',raw:false}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}),regs=[],seen={};
         rows.forEach(function(row){row.forEach(function(v){var r=normalizeReg(v);if(r&&!seen[r]){seen[r]=1;regs.push(r)}})});
         cardExcelRegs=regs.slice(0,3000);
@@ -408,8 +415,17 @@
       }catch(e){cardExcelRegs=[];$('importCards').disabled=true;$('cardExcelPreview').innerHTML='<div class="notice err">تعذر قراءة ملف Excel.</div>'}};reader.readAsArrayBuffer(file);
     }
     $('cardExcel').onchange=function(){parseCardExcel(this.files&&this.files[0])};
-    $('clearCardExcel').onclick=function(){cardExcelRegs=[];$('cardExcel').value='';$('cardExcelPreview').innerHTML='';$('importCards').disabled=true;msg('cardExcelMsg','')};
-    $('importCards').onclick=async function(){var b=this;if(!cardExcelRegs.length)return;b.disabled=true;try{var d=await rpc('student_membership_admin_set',{p_regs:cardExcelRegs,p_year:Number($('year').value),p_enabled:true});var ok=d.filter(function(x){return x.found&&x.approved}).length;var rejected=d.length-ok;msg('cardExcelMsg','تمت معالجة '+d.length+' رقماً: فُعّلت '+ok+' بطاقات لحسابات معتمدة، ورُفضت '+rejected+' أرقام غير موجودة أو غير معتمدة.');await Promise.all([loadMembershipStats(),loadDirectory()])}catch(e){msg('cardExcelMsg',e.message||'تعذر استيراد الأرقام.',true)}finally{b.disabled=false}};
+    $('clearCardExcel').onclick=function(){++fileVersion;cardExcelRegs=[];$('cardExcel').value='';$('cardExcelPreview').innerHTML='';$('importCards').disabled=true;msg('cardExcelMsg','')};
+    $('importCards').onclick=async function(){
+      if(!canImport||!cardExcelRegs.length||this.disabled)return;
+      this.disabled=true;$('cardExcel').disabled=true;$('clearCardExcel').disabled=true;
+      try{
+        const result=await rpc('membership_upload',{p_regs:cardExcelRegs,p_year:canPublishMembership?Number($('year').value):null});
+        msg('cardExcelMsg','تم اعتماد '+result.matched+' من أصل '+result.received+' رقم تسجيل. الأرقام غير المطابقة أو غير المؤهلة '+(result.received-result.matched)+'.');
+        await Promise.all([loadMembershipStats(),loadDirectory()]);
+      }catch(e){msg('cardExcelMsg',e.message||'تعذر رفع القائمة.',true)}
+      finally{this.disabled=!cardExcelRegs.length;$('cardExcel').disabled=false;$('clearCardExcel').disabled=false}
+    };
 
     $('membershipRequests').addEventListener('click',e=>{
       const button=e.target.closest('[data-review]');
@@ -430,16 +446,22 @@
         $('pass').value='';
         const [role,grants]=await Promise.all([rpc('get_my_role',{}),rpc('get_my_supervisor_permissions',{})]);
         const root=role==='admin',cards=root||grants?.manage_cards===true,rooms=root||grants?.manage_community===true;
-        if(!cards&&!rooms){access='';await adminSupabase.auth.signOut({scope:'local'});throw Error('هذا الحساب لا يملك صلاحيات الانتساب أو جدولة المجتمع.')}
-        canList=cards;
-        $('memberDirectory').hidden=!cards;
-        const sections=$('app').querySelectorAll(':scope > section.card:not(#memberDirectory)');
-        [root,cards,rooms,root||grants?.view_student_registrations===true,cards,cards].forEach((visible,i)=>sections[i].hidden=!visible);
+        canList=cards||grants?.view_memberships===true;
+        canImport=cards||grants?.upload_memberships===true;
+        canStats=root||grants?.view_student_registrations===true;
+        if(!canList&&!canImport&&!rooms){access='';await adminSupabase.auth.signOut({scope:'local'});throw Error('هذا الحساب لا يملك صلاحيات الانتساب أو جدولة المجتمع.')}
+        $('membershipControls').hidden=!root;
+        $('reviewPanel').hidden=!cards;
+        $('memberDirectory').hidden=!canList;
+        $('schedulePanel').hidden=!rooms;
+        $('statsPanel').hidden=!canStats;
+        $('uploadPanel').hidden=!canImport;
+        $('manualPanel').hidden=!cards;
+        if(!rooms&&!cards)$('app').parentElement.querySelector('h1').textContent=canImport&&!canList?'رفع قائمة المنتسبين':canList&&!canImport?'قائمة المنتسبين':'إدارة الانتساب';
         $('login').classList.add('hidden');$('app').classList.remove('hidden');
         canPublishMembership=root;
         if(root)await loadVisibility();
-        if(cards)await Promise.all([loadMembershipRequests(),loadDirectory()]);
-        if(!sections[3].hidden)await loadMembershipStats();
+        await Promise.all([cards&&loadMembershipRequests(),loadDirectory(),loadMembershipStats()]);
       }catch(e){msg('loginMsg',e.message||'تعذر تسجيل الدخول. تحقق من بيانات الحساب وحاول مجددًا.',true)}
       finally{btn.disabled=false}
     };

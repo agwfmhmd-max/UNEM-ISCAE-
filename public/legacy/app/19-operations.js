@@ -27,7 +27,9 @@ window.UNEMOperations = (() => {
     manage_platform_settings: "Paramètres",
     manage_results: "Résultats",
     moderate_community: "Modérer les discussions",
-    manage_cards: "Cartes et listes",
+    manage_cards: "Gestion complète des cartes, demandes et listes",
+    upload_memberships: "Importer la liste des adhérents",
+    view_memberships: "Consulter et télécharger la liste des adhérents",
     view_free_rooms: "Salles libres",
     manage_community: "Calendrier de la communauté",
     manage_registrations: "Inscriptions",
@@ -140,7 +142,7 @@ window.UNEMOperations = (() => {
           const item = node("input");
           item.type = "checkbox";
           item.checked = row?.[key] === true;
-          item.disabled = !isAdmin() && (key === "manage_supervisors" || !hasPermission(key));
+          item.disabled = !isAdmin() && (["manage_supervisors", "upload_memberships", "view_memberships"].includes(key) || !hasPermission(key));
           inputs[key] = item;
           l.append(item, document.createTextNode(fr() ? translate[key] : label));
           grid.append(l);

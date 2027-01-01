@@ -1,7 +1,7 @@
 /**
  * Legacy pages are static public application shells: all user-specific and
  * academic data is fetched by the browser from Supabase after the shell loads.
- * Keep browser caching short while allowing Vercel's CDN to absorb repeat hits.
+ * Keep the browser TTL short. Vercel can reuse the identical shell within a deployment.
  */
 const shells = new Map<string, Uint8Array<ArrayBuffer>>();
 const encoder = new TextEncoder();
@@ -20,7 +20,7 @@ export function legacyHtmlResponse(html: string): Response {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=60",
-      "vercel-cdn-cache-control": "public, max-age=300, stale-while-revalidate=300",
+      "vercel-cdn-cache-control": "public, max-age=86400, stale-while-revalidate=300",
     },
   });
 }

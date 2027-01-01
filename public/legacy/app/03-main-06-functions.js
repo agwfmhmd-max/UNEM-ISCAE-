@@ -328,7 +328,7 @@ function escapeHtml(value){
                 const onclick=b.getAttribute('onclick')||'';
                 let key=b.getAttribute('data-dash-key') || Object.keys(map).find(k=>onclick.includes("'"+k+"'")||onclick.includes(k+'Dashboard'));
                 if(!key) return;
-                const allowed=key==='membership' ? (hasPermission('manage_community')||hasPermission('manage_cards')) : map[key]==='__admin_only__' ? isAdmin() : hasPermission(map[key]);
+                const allowed=key==='membership' ? (hasPermission('manage_community')||hasPermission('manage_cards')||hasPermission('upload_memberships')||hasPermission('view_memberships')) : map[key]==='__admin_only__' ? isAdmin() : hasPermission(map[key]);
                 b.style.display=allowed?'flex':'none';
                 b.style.visibility=allowed?'visible':'hidden';
                 b.style.pointerEvents=allowed?'auto':'none';

@@ -80,6 +80,7 @@ export default async function run() {
     }
     if (u.pathname.endsWith("/rpc/student_membership")) {
       enrollments++;
+      if(policy?.newStudent)return json({approved:true,card_enabled:false,full_name:account.name,reg_no:account.reg,spec:"BA",level:"L3",academic_year:2026,enrollment_status:"approved"});
       if(policy?.card_access)return json({approved:true,card_enabled:true,card_code:"UNEM-ISCAE-2026-0050",token:"TESTMEMBER123456",full_name:account.name,reg_no:account.reg,spec:"BA",level:"L3",academic_year:2026,phone:null,enrollment_status:"approved"});
       return json({approved:true, full_name:account.name, reg_no:account.reg, spec:"BA", level:"L3", academic_year:2026, enrollment_status:"not_requested"});
     }
@@ -357,13 +358,18 @@ export default async function run() {
     await page.evaluate(()=>window.dispatchEvent(new StorageEvent("storage",{key:"unem_membership_change"})));
     await page.waitForSelector("#student-link");
     s.check("إخفاء الانتساب يسحب الصفحة المفتوحة", !(await page.isVisible("#membership-top-cta")));
+    policy={admin_controlled:true,enabled:true,visible:true,newStudent:true};
+    await go("/membership");
+    await page.waitForSelector("#formBox",{state:"visible"});
+    s.check("يُكمل المنتسب الجديد بياناته بعد قبول طلبه",!(await page.isVisible("#cardBox"))&&!(await page.isVisible("#requestBox")));
     policy={admin_controlled:true,enabled:false,visible:false,card_access:true};
+    await go("/");
     await page.reload();
     await page.waitForSelector("#membership-top-cta",{state:"visible"});
     await page.click("#membership-top-cta");
     await page.waitForSelector("#downloadMembershipCard",{state:"visible"});
     await page.waitForFunction(()=>typeof document.querySelector("#downloadMembershipCard")?.onclick==="function");
-    s.check("بطاقة المنتسب جاهزة عند إغلاق الطلبات وقبل إدخال الهاتف",await page.isVisible("#formBox")&&!(await page.isVisible("#requestBox")));
+    s.check("بطاقة المنتسب جاهزة دون طلب هاتف أو إكمال بيانات",!(await page.isVisible("#formBox"))&&!(await page.isVisible("#requestBox")));
     s.check("رسالة ترحيب بهوية الاتحاد",(await page.innerText("#state")).includes("UNEM ISCAE") && !(await page.innerText("#state")).includes("معلوماتك محفوظة"));
     const download=page.waitForEvent("download");
     await page.click("#downloadMembershipCard");

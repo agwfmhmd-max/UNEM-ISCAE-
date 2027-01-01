@@ -11,7 +11,8 @@ declare v timestamptz; p jsonb;
 begin
  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8100-000000000001',true);
  p:=public.get_my_supervisor_permissions();
- assert (select count(*) from jsonb_each(p))=26;
+ assert (select count(*) from jsonb_each(p))=28;
+ assert p @> '{"upload_memberships":true,"view_memberships":true}';
  assert (p->>'manage_feedback')::boolean;
  v:=public.save_supervisor('supervisor@fixture.invalid',p,false,null);
  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8100-000000000002',true);
@@ -23,6 +24,11 @@ begin
   if sqlerrm<>'forbidden' then raise; end if;
  end;
  assert public.has_supervisor_permission('manage_supervisors');
+ assert public.has_supervisor_permission('upload_memberships') and public.has_supervisor_permission('view_memberships');
+ begin
+  perform public.save_supervisor('assistant@fixture.invalid','{"upload_memberships":true}',false,null);
+  raise exception 'upload right delegated by a non-owner';
+ exception when others then if sqlerrm<>'forbidden' then raise; end if; end;
  assert (select count(*) from public.supervisor_events)=1;
  perform public.student_admin('stats','{}');
  perform public.save_supervisor('assistant@fixture.invalid','{"manage_schedules":true}',false,null);
