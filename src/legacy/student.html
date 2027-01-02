@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#084a36">
+<title>فضائي الدراسي | UNEM ISCAE</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&amp;display=swap" rel="stylesheet">
+<link rel="icon" href="/legacy/app/img/unem-logo-192.png?v=c0a1457c6b">
+<link rel="stylesheet" href="/student.css?v=54">
+<script src="/unem-gate.js?v=68"></script>
+<script defer src="/student.js?v=54"></script>
+<script defer src="/voice.js?v=2027-4"></script>
+</head>
+<body class="space">
+<header>
+<a href="/" class="brand"><img src="/legacy/app/img/unem-logo-192.png?v=c0a1457c6b" alt="" width="44" height="44"><b dir="ltr">UNEM <span>ISCAE</span></b></a>
+<nav><a href="/" id="home">الرئيسية</a><button id="language" type="button">FR</button></nav>
+</header>
+<main>
+  <section class="identity">
+    <div id="photo-panel" hidden>
+      <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" hidden>
+      <button type="button" id="photo-pick">
+        <span id="photo-frame"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="photo" width="80" height="80" hidden alt=""></span>
+        <span id="photo-label"></span>
+      </button>
+      <button type="button" id="photo-delete" hidden></button>
+      <small role="status" id="photo-notice"></small>
+    </div>
+    <div style="flex:1"><h1 id="title">فضائي الدراسي</h1>
+    <h2 id="name" dir="auto"></h2><p id="scope" dir="ltr"></p></div>
+    <button id="logout" type="button">تسجيل الخروج</button>
+  </section>
+  <p role="status" id="status">جارٍ التحقق من حسابك…</p>
+  <button id="retry" type="button" hidden>إعادة المحاولة</button>
+  <div id="dashboard" hidden>
+    <nav class="sections"><a href="#results" id="results-tab"></a><a href="#schedule" id="schedule-tab"></a></nav>
+    <div class="columns">
+      <section class="panel" id="results">
+        <div class="heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v6q6 5 12 0v-6m4-2v7"/></svg><h2 id="results-heading"></h2></div>
+        <div id="grades"></div>
+        <a class="more" id="details" href="/resultats"></a>
+      </section>
+      <section class="panel" id="schedule">
+        <div class="heading"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 15h3m4 0h3"/></svg><h2 id="schedule-heading"></h2></div>
+        <div class="filters">
+          <label hidden><span id="year-label"></span><select id="year" dir="ltr"></select></label>
+          <label hidden><span id="group-label"></span><select id="group" dir="ltr"></select></label>
+        </div>
+        <div id="timetables" aria-live="polite"></div>
+        <a class="more" id="all" href="/emplois"></a>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

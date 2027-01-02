@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head>
+<head><script src="/unem-gate.js?v=68"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <title data-i18n-title="title">الجداول الدراسية | UNEM ISCAE</title>
@@ -94,6 +94,7 @@ html[dir="ltr"] #manualView{direction:ltr}
 html[dir="ltr"] .tt .ent{border-right:0;border-left:4px solid;text-align:left}
 html[dir="ltr"] .field label,html[dir="ltr"] .hint{text-align:left}
 </style>
+<link rel="stylesheet" href="/legacy/app/union/documents.css?v=c9a707054f">
 </head>
 <body>
 <div class="page">
@@ -108,6 +109,7 @@ html[dir="ltr"] .field label,html[dir="ltr"] .hint{text-align:left}
   <div class="hero-links"><a href="#excSection" class="hero-link exc" id="frLinkEx" style="display:none"><span data-i18n="ex_link">📚 التفوق الدراسي</span><b class="n" id="frLinkExN"></b></a><a href="#freeRooms" class="hero-link rooms" id="frLink" style="display:none"><span data-i18n="fr_link">🏫 القاعات الفارغة</span></a></div>
 </section>
 
+<section id="official-publications" data-kind="schedules" hidden></section>
 <section class="card" id="excSection" style="display:none">
   <div class="admin-title"><h2 data-i18n="ex_h">📚 جدول التفوق الدراسي</h2><span id="exBadge" class="badge"></span></div>
   <p class="hint" data-i18n="ex_hint">جلسات المراجعة والتفوق الدراسي بتواريخها.</p>
@@ -121,7 +123,7 @@ html[dir="ltr"] .field label,html[dir="ltr"] .hint{text-align:left}
 
 <section class="card">
   <div class="filters">
-    <div class="field"><label data-i18n="f_spec">التخصص</label><select id="spec"><option value="" data-i18n="all_specs">كل التخصصات</option><option value="BA">BA — Banques et Assurances</option><option value="FC">FC — Finance et Comptabilité</option><option value="TCM">TCM — Techniques Commerciales et Marketing</option><option value="GRH">GRH — Gestion des Ressources Humaines</option><option value="SAE">SAE — Statistique Appliquée à l'Economie</option><option value="IG">IG — Informatique de Gestion</option><option value="DI">DI — Développement Informatique</option><option value="RIT">RIT — Réseaux Informatiques et Télécommunications</option></select></div>
+    <div class="field"><label data-i18n="f_spec">التخصص</label><select id="spec"><option value="" data-i18n="all_specs">كل التخصصات</option><option value="BA">BA — Banques et Assurances</option><option value="FC">FC — Finance et Comptabilité</option><option value="TCM">TCM — Techniques Commerciales et Marketing</option><option value="GRH">GRH — Gestion des Ressources Humaines</option><option value="SAE">SAE — Statistique Appliquée à l'Economie</option><option value="IG">IG — Informatique de Gestion</option><option value="DI">DI — Développement Informatique</option><option value="RIT">RT / RIT — Réseaux Informatiques et Télécommunications</option></select></div>
     <div class="field"><label data-i18n="f_level">المستوى</label><select id="level"><option value="" data-i18n="all_levels">كل المستويات</option><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option><option value="M1">M1</option><option value="M2">M2</option></select></div>
     <div class="field"><label data-i18n="f_group">المجموعة</label><select id="group"><option value="" data-i18n="all_groups">كل المجموعات</option></select></div>
     <div class="field"><label data-i18n="f_year">السنة الجامعية</label><select id="year"><option value="" data-i18n="all_years">كل السنوات</option></select></div>
@@ -191,20 +193,55 @@ function showStatus(id,msg,type='info'){const e=$(id);e.textContent=msg;e.classN
 function clearStatus(id){$(id).className='status'}
 function currentYear(){const y=new Date().getFullYear();return `${y}-${y+1}`}
 
-async function loadSchedules(){
+async function loadSchedules(fresh = false){
   showStatus('status',t('loading'),'info');
-  const {data,error}=await sb.from('study_schedules').select('*').eq('is_active',true).order('academic_year',{ascending:false}).order('specialization').order('level').order('group_name');
+  let data, error;
+  if(!fresh) {
+    try {
+      const response=await fetch('/api/public/schedules',{signal:AbortSignal.timeout(6500)});
+      if(response.ok) data=await response.json();
+    }catch(_){}
+  }
+  if(!Array.isArray(data)) ({data,error}=await sb.from('study_schedules').select('*').eq('is_active',true).order('academic_year',{ascending:false}).order('specialization').order('level').order('group_name'));
   if(error){showStatus('status',t('load_err')+error.message,'err');return}
   schedules=data||[]; populateFilters(); renderResults(); frRender(); clearStatus('status'); excLoad(); try{cfhRefresh()}catch(_){} openFromParam();
 }
+// Default to both verified tracks. Shared links and the public catalogue remain available.
+let myTracks=[],mineOnly=false,filtersTouched=false;
+const belongsToMe=row=>myTracks.some(scope=>window.UNEM_GATE.matchesStudyLevel(scope,row.specialization,row.level));
+function updateTrackSwitch(){
+  const b=$('track-switch');
+  if(!b)return;
+  b.textContent=mineOnly?(LANG==='fr'?'Tous les emplois du temps':'كل الجداول'):(LANG==='fr'?'Mes emplois du temps':'جداولي الدراسية');
+  $('track-label').textContent=mineOnly?myTracks.map(x=>x.spec+' · '+x.level).join(' / '):'';
+}
+function useMyTracks(account){
+  if(!account||account.status!=='approved')return;
+  myTracks=window.UNEM_GATE.studyLevels(account);
+  if(myTracks.length<2)return;
+  mineOnly=!filtersTouched;
+  const bar=document.createElement('div'),label=document.createElement('b'),toggle=document.createElement('button');
+  bar.className='actions';
+  bar.style.marginBottom='12px';
+  label.id='track-label';label.dir='ltr';
+  toggle.id='track-switch';toggle.className='btn ghost';toggle.type='button';
+  toggle.onclick=()=>{
+    mineOnly=!mineOnly;
+    ['spec','level','group','year'].forEach(id=>$(id).value='');
+    updateTrackSwitch();populateFilters();renderResults();
+  };
+  bar.append(label,toggle);
+  $('spec').closest('.filters').before(bar);
+  updateTrackSwitch();populateFilters();renderResults();
+}
 function populateGroups(){
   const sSel=$('spec').value,lSel=$('level').value,old=$('group').value;
-  const groups=[...new Set(schedules.filter(x=>x.is_active!==false&&(!sSel||x.specialization===sSel)&&(!lSel||x.level===lSel)).map(x=>x.group_name).filter(Boolean))].sort();
+  const groups=[...new Set(schedules.filter(x=>x.is_active!==false&&(!mineOnly||belongsToMe(x))&&(!sSel||x.specialization===sSel)&&(!lSel||x.level===lSel)).map(x=>x.group_name).filter(Boolean))].sort();
   $('group').innerHTML='<option value="">'+t('all_groups')+'</option>'+groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
   $('group').value=groups.includes(old)?old:'';
 }
 function populateFilters(){
-  const years=[...new Set(schedules.filter(x=>x.is_active!==false).map(x=>x.academic_year).filter(Boolean))].sort().reverse();
+  const years=[...new Set(schedules.filter(x=>x.is_active!==false&&(!mineOnly||belongsToMe(x))).map(x=>x.academic_year).filter(Boolean))].sort().reverse();
   const oldY=$('year').value;
   $('year').innerHTML='<option value="">'+t('all_years')+'</option>'+years.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');
   if(years.includes(oldY))$('year').value=oldY;
@@ -214,6 +251,7 @@ const norm=v=>String(v??'').trim().toUpperCase();
 function filtered(){
   const s=norm($('spec').value),l=norm($('level').value),g=norm($('group').value),y=String($('year').value).trim();
   return schedules.filter(x=>x.is_active!==false
+    &&(!mineOnly||belongsToMe(x))
     &&(!s||norm(x.specialization)===s)
     &&(!l||norm(x.level)===l)
     &&(!g||norm(x.group_name)===g)
@@ -263,6 +301,7 @@ exp_footer:'Union Nationale des Étudiants de Mauritanie — UNEM',exp_title:'Em
 let LANG=(function(){try{return localStorage.getItem('unem_lang')==='fr'?'fr':'ar'}catch(_){return 'ar'}})();
 const t=(k,v)=>{let r=(I18N[LANG]&&I18N[LANG][k])||I18N.ar[k]||k;if(v)for(const a in v)r=r.replace('{'+a+'}',v[a]);return r};
 function applyLang(){
+  updateTrackSwitch();
   document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.getAttribute('data-i18n'))});
   document.querySelectorAll('[data-i18n-title]').forEach(el=>{el.setAttribute('title',t(el.getAttribute('data-i18n-title')))});
@@ -371,9 +410,13 @@ window.addEventListener('resize',()=>{if($('viewer').classList.contains('open'))
 $('closeViewer').onclick=()=>{$('viewer').classList.remove('open');resetViewer();$('frame').src='about:blank'};
 $('viewer').onclick=e=>{if(e.target===$('viewer'))$('closeViewer').click()}
 $('searchBtn').onclick=renderResults;
-$('resetBtn').onclick=()=>{['spec','level','group','year'].forEach(id=>$(id).value='');populateGroups();renderResults()}
-['spec','level'].forEach(id=>$(id).addEventListener('change',()=>{populateGroups();renderResults()}));
-['group','year'].forEach(id=>$(id).addEventListener('change',renderResults));
+$('resetBtn').onclick=()=>{filtersTouched=true;mineOnly=false;updateTrackSwitch();['spec','level','group','year'].forEach(id=>$(id).value='');populateFilters();renderResults()}
+['spec','level'].forEach(id=>$(id).addEventListener('change',()=>{
+  filtersTouched=true;
+  if(mineOnly){mineOnly=false;updateTrackSwitch();populateFilters()}else populateGroups();
+  renderResults();
+}));
+['group','year'].forEach(id=>$(id).addEventListener('change',()=>{filtersTouched=true;renderResults()}));
 
 /* ===== دخول المشرف وإدارة الجداول (الوحدة المشتركة /unem-schedules-admin.js) ===== */
 async function getRole(){
@@ -382,17 +425,18 @@ async function getRole(){
 let _admMounted=false;
 function loadAdminModule(){
   if(window.UNEMSchedAdmin)return Promise.resolve();
-  return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='/unem-schedules-admin.js?v=31';sc.onload=res;sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)});
+  return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='/unem-schedules-admin.js?v=32';sc.onload=res;sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)});
 }
 /* مستوى الوصول: admin = لوحة كاملة | rooms = مشرف منحه المشرف الرئيسي صلاحية القاعات الفارغة فقط | '' = لا شيء */
 async function accessLevel(session){
   const role=await getRole();
   if(role==='admin')return 'admin';
-  if(role!=='uploader')return '';
+  
   try{
     const email=String((session&&session.user&&session.user.email)||'').toLowerCase();
     if(!email)return '';
-    const {data,error}=await sb.from('supervisor_permissions').select('view_free_rooms').eq('email',email).maybeSingle();
+    const {data,error}=await sb.rpc('get_my_supervisor_permissions');
+    if(!error&&data?.manage_schedules)return data.view_free_rooms?'both':'schedules';
     if(!error&&data&&data.view_free_rooms===true)return 'rooms';
   }catch(_){}
   return '';
@@ -405,12 +449,15 @@ function showRoomsOnly(){
 async function showAccess(level,session){
   if(level==='admin')return showAdminPanel(session);
   if(level==='rooms')return showRoomsOnly();
+  if(level==='both'||level==='schedules')return showAdminPanel(session,level);
 }
-async function showAdminPanel(session){
+async function showAdminPanel(session,scope='admin'){
   try{await loadAdminModule()}catch(_){showStatus('loginStatus','❌ تعذر تحميل وحدة الإدارة (/unem-schedules-admin.js). تأكد من نشر آخر نسخة من المشروع.','err');$('loginCard').style.display='block';return}
   $('loginCard').style.display='none';$('adminPanel').classList.add('show');$('freeRooms').style.display='';$('frLink').style.display='';
   $('admWho').textContent=(session&&session.user&&session.user.email)||'';
-  if(!_admMounted){_admMounted=true;window.UNEMSchedAdmin.mount($('usa-host'),{sb:sb,api:p=>p,onChange:()=>{loadSchedules()}})}
+  if(!_admMounted){_admMounted=true;window.UNEMSchedAdmin.mount($('usa-host'),{sb:sb,api:p=>p,onChange:()=>{loadSchedules(true)}})}
+  if(scope==='schedules'){$('freeRooms').style.display='none';$('frLink').style.display='none'}
+  if(scope!=='admin')return;
   try{excAdminMount(session)}catch(e){console.warn('excellence admin',e)}
   try{cfhMount()}catch(e){console.warn('common free hours',e)}
 }
@@ -1030,6 +1077,10 @@ $('langBtn').onclick=()=>setLang(LANG==='ar'?'fr':'ar');
 applyLang();
 
 loadSchedules();initAdmin();
+window.UNEM_GATE?.ready?.then(useMyTracks);
+window.addEventListener('unem:student',e=>{
+  if(!e.detail&&myTracks.length){myTracks=[];mineOnly=false;$('track-switch')?.parentElement.remove();populateFilters();renderResults()}
+});
 </script>
 
 <footer class="mda-footer">
@@ -1045,5 +1096,6 @@ loadSchedules();initAdmin();
 })();
 </script>
 
+<script src="/legacy/app/20-official-feed.js?v=6e1b3f0064"></script>
 </body>
 </html>

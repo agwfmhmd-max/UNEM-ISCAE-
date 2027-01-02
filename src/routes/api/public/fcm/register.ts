@@ -54,6 +54,29 @@ export const Route = createFileRoute("/api/public/fcm/register")({
           return json({ error: "تعذر تسجيل جهاز Android للإشعارات." }, 500);
         }
 
+        // Older Android wrappers remain opted into broadcasts. Only bind a verified student device.
+        if ("student_token" in body || "session_id" in body) {
+          if (typeof body["student_token"] !== "string" || typeof body["session_id"] !== "string")
+            return json({ error: "جلسة غير صالحة." }, 400);
+          const binding = await fetch(SUPABASE_URL + "/rest/v1/rpc/portal_bind_push", {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: "Bearer " + SUPABASE_ANON_KEY,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              p_token: body["student_token"],
+              p_session: body["session_id"],
+              p_address: token,
+              p_channel: "android",
+            }),
+          }).catch(() => null);
+          return json({
+            success: true,
+            linked: binding?.ok && (await binding.json().catch(() => false)) === true,
+          });
+        }
         return json({ success: true });
       },
     },

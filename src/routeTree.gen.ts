@@ -10,15 +10,37 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminFeedbackRouteImport } from './routes/admin-feedback'
+import { Route as AdminFooterRouteImport } from './routes/admin-footer'
+import { Route as AdminLoginsRouteImport } from './routes/admin-logins'
+import { Route as AdminRoomsRouteImport } from './routes/admin-rooms'
+import { Route as CardAdminRouteImport } from './routes/card-admin'
+import { Route as CommunityRouteImport } from './routes/community'
 import { Route as EmploisRouteImport } from './routes/emplois'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MembershipRouteImport } from './routes/membership'
+import { Route as MembershipAdminRouteImport } from './routes/membership-admin'
 import { Route as MoyenneRouteImport } from './routes/moyenne'
 import { Route as ResultatsRouteImport } from './routes/resultats'
+import { Route as ScanCardRouteImport } from './routes/scan-card'
+import { Route as StudentRouteImport } from './routes/student'
+import { Route as VerifyCardRouteImport } from './routes/verify-card'
+import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
+import { Route as ApiStudentRouteImport } from './routes/api/student'
+import { Route as ApiStudentPhotoRouteImport } from './routes/api/student-photo'
 import { Route as ApiWebProxyRouteImport } from './routes/api/web-proxy'
+import { Route as ApiPublicFooterRouteImport } from './routes/api/public/footer'
+import { Route as ApiPublicOfficialRouteImport } from './routes/api/public/official'
+import { Route as ApiPublicSchedulesRouteImport } from './routes/api/public/schedules'
 import { Route as ApiPublicCloudinaryConfigRouteImport } from './routes/api/public/cloudinary/config'
 import { Route as ApiPublicCloudinaryDestroyRouteImport } from './routes/api/public/cloudinary/destroy'
 import { Route as ApiPublicCloudinarySignRouteImport } from './routes/api/public/cloudinary/sign'
 import { Route as ApiPublicFcmRegisterRouteImport } from './routes/api/public/fcm/register'
+import { Route as ApiPublicPushActivityRouteImport } from './routes/api/public/push/activity'
+import { Route as ApiPublicPushMentionRouteImport } from './routes/api/public/push/mention'
+import { Route as ApiPublicPushRelayRouteImport } from './routes/api/public/push/relay'
 import { Route as ApiPublicPushSendRouteImport } from './routes/api/public/push/send'
+import { Route as ApiPublicPushTargetRouteImport } from './routes/api/public/push/target'
 import { Route as ApiPublicPushVapidKeyRouteImport } from './routes/api/public/push/vapid-key'
 
 const IndexRoute = IndexRouteImport.update({
@@ -26,9 +48,54 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
+  id: '/admin-feedback',
+  path: '/admin-feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminFooterRoute = AdminFooterRouteImport.update({
+  id: '/admin-footer',
+  path: '/admin-footer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLoginsRoute = AdminLoginsRouteImport.update({
+  id: '/admin-logins',
+  path: '/admin-logins',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoomsRoute = AdminRoomsRouteImport.update({
+  id: '/admin-rooms',
+  path: '/admin-rooms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CardAdminRoute = CardAdminRouteImport.update({
+  id: '/card-admin',
+  path: '/card-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunityRoute = CommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmploisRoute = EmploisRouteImport.update({
   id: '/emplois',
   path: '/emplois',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembershipRoute = MembershipRouteImport.update({
+  id: '/membership',
+  path: '/membership',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembershipAdminRoute = MembershipAdminRouteImport.update({
+  id: '/membership-admin',
+  path: '/membership-admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoyenneRoute = MoyenneRouteImport.update({
@@ -41,9 +108,54 @@ const ResultatsRoute = ResultatsRouteImport.update({
   path: '/resultats',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScanCardRoute = ScanCardRouteImport.update({
+  id: '/scan-card',
+  path: '/scan-card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentRoute = StudentRouteImport.update({
+  id: '/student',
+  path: '/student',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyCardRoute = VerifyCardRouteImport.update({
+  id: '/verify-card',
+  path: '/verify-card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFeedbackRoute = ApiFeedbackRouteImport.update({
+  id: '/api/feedback',
+  path: '/api/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStudentRoute = ApiStudentRouteImport.update({
+  id: '/api/student',
+  path: '/api/student',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStudentPhotoRoute = ApiStudentPhotoRouteImport.update({
+  id: '/api/student-photo',
+  path: '/api/student-photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebProxyRoute = ApiWebProxyRouteImport.update({
   id: '/api/web-proxy',
   path: '/api/web-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicFooterRoute = ApiPublicFooterRouteImport.update({
+  id: '/api/public/footer',
+  path: '/api/public/footer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOfficialRoute = ApiPublicOfficialRouteImport.update({
+  id: '/api/public/official',
+  path: '/api/public/official',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSchedulesRoute = ApiPublicSchedulesRouteImport.update({
+  id: '/api/public/schedules',
+  path: '/api/public/schedules',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCloudinaryConfigRoute =
@@ -68,9 +180,29 @@ const ApiPublicFcmRegisterRoute = ApiPublicFcmRegisterRouteImport.update({
   path: '/api/public/fcm/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPushActivityRoute = ApiPublicPushActivityRouteImport.update({
+  id: '/api/public/push/activity',
+  path: '/api/public/push/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPushMentionRoute = ApiPublicPushMentionRouteImport.update({
+  id: '/api/public/push/mention',
+  path: '/api/public/push/mention',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPushRelayRoute = ApiPublicPushRelayRouteImport.update({
+  id: '/api/public/push/relay',
+  path: '/api/public/push/relay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPushSendRoute = ApiPublicPushSendRouteImport.update({
   id: '/api/public/push/send',
   path: '/api/public/push/send',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPushTargetRoute = ApiPublicPushTargetRouteImport.update({
+  id: '/api/public/push/target',
+  path: '/api/public/push/target',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicPushVapidKeyRoute = ApiPublicPushVapidKeyRouteImport.update({
@@ -81,97 +213,251 @@ const ApiPublicPushVapidKeyRoute = ApiPublicPushVapidKeyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin-feedback': typeof AdminFeedbackRoute
+  '/admin-footer': typeof AdminFooterRoute
+  '/admin-logins': typeof AdminLoginsRoute
+  '/admin-rooms': typeof AdminRoomsRoute
+  '/card-admin': typeof CardAdminRoute
+  '/community': typeof CommunityRoute
   '/emplois': typeof EmploisRoute
+  '/login': typeof LoginRoute
+  '/membership': typeof MembershipRoute
+  '/membership-admin': typeof MembershipAdminRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
+  '/scan-card': typeof ScanCardRoute
+  '/student': typeof StudentRoute
+  '/verify-card': typeof VerifyCardRoute
+  '/api/feedback': typeof ApiFeedbackRoute
+  '/api/student': typeof ApiStudentRoute
+  '/api/student-photo': typeof ApiStudentPhotoRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
+  '/api/public/footer': typeof ApiPublicFooterRoute
+  '/api/public/official': typeof ApiPublicOfficialRoute
+  '/api/public/schedules': typeof ApiPublicSchedulesRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
   '/api/public/cloudinary/sign': typeof ApiPublicCloudinarySignRoute
   '/api/public/fcm/register': typeof ApiPublicFcmRegisterRoute
+  '/api/public/push/activity': typeof ApiPublicPushActivityRoute
+  '/api/public/push/mention': typeof ApiPublicPushMentionRoute
+  '/api/public/push/relay': typeof ApiPublicPushRelayRoute
   '/api/public/push/send': typeof ApiPublicPushSendRoute
+  '/api/public/push/target': typeof ApiPublicPushTargetRoute
   '/api/public/push/vapid-key': typeof ApiPublicPushVapidKeyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin-feedback': typeof AdminFeedbackRoute
+  '/admin-footer': typeof AdminFooterRoute
+  '/admin-logins': typeof AdminLoginsRoute
+  '/admin-rooms': typeof AdminRoomsRoute
+  '/card-admin': typeof CardAdminRoute
+  '/community': typeof CommunityRoute
   '/emplois': typeof EmploisRoute
+  '/login': typeof LoginRoute
+  '/membership': typeof MembershipRoute
+  '/membership-admin': typeof MembershipAdminRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
+  '/scan-card': typeof ScanCardRoute
+  '/student': typeof StudentRoute
+  '/verify-card': typeof VerifyCardRoute
+  '/api/feedback': typeof ApiFeedbackRoute
+  '/api/student': typeof ApiStudentRoute
+  '/api/student-photo': typeof ApiStudentPhotoRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
+  '/api/public/footer': typeof ApiPublicFooterRoute
+  '/api/public/official': typeof ApiPublicOfficialRoute
+  '/api/public/schedules': typeof ApiPublicSchedulesRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
   '/api/public/cloudinary/sign': typeof ApiPublicCloudinarySignRoute
   '/api/public/fcm/register': typeof ApiPublicFcmRegisterRoute
+  '/api/public/push/activity': typeof ApiPublicPushActivityRoute
+  '/api/public/push/mention': typeof ApiPublicPushMentionRoute
+  '/api/public/push/relay': typeof ApiPublicPushRelayRoute
   '/api/public/push/send': typeof ApiPublicPushSendRoute
+  '/api/public/push/target': typeof ApiPublicPushTargetRoute
   '/api/public/push/vapid-key': typeof ApiPublicPushVapidKeyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin-feedback': typeof AdminFeedbackRoute
+  '/admin-footer': typeof AdminFooterRoute
+  '/admin-logins': typeof AdminLoginsRoute
+  '/admin-rooms': typeof AdminRoomsRoute
+  '/card-admin': typeof CardAdminRoute
+  '/community': typeof CommunityRoute
   '/emplois': typeof EmploisRoute
+  '/login': typeof LoginRoute
+  '/membership': typeof MembershipRoute
+  '/membership-admin': typeof MembershipAdminRoute
   '/moyenne': typeof MoyenneRoute
   '/resultats': typeof ResultatsRoute
+  '/scan-card': typeof ScanCardRoute
+  '/student': typeof StudentRoute
+  '/verify-card': typeof VerifyCardRoute
+  '/api/feedback': typeof ApiFeedbackRoute
+  '/api/student': typeof ApiStudentRoute
+  '/api/student-photo': typeof ApiStudentPhotoRoute
   '/api/web-proxy': typeof ApiWebProxyRoute
+  '/api/public/footer': typeof ApiPublicFooterRoute
+  '/api/public/official': typeof ApiPublicOfficialRoute
+  '/api/public/schedules': typeof ApiPublicSchedulesRoute
   '/api/public/cloudinary/config': typeof ApiPublicCloudinaryConfigRoute
   '/api/public/cloudinary/destroy': typeof ApiPublicCloudinaryDestroyRoute
   '/api/public/cloudinary/sign': typeof ApiPublicCloudinarySignRoute
   '/api/public/fcm/register': typeof ApiPublicFcmRegisterRoute
+  '/api/public/push/activity': typeof ApiPublicPushActivityRoute
+  '/api/public/push/mention': typeof ApiPublicPushMentionRoute
+  '/api/public/push/relay': typeof ApiPublicPushRelayRoute
   '/api/public/push/send': typeof ApiPublicPushSendRoute
+  '/api/public/push/target': typeof ApiPublicPushTargetRoute
   '/api/public/push/vapid-key': typeof ApiPublicPushVapidKeyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin-feedback'
+    | '/admin-footer'
+    | '/admin-logins'
+    | '/admin-rooms'
+    | '/card-admin'
+    | '/community'
     | '/emplois'
+    | '/login'
+    | '/membership'
+    | '/membership-admin'
     | '/moyenne'
     | '/resultats'
+    | '/scan-card'
+    | '/student'
+    | '/verify-card'
+    | '/api/feedback'
+    | '/api/student'
+    | '/api/student-photo'
     | '/api/web-proxy'
+    | '/api/public/footer'
+    | '/api/public/official'
+    | '/api/public/schedules'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
     | '/api/public/cloudinary/sign'
     | '/api/public/fcm/register'
+    | '/api/public/push/activity'
+    | '/api/public/push/mention'
+    | '/api/public/push/relay'
     | '/api/public/push/send'
+    | '/api/public/push/target'
     | '/api/public/push/vapid-key'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin-feedback'
+    | '/admin-footer'
+    | '/admin-logins'
+    | '/admin-rooms'
+    | '/card-admin'
+    | '/community'
     | '/emplois'
+    | '/login'
+    | '/membership'
+    | '/membership-admin'
     | '/moyenne'
     | '/resultats'
+    | '/scan-card'
+    | '/student'
+    | '/verify-card'
+    | '/api/feedback'
+    | '/api/student'
+    | '/api/student-photo'
     | '/api/web-proxy'
+    | '/api/public/footer'
+    | '/api/public/official'
+    | '/api/public/schedules'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
     | '/api/public/cloudinary/sign'
     | '/api/public/fcm/register'
+    | '/api/public/push/activity'
+    | '/api/public/push/mention'
+    | '/api/public/push/relay'
     | '/api/public/push/send'
+    | '/api/public/push/target'
     | '/api/public/push/vapid-key'
   id:
     | '__root__'
     | '/'
+    | '/admin-feedback'
+    | '/admin-footer'
+    | '/admin-logins'
+    | '/admin-rooms'
+    | '/card-admin'
+    | '/community'
     | '/emplois'
+    | '/login'
+    | '/membership'
+    | '/membership-admin'
     | '/moyenne'
     | '/resultats'
+    | '/scan-card'
+    | '/student'
+    | '/verify-card'
+    | '/api/feedback'
+    | '/api/student'
+    | '/api/student-photo'
     | '/api/web-proxy'
+    | '/api/public/footer'
+    | '/api/public/official'
+    | '/api/public/schedules'
     | '/api/public/cloudinary/config'
     | '/api/public/cloudinary/destroy'
     | '/api/public/cloudinary/sign'
     | '/api/public/fcm/register'
+    | '/api/public/push/activity'
+    | '/api/public/push/mention'
+    | '/api/public/push/relay'
     | '/api/public/push/send'
+    | '/api/public/push/target'
     | '/api/public/push/vapid-key'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminFeedbackRoute: typeof AdminFeedbackRoute
+  AdminFooterRoute: typeof AdminFooterRoute
+  AdminLoginsRoute: typeof AdminLoginsRoute
+  AdminRoomsRoute: typeof AdminRoomsRoute
+  CardAdminRoute: typeof CardAdminRoute
+  CommunityRoute: typeof CommunityRoute
   EmploisRoute: typeof EmploisRoute
+  LoginRoute: typeof LoginRoute
+  MembershipRoute: typeof MembershipRoute
+  MembershipAdminRoute: typeof MembershipAdminRoute
   MoyenneRoute: typeof MoyenneRoute
   ResultatsRoute: typeof ResultatsRoute
+  ScanCardRoute: typeof ScanCardRoute
+  StudentRoute: typeof StudentRoute
+  VerifyCardRoute: typeof VerifyCardRoute
+  ApiFeedbackRoute: typeof ApiFeedbackRoute
+  ApiStudentRoute: typeof ApiStudentRoute
+  ApiStudentPhotoRoute: typeof ApiStudentPhotoRoute
   ApiWebProxyRoute: typeof ApiWebProxyRoute
+  ApiPublicFooterRoute: typeof ApiPublicFooterRoute
+  ApiPublicOfficialRoute: typeof ApiPublicOfficialRoute
+  ApiPublicSchedulesRoute: typeof ApiPublicSchedulesRoute
   ApiPublicCloudinaryConfigRoute: typeof ApiPublicCloudinaryConfigRoute
   ApiPublicCloudinaryDestroyRoute: typeof ApiPublicCloudinaryDestroyRoute
   ApiPublicCloudinarySignRoute: typeof ApiPublicCloudinarySignRoute
   ApiPublicFcmRegisterRoute: typeof ApiPublicFcmRegisterRoute
+  ApiPublicPushActivityRoute: typeof ApiPublicPushActivityRoute
+  ApiPublicPushMentionRoute: typeof ApiPublicPushMentionRoute
+  ApiPublicPushRelayRoute: typeof ApiPublicPushRelayRoute
   ApiPublicPushSendRoute: typeof ApiPublicPushSendRoute
+  ApiPublicPushTargetRoute: typeof ApiPublicPushTargetRoute
   ApiPublicPushVapidKeyRoute: typeof ApiPublicPushVapidKeyRoute
 }
 
@@ -184,11 +470,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin-feedback': {
+      id: '/admin-feedback'
+      path: '/admin-feedback'
+      fullPath: '/admin-feedback'
+      preLoaderRoute: typeof AdminFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin-footer': {
+      id: '/admin-footer'
+      path: '/admin-footer'
+      fullPath: '/admin-footer'
+      preLoaderRoute: typeof AdminFooterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin-logins': {
+      id: '/admin-logins'
+      path: '/admin-logins'
+      fullPath: '/admin-logins'
+      preLoaderRoute: typeof AdminLoginsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin-rooms': {
+      id: '/admin-rooms'
+      path: '/admin-rooms'
+      fullPath: '/admin-rooms'
+      preLoaderRoute: typeof AdminRoomsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/card-admin': {
+      id: '/card-admin'
+      path: '/card-admin'
+      fullPath: '/card-admin'
+      preLoaderRoute: typeof CardAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/community': {
+      id: '/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof CommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/emplois': {
       id: '/emplois'
       path: '/emplois'
       fullPath: '/emplois'
       preLoaderRoute: typeof EmploisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membership': {
+      id: '/membership'
+      path: '/membership'
+      fullPath: '/membership'
+      preLoaderRoute: typeof MembershipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membership-admin': {
+      id: '/membership-admin'
+      path: '/membership-admin'
+      fullPath: '/membership-admin'
+      preLoaderRoute: typeof MembershipAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/moyenne': {
@@ -205,11 +554,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResultatsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/scan-card': {
+      id: '/scan-card'
+      path: '/scan-card'
+      fullPath: '/scan-card'
+      preLoaderRoute: typeof ScanCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/student': {
+      id: '/student'
+      path: '/student'
+      fullPath: '/student'
+      preLoaderRoute: typeof StudentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-card': {
+      id: '/verify-card'
+      path: '/verify-card'
+      fullPath: '/verify-card'
+      preLoaderRoute: typeof VerifyCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/feedback': {
+      id: '/api/feedback'
+      path: '/api/feedback'
+      fullPath: '/api/feedback'
+      preLoaderRoute: typeof ApiFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/student': {
+      id: '/api/student'
+      path: '/api/student'
+      fullPath: '/api/student'
+      preLoaderRoute: typeof ApiStudentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/student-photo': {
+      id: '/api/student-photo'
+      path: '/api/student-photo'
+      fullPath: '/api/student-photo'
+      preLoaderRoute: typeof ApiStudentPhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/web-proxy': {
       id: '/api/web-proxy'
       path: '/api/web-proxy'
       fullPath: '/api/web-proxy'
       preLoaderRoute: typeof ApiWebProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/footer': {
+      id: '/api/public/footer'
+      path: '/api/public/footer'
+      fullPath: '/api/public/footer'
+      preLoaderRoute: typeof ApiPublicFooterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/official': {
+      id: '/api/public/official'
+      path: '/api/public/official'
+      fullPath: '/api/public/official'
+      preLoaderRoute: typeof ApiPublicOfficialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/schedules': {
+      id: '/api/public/schedules'
+      path: '/api/public/schedules'
+      fullPath: '/api/public/schedules'
+      preLoaderRoute: typeof ApiPublicSchedulesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/cloudinary/config': {
@@ -240,11 +652,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFcmRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/push/activity': {
+      id: '/api/public/push/activity'
+      path: '/api/public/push/activity'
+      fullPath: '/api/public/push/activity'
+      preLoaderRoute: typeof ApiPublicPushActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/push/mention': {
+      id: '/api/public/push/mention'
+      path: '/api/public/push/mention'
+      fullPath: '/api/public/push/mention'
+      preLoaderRoute: typeof ApiPublicPushMentionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/push/relay': {
+      id: '/api/public/push/relay'
+      path: '/api/public/push/relay'
+      fullPath: '/api/public/push/relay'
+      preLoaderRoute: typeof ApiPublicPushRelayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/push/send': {
       id: '/api/public/push/send'
       path: '/api/public/push/send'
       fullPath: '/api/public/push/send'
       preLoaderRoute: typeof ApiPublicPushSendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/push/target': {
+      id: '/api/public/push/target'
+      path: '/api/public/push/target'
+      fullPath: '/api/public/push/target'
+      preLoaderRoute: typeof ApiPublicPushTargetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/push/vapid-key': {
@@ -259,15 +699,37 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminFeedbackRoute: AdminFeedbackRoute,
+  AdminFooterRoute: AdminFooterRoute,
+  AdminLoginsRoute: AdminLoginsRoute,
+  AdminRoomsRoute: AdminRoomsRoute,
+  CardAdminRoute: CardAdminRoute,
+  CommunityRoute: CommunityRoute,
   EmploisRoute: EmploisRoute,
+  LoginRoute: LoginRoute,
+  MembershipRoute: MembershipRoute,
+  MembershipAdminRoute: MembershipAdminRoute,
   MoyenneRoute: MoyenneRoute,
   ResultatsRoute: ResultatsRoute,
+  ScanCardRoute: ScanCardRoute,
+  StudentRoute: StudentRoute,
+  VerifyCardRoute: VerifyCardRoute,
+  ApiFeedbackRoute: ApiFeedbackRoute,
+  ApiStudentRoute: ApiStudentRoute,
+  ApiStudentPhotoRoute: ApiStudentPhotoRoute,
   ApiWebProxyRoute: ApiWebProxyRoute,
+  ApiPublicFooterRoute: ApiPublicFooterRoute,
+  ApiPublicOfficialRoute: ApiPublicOfficialRoute,
+  ApiPublicSchedulesRoute: ApiPublicSchedulesRoute,
   ApiPublicCloudinaryConfigRoute: ApiPublicCloudinaryConfigRoute,
   ApiPublicCloudinaryDestroyRoute: ApiPublicCloudinaryDestroyRoute,
   ApiPublicCloudinarySignRoute: ApiPublicCloudinarySignRoute,
   ApiPublicFcmRegisterRoute: ApiPublicFcmRegisterRoute,
+  ApiPublicPushActivityRoute: ApiPublicPushActivityRoute,
+  ApiPublicPushMentionRoute: ApiPublicPushMentionRoute,
+  ApiPublicPushRelayRoute: ApiPublicPushRelayRoute,
   ApiPublicPushSendRoute: ApiPublicPushSendRoute,
+  ApiPublicPushTargetRoute: ApiPublicPushTargetRoute,
   ApiPublicPushVapidKeyRoute: ApiPublicPushVapidKeyRoute,
 }
 export const routeTree = rootRouteImport

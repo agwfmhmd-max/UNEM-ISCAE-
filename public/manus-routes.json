@@ -1,0 +1,52 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "title": "الرئيسية"
+    },
+    {
+      "path": "/login",
+      "title": "تسجيل الدخول"
+    },
+    {
+      "path": "/student",
+      "title": "فضائي الدراسي"
+    },
+    {
+      "path": "/community",
+      "title": "مجتمع الطلاب"
+    },
+    {
+      "path": "/membership",
+      "title": "الانتساب السنوي"
+    },
+    {
+      "path": "/membership-admin",
+      "title": "إدارة الانتساب"
+    },
+    {
+      "path": "/card-admin",
+      "title": "إدارة البطاقات"
+    },
+    {
+      "path": "/scan-card",
+      "title": "فحص البطاقات"
+    },
+    {
+      "path": "/verify-card",
+      "title": "التحقق من البطاقة"
+    },
+    {
+      "path": "/emplois",
+      "title": "الجداول الدراسية"
+    },
+    {
+      "path": "/moyenne",
+      "title": "حساب المعدل"
+    },
+    {
+      "path": "/resultats",
+      "title": "النتائج"
+    }
+  ]
+}

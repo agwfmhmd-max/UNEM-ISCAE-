@@ -1,0 +1,391 @@
+#login-report {
+  max-width: 980px;
+  margin: auto;
+  text-align: start;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#login-report h2,
+#login-report h3 {
+  margin-block: 1rem 0.5rem;
+  color: inherit;
+  letter-spacing: normal;
+}
+#login-report :is(button, input, select, a) {
+  font: inherit;
+  color: inherit;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#login-report :is(input, select) {
+  background: var(--card-bg, #fff);
+  border: 1px solid #9ebcac;
+  min-width: 0;
+}
+#login-report button {
+  background: #0f5132;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  border: 0;
+}
+#login-report button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+#login-report .light {
+  background: #e4f3eb;
+  color: #0f5132;
+}
+#login-report article,
+#login-report label {
+  padding: 14px;
+  border: 1px solid #91ac9f66;
+  border-radius: 14px;
+  min-width: 0;
+}
+#login-report :focus-visible {
+  outline: 3px solid #d2a334;
+  outline-offset: 3px;
+}
+#login-report {
+  font-size: 0.94rem;
+  color: var(--text-primary, inherit);
+  font-variant-numeric: tabular-nums;
+}
+#login-report h2 {
+  font-size: 1.28rem;
+  margin-block-start: 0;
+}
+#login-report h3 {
+  font-size: 1.03rem;
+  margin: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+#login-report .lr-note {
+  font-size: 0.86rem;
+  line-height: 1.7;
+  margin: 6px 0 14px;
+  color: var(--text-secondary, inherit);
+}
+#login-report fieldset {
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+#login-report .lr-filters,
+#login-report .lr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#login-report .lr-filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#login-report .lr-filters label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  padding: 0;
+  gap: 4px;
+  font-size: 0.87rem;
+  font-weight: bold;
+}
+#login-report .lr-filters label:last-child {
+  grid-column: span 2;
+}
+#login-report :is(input, select) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  padding: 7px;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+}
+#login-report .lr-actions,
+#login-report .lr-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#login-report .lr-actions {
+  margin: 14px 0;
+  justify-content: start;
+}
+#login-report button {
+  width: auto;
+  font-size: 0.89rem;
+  line-height: 1.35;
+}
+#login-report button[aria-pressed="true"] {
+  background: #0f5132;
+  color: white;
+}
+#login-report article {
+  background: var(--card-bg);
+  margin-block: 5px;
+  font-weight: 700;
+}
+#login-report strong {
+  display: block;
+  font-size: 1.8rem;
+  line-height: 1.25;
+  direction: ltr;
+  text-align: match-parent;
+}
+#login-report .lr-grid:not(.lr-charts) article:first-child {
+  background: #0f5132;
+  color: #fff;
+}
+#login-report .lr-grid:not(.lr-charts) article + article {
+  background: #e4f3eb;
+  color: #0b4932;
+}
+#login-report .lr-bars {
+  max-height: 295px;
+  overflow: auto;
+  margin-top: 8px;
+}
+#login-report .lr-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 7px;
+  font-size: 0.88rem;
+  padding: 9px 1px;
+  border-top: 1px solid #91ac9f55;
+}
+#login-report .lr-line > *:not(:first-child) {
+  text-align: center;
+}
+#login-report .lr-bar {
+  display: block;
+  height: 5px;
+  border-radius: 10px;
+  background: #179b6a;
+  margin-top: 5px;
+  min-width: 2px;
+}
+#login-report .lr-head {
+  position: sticky;
+  top: 0;
+  background: var(--card-bg, #fff);
+  font-size: 0.8rem;
+}
+#login-report table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  margin-top: 6px;
+}
+#login-report :is(th, td) {
+  text-align: start;
+  padding: 11px 7px;
+  border-bottom: 1px solid #91ac9f55;
+  font-size: 0.88rem;
+}
+#login-report th {
+  color: #0b4932;
+  background: #e4f3eb;
+}
+#login-report td:first-child {
+  font-weight: bold;
+}
+#login-report nav.lr-actions {
+  justify-content: center;
+}
+#login-report nav button:disabled {
+  cursor: default;
+}
+#login-report .lr-notice:not(:empty),
+#login-report .lr-empty {
+  font-size: 0.92rem;
+  font-weight: bold;
+  background: #91ac9f21;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 10px 0;
+}
+#login-report .lr-notice button {
+  margin-inline-start: 10px;
+}
+@media (max-width: 760px) {
+  #login-report .lr-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #login-report .lr-charts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  #login-report table,
+  #login-report tbody {
+    display: block;
+  }
+  #login-report thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #login-report tr {
+    display: block;
+    padding: 9px 12px;
+    border: 1px solid #91ac9f66;
+    border-radius: 12px;
+    margin-bottom: 9px;
+  }
+  #login-report td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border: none;
+  }
+  #login-report td::before {
+    content: attr(data-label);
+    color: var(--text-secondary, inherit);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+  #login-report td bdi {
+    text-align: end;
+    max-width: 62%;
+  }
+  #login-report .lr-grid,
+  #login-report .lr-filters {
+    gap: 7px;
+  }
+  #login-report .lr-grid article {
+    padding: 10px;
+    font-size: 0.84rem;
+  }
+  #login-report .lr-actions button {
+    flex: auto;
+    padding: 9px;
+  }
+}
+@media (max-width: 370px) {
+  #login-report .lr-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #login-report .lr-filters label:last-child {
+    grid-column: auto;
+  }
+}
+
+#login-report .lr-key {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+  font-size: 0.82rem;
+}
+#login-report .lr-key span::before {
+  content: "";
+  display: inline-block;
+  inline-size: 11px;
+  block-size: 11px;
+  background: #15805a;
+  border-radius: 3px;
+  margin-inline-end: 6px;
+}
+#login-report .lr-key span + span::before {
+  background: #d3901f;
+  border-radius: 50%;
+}
+#login-report .lr-plot svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  color: inherit;
+  touch-action: pan-y;
+}
+#login-report .lr-plot text {
+  font: 13px system-ui;
+  fill: currentColor;
+}
+#login-report .lr-slider {
+  min-height: 27px;
+  accent-color: #11754e;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+#login-report .lr-plot output {
+  display: block;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.8;
+  background: #91ac9f21;
+  border-radius: 9px;
+  padding: 5px;
+}
+#login-report .lr-plot + .lr-bars {
+  max-height: 148px;
+}
+#login-report .lr-compare {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-block-end: 8px;
+  align-items: center;
+}
+#login-report .lr-compare button {
+  padding: 6px 10px;
+  min-height: 38px;
+  font-size: 0.81rem;
+}
+#login-report .lr-compare h3 {
+  margin-inline-end: auto;
+}
+#login-report .lr-distribution {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 420px;
+  overflow: auto;
+}
+#login-report .lr-distribution li {
+  padding: 10px 3px;
+  border-top: 1px solid #91ac9f50;
+}
+#login-report .lr-series {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.78rem;
+}
+#login-report .lr-series i {
+  background: #15805a;
+  border-radius: 4px;
+  height: 12px;
+}
+#login-report .lr-series + .lr-series i {
+  background: #d3901f;
+}
+#login-report .lr-series span {
+  min-width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+#login-report .lr-track {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+#login-report label:has(select[name="spec"]),
+#login-report label:has(select[name="level"]) {
+  color: inherit;
+}
+#login-report .lr-filters select:not(:has(option[value=""]:checked)) {
+  border-color: #16885d;
+  box-shadow: 0 0 0 1px #16885d;
+}

@@ -35,3 +35,10 @@ dist-ssr
 *service-account*.json
 *firebase-adminsdk*.json
 *fcm_service_account*.json
+.vercel/
+supabase/.temp/
+__pycache__/
+
+# Private local monitor runs belong outside the web root
+monitor.sqlite*
+public-validators.json

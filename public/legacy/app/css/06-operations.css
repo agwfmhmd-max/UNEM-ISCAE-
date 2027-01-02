@@ -1,0 +1,125 @@
+.unem-ops {
+  max-width: 980px;
+  margin: auto;
+  text-align: start;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.unem-ops h2,
+.unem-ops h3 {
+  margin-block: 1rem 0.5rem;
+  color: inherit;
+  letter-spacing: normal;
+}
+.unem-ops :is(button, input, select, a) {
+  font: inherit;
+  color: inherit;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.unem-ops :is(input, select) {
+  background: var(--card-bg, #fff);
+  border: 1px solid #9ebcac;
+  min-width: 0;
+}
+.unem-ops button {
+  background: #0f5132;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  border: 0;
+}
+.unem-ops button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.unem-ops .light {
+  background: #e4f3eb;
+  color: #0f5132;
+}
+.unem-ops .danger {
+  background: #ffebe8;
+  color: #972b22;
+}
+.unem-ops article,
+.unem-ops label {
+  padding: 14px;
+  border: 1px solid #91ac9f66;
+  border-radius: 14px;
+  min-width: 0;
+}
+.unem-ops article {
+  margin-block: 10px;
+}
+.unem-ops a {
+  display: inline-block;
+  text-decoration: underline;
+}
+.unem-ops label,
+.unem-ops .ops-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.unem-ops input[type="email"] {
+  flex: 1 1 230px;
+  direction: ltr;
+}
+.unem-ops input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  flex: none;
+  accent-color: #0f5132;
+}
+.unem-ops .ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: 8px;
+}
+.unem-ops .ops-row {
+  margin-block: 16px;
+  flex-wrap: wrap;
+}
+.unem-ops :focus-visible {
+  outline: 3px solid #d2a334;
+  outline-offset: 3px;
+}
+.unem-ops #op-status:empty {
+  display: none;
+}
+@media (max-width: 500px) {
+  .unem-ops button {
+    width: 100%;
+  }
+  .unem-ops label {
+    padding: 10px;
+  }
+  .unem-ops article label {
+    flex-wrap: wrap;
+  }
+  .unem-ops article :is(input, select) {
+    flex: 1 1 120px;
+  }
+  .viewer-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .viewer-controls {
+    max-width: 100%;
+  }
+}
+@layer unem-home {
+  #admin-dashboard-overlay .modal-content>div:first-child{background:#0f5132!important;direction:inherit}
+  #admin-dashboard-overlay .admin-session-note{font-size:.82rem!important;line-height:1.5!important;text-align:start!important;padding:10px!important}
+  #admin-dashboard-overlay .admin-dash-card{min-width:0!important;overflow-wrap:anywhere}
+  #admin-dashboard-overlay #admin-dashboard-page{padding:16px!important}
+  #admin-dashboard-overlay .back-btn{min-height:44px!important}
+  body:has(#main-menu:not(.hidden)) .main-footer{position:relative!important;inset:auto!important;margin-top:auto!important}
+  body:has(#main-menu:not(.hidden)) #main-menu:not(.hidden),body:has(#main-menu:not(.hidden)) .container:has(>#main-menu){height:auto!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important}
+  body:has(#main-menu:not(.hidden)){height:auto!important;min-height:100dvh!important;max-height:none!important;overflow-y:auto!important}
+  html:has(#main-menu:not(.hidden)){height:auto!important;overflow-y:auto!important}
+}

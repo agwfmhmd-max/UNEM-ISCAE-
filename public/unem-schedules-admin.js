@@ -71,7 +71,7 @@ function ensureParser(){
   if(window.UNEMSchedParser)return Promise.resolve();
   if(loading)return loading;
   loading=new Promise(function(res,rej){
-    var sc=document.createElement('script');sc.src='/legacy/app/09-sched-parser.js?v=3';
+    var sc=document.createElement('script');sc.src='/legacy/app/09-sched-parser.js?v=4';
     sc.onload=function(){window.UNEMSchedParser?res():rej(new Error('parser'));};
     sc.onerror=function(){loading=null;rej(new Error('parser-load'));};
     document.head.appendChild(sc);

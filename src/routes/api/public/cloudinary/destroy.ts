@@ -45,11 +45,11 @@ export const Route = createFileRoute("/api/public/cloudinary/destroy")({
         if ("error" in auth) return auth.error;
 
         const canDelete =
-          auth.caller.role === "admin" || auth.caller.permissions.delete_files === true;
+          auth.caller.role === "admin" || auth.caller.permissions["delete_files"] === true;
         const canUpload =
           canDelete ||
           auth.caller.role === "uploader" ||
-          auth.caller.permissions.upload_files === true;
+          auth.caller.permissions["upload_files"] === true;
         if (!canUpload) {
           return json({ error: "❌ ليس لديك صلاحية لحذف الملفات." }, 403);
         }
