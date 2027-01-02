@@ -101,9 +101,11 @@ export async function open(client, id, saved, specs) {
     for (const [key, text] of specs) spec.add(new Option(text, key));
     spec.value = value?.spec || specs[0][0];
     function levels() {
-      const options = spec.value.startsWith("MASTER_") ? ["M1", "M2"] : ["L1", "L2", "L3"];
+      const previous = level.value || value?.level;
+      const options = ["DI", "RT"].includes(spec.value) ? ["L2", "L3"]
+        : spec.value.startsWith("MASTER_") ? ["M1", "M2"] : ["L1", "L2", "L3"];
       level.replaceChildren(...options.map((v) => new Option(v, v)));
-      if (options.includes(value?.level)) level.value = value.level;
+      if (options.includes(previous)) level.value = previous;
     }
     levels();
     spec.onchange = levels;
@@ -127,7 +129,9 @@ export async function open(client, id, saved, specs) {
     if (dual.checked && !original?.extra?.length) {
       second.spec.value = first.spec.value;
       second.spec.onchange();
-      if (second.level.value === first.level.value) second.level.selectedIndex = 1;
+      if (second.level.value === first.level.value) {
+        second.level.value = [...second.level.options].find(o => o.value !== first.level.value).value;
+      }
     }
   };
   if (original?.promo) form.append(el("p", "خريج · الدفعة " + original.promo));

@@ -5,7 +5,8 @@ var SPECS=[['BA','BA'],['FC','FC'],['TCM','TCM'],['GRH','GRH'],['SAE','SAE'],['I
 var SL={};SPECS.forEach(function(s){SL[s[0]]=s[1]});
 var st={parsed:null,status:'',q:'',timer:null};
 function h(s){return typeof escapeHtml==='function'?escapeHtml(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function lvls(spec){return /^MASTER_/.test(spec)?['M1','M2']:['L1','L2','L3']}
+function upperYearsOnly(spec){return spec==='RT'||spec==='DI'}
+function lvls(spec){return upperYearsOnly(spec)?['L2','L3']:/^MASTER_/.test(spec)?['M1','M2']:['L1','L2','L3']}
 function specOpts(sel){return SPECS.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===sel?' selected':'')+'>'+h(s[1])+'</option>'}).join('')}
 function lvlOptsImport(spec,sel){return lvlOpts(spec,sel)+'<option value="S"'+(sel==='S'?' selected':'')+'>🎓 Sortants (خريجون)</option>'}
 function lvlOpts(spec,sel){var l=lvls(spec);return l.map(function(x){return '<option'+(x===sel?' selected':'')+'>'+x+'</option>'}).join('')}
@@ -13,7 +14,7 @@ function rpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline
 function rosterUploadRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_roster_replace_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
 function sessionRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_session_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
 function deviceRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_device_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
-function errMsg(e){var m=String((e&&e.message)||e);if(/roster_identity_conflict|duplicate_name_conflict/.test(m))return 'يوجد رقم تسجيل مرتبط باسمين مختلفين. راجع اللوائح ثم أعد المحاولة. لم تُحفظ أي تغييرات.';if(/roster_level_conflict/.test(m))return 'لا يمكن تسجيل الطالب في تخصصين في المستوى نفسه.';if(/expired_academic_year|incomplete_upload/.test(m))return 'لم يكتمل رفع اللوائح للسنة الحالية. أعد رفعها.';if(/student_admin|student_roster_replace_admin|student_session_admin|schema cache|PGRST202/.test(m))return 'يلزم تحديث دوال تسجيل الطلاب في Supabase قبل المتابعة.';if(/forbidden/.test(m))return 'ليست لديك الصلاحية الممنوحة لهذه العملية.';if(/bad_reg_format/.test(m))return 'يوجد رقم تسجيل غير صالح في اللائحة؛ يجب أن يكون بالشكل Ixxxxx (حرف I وخمسة أرقام).';return m}
+function errMsg(e){var m=String((e&&e.message)||e);if(/bad_level|rt_di_student_levels/.test(m))return 'تحقق من المستوى. يتوفر في DI وRT المستويان L2 وL3 فقط.';if(/roster_identity_conflict|duplicate_name_conflict/.test(m))return 'يوجد رقم تسجيل مرتبط باسمين مختلفين. راجع اللوائح ثم أعد المحاولة. لم تُحفظ أي تغييرات.';if(/roster_level_conflict/.test(m))return 'لا يمكن تسجيل الطالب في تخصصين في المستوى نفسه.';if(/expired_academic_year|incomplete_upload/.test(m))return 'لم يكتمل رفع اللوائح للسنة الحالية. أعد رفعها.';if(/student_admin|student_roster_replace_admin|student_session_admin|schema cache|PGRST202/.test(m))return 'يلزم تحديث دوال تسجيل الطلاب في Supabase قبل المتابعة.';if(/forbidden/.test(m))return 'ليست لديك الصلاحية الممنوحة لهذه العملية.';if(/bad_reg_format/.test(m))return 'يوجد رقم تسجيل غير صالح في اللائحة؛ يجب أن يكون بالشكل Ixxxxx (حرف I وخمسة أرقام).';return m}
 function $(id){return document.getElementById(id)}
 function fmt(d){try{return new Date(d).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'})}catch(e){return ''}}
 function canManageStudentRecords(){return typeof hasPermission==='function'&&hasPermission('manage_students')}
@@ -32,12 +33,12 @@ function stBars(items,title,color){items=items||[];var max=items.reduce(function
 
 window.renderStudentsAdmin=async function(){
   var c=$('admin-dashboard-page-content');if(!c)return;
-  st.parsed=null;
+  st.parsed=null;st.manualSpec=st.manualLevel="";
   var canManage=canManageStudentRecords();
   c.innerHTML=(canManage?'<div class="admin-page-box" id="st-import"><h3>📥 رفع لائحة الطلاب (Excel أو PDF)</h3>'+
   '<p>اختر التخصص والمستوى ثم ارفع ملف Excel أو PDF يحتوي على عمودين: <b>اسم الطالب</b> و<b>رقم التسجيل</b>. يمكنك رفع عدة ملفات PDF دفعة واحدة (مثل لوائح المجموعات الرسمية)، ويُحدَّد التخصص والمستوى تلقائياً إن ذُكرا في رأس الملف. السنة الدراسية تبدأ تلقائياً في 1 سبتمبر: يرتقي كل الطلاب مستوى واحداً مع كل سنة جديدة حتى يصبحوا خريجين في غرفة دفعتهم (UNEM ISCAE Sortants Promo N). <b>يضيف الرفع التسجيلات الجديدة فقط.</b> يبقى كل طالب مسجّلًا حتى لو لم يرد اسمه في الملف الجديد. يمكنك رفع الملف نفسه مجددًا دون تكرار التسجيل. إذا ارتبط رقم واحد بأسماء مختلفة أو بتخصصين في المستوى نفسه، تظهر التفاصيل للمراجعة قبل حفظ أي تغيير. عند تكرار رقم التسجيل والاسم في مستوى آخر يُضاف المستوى إلى الحساب نفسه. يُحتسب الطالب مرة في كل مستوى ومرة واحدة في الإجمالي، وتظهر له غرف كل مستوى وجدوله. لرفع مستويين في ملف Excel واحد أضف عمود «المستوى» (L1، L2، L3، M1 أو M2)، ويمكنك إضافة عمود «التخصص» برمزه. لتسجيل الخريجين اختر «Sortants» ثم رقم الدفعة. الطالب الموجود في اللائحة يدخل مباشرة، وغير الموجود يظهر كحساب جديد للمراجعة.</p>'+
   '<div class="wa-admin-row" style="grid-template-columns:1fr"><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+
-  '<select id="st-spec" onchange="stSpecChange()">'+specOpts('BA')+'</select><select id="st-level" onchange="stLevelChange()">'+lvlOptsImport('BA','L1')+'</select><input id="st-promo" type="number" min="1" max="99" placeholder="رقم الدفعة Promo" style="display:none">'+
+  '<select id="st-spec" onchange="stSpecChange()">'+specOpts('BA')+'</select><select id="st-level" onchange="stLevelChange(true)">'+lvlOptsImport('BA','L1')+'</select><input id="st-promo" type="number" min="1" max="99" placeholder="رقم الدفعة Promo" style="display:none">'+
   '<input id="st-file" type="file" multiple accept=".xlsx,.xls,.csv,.pdf,application/pdf" onchange="stFile(this)"></div><div id="st-prev" style="margin-top:10px"></div></div></div>':'')+
   '<div class="admin-page-box" style="margin-top:14px"><h3>🪪 بطاقات الانتساب الرقمية</h3><p style="color:#64748b;margin:0 0 10px">«إتاحة البطاقات» للمشرف الرئيسي أو لمشرف منحه صلاحية «إتاحة بطاقات الانتساب»: أدخل رقم تسجيل الطالب (حتى لو لم يسجل بعد) واضغط إظهار فتصبح بطاقة انتسابه متاحة ويصله إشعار، ويمكنك طباعة اللائحة مرتبة بالتاريخ والوقت أو ليوم محدد. «فحص البطاقات» للمشرفين: امسح رمز QR للبطاقة أو أدخل رقمها للتأكد من صحتها.</p><a class="wa-save" href="/card-admin" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;margin-inline-end:8px">🪪 إتاحة البطاقات</a><a class="wa-save" href="/scan-card" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:#0369a1">📷 فحص البطاقات</a></div>'+   '<div class="admin-page-box" style="margin-top:14px"><h3>📊 اللوائح وحالة التسجيل</h3><div id="st-stats">⏳ جاري التحميل...</div></div>'+
   (canManagePlatformSettings()?'<div class="admin-page-box" style="margin-top:14px"><h3>⚙️ إنشاء حسابات الطلاب</h3><label style="display:flex;align-items:center;gap:10px;font-weight:800"><input id="st-registration-toggle" type="checkbox" onchange="stToggleRegistration(this)"> السماح للطلاب بإنشاء حساب جديد عند عدم العثور على حساب</label><p style="color:#64748b;margin:8px 0 0">عند الإيقاف لن يظهر نموذج إنشاء الحساب، وستظهر للطالب رسالة التواصل مع المشرف.</p></div>':'')+
@@ -58,7 +59,7 @@ window.renderStudentsAdmin=async function(){
 window.stOwnerOpen=async function(id){
   if(typeof isAdmin!=='function'||!isAdmin())return;
   try{
-    var editor=await import('/student-owner.js?v=2027-2');
+    var editor=await import('/student-owner.js?v=2027-3');
     if(isAdmin())editor.open(supabaseClient,id,function(result){
       if(result?.merged_level){
         var note=$('st-merge-info')||document.createElement('p');note.id='st-merge-info';note.setAttribute('role','status');
@@ -69,8 +70,16 @@ window.stOwnerOpen=async function(id){
     },SPECS);
   }catch(e){alert('تعذّر فتح إدارة الطالب. أعد المحاولة.')}
 };
-window.stSpecChange=function(){var s=$('st-spec').value;$('st-level').innerHTML=lvlOptsImport(s,'');stLevelChange()};
-window.stLevelChange=function(){var l=$('st-level'),p=$('st-promo');if(!l||!p)return;var on=l.value==='S';p.style.display=on?'':'none';if(on&&!p.value)p.value=st.curPromo||17;if(st.parsed&&!st.parsed.busy)previewParsed()};
+window.stSpecChange=function(){
+  var s=$('st-spec').value,l=$('st-level'),previous=l.value;
+  l.innerHTML=lvlOptsImport(s,lvls(s).includes(previous)?previous:'');
+  st.manualSpec=s;
+  if(st.manualLevel!==l.value)st.manualLevel='';
+  stLevelChange();
+};
+window.stLevelChange=function(manual){
+  if(manual)st.manualLevel=$('st-level').value;
+  var l=$('st-level'),p=$('st-promo');if(!l||!p)return;var on=l.value==='S';p.style.display=on?'':'none';if(on&&!p.value)p.value=st.curPromo||17;if(st.parsed&&!st.parsed.busy)previewParsed()};
 window.stRowSpec=function(id){var s=$('sp-'+id).value,l=$('lv-'+id);var cur=l.value;l.innerHTML=lvlOpts(s,cur)};
 
 /* ---------- قراءة ملف Excel ---------- */
@@ -248,21 +257,67 @@ window.stFile=async function(inp){
       throw Error('تعذّر تحديد مستوى أو تخصص بعض الصفوف. أكمل البيانات أو ارفع كل لائحة على حدة.');
     var level=$('st-level'),spec=$('st-spec'),detectedLevel=levels.size===1?[...levels][0]:'';
     if(level.value==='S'&&mixed)throw Error('ارفع لائحة الخريجين منفصلة عن قوائم المستويات.');
+    var detectedSpec=specs.size===1?[...specs][0]:'';
+    var p={rows:all,detail:details,multiLevel:levels.size>1,multiSpec:specs.size>1,
+      detectedSpec:detectedSpec,detectedLevel:detectedLevel,targets:new Map()};
     if(level.value!=='S'){
-      if(specs.size===1){spec.value=[...specs][0];level.innerHTML=lvlOptsImport(spec.value,level.value)}
-      if(detectedLevel&&!mixed&&!lvls(spec.value).includes(detectedLevel))
-        throw Error('اختر تخصصًا متوافقًا مع '+detectedLevel+' ثم أعد اختيار الملف.');
-      if(detectedLevel&&lvls(spec.value).includes(detectedLevel))level.value=detectedLevel;
+      var keepSpec=upperYearsOnly(st.manualSpec)&&!p.multiSpec;
+      if(detectedSpec&&!keepSpec){spec.value=detectedSpec;level.innerHTML=lvlOptsImport(spec.value,level.value)}
+      var keepLevel=upperYearsOnly(spec.value)&&lvls(spec.value).includes(st.manualLevel);
+      if(keepLevel)level.value=st.manualLevel;
+      else if(!p.multiSpec&&upperYearsOnly(spec.value)&&detectedLevel==='L1'){
+        level.insertBefore(new Option('اختر مستوى التسجيل','',true,true),level.firstChild);
+        level.value='';
+      }else if(detectedLevel&&lvls(spec.value).includes(detectedLevel))level.value=detectedLevel;
+      else if(detectedLevel&&!mixed)throw Error('اختر تخصصًا متوافقًا مع '+detectedLevel+' ثم أعد اختيار الملف.');
     }
-    // A single scope remains editable. In a mixed file only a common missing field uses the selectors.
-    st.parsed={rows:all,detail:details,multiLevel:levels.size>1,multiSpec:specs.size>1};
+    st.parsed=p;
     previewParsed();
   }catch(e){if(revision===fileRevision){st.parsed=null;box.innerHTML='<div class="status-msg error" style="display:block">'+h(errMsg(e))+'</div>'}}
+};
+// Mixed lists can contain the previous year's labels. Only the administrator
+// may translate them to the current levels. Never shift every class by one.
+function scopeReview(p){
+  var selected=$('st-spec').value,level=$('st-level').value;
+  if(!p.multiLevel&&!p.multiSpec){
+    if(level==='S'||!upperYearsOnly(selected))return '';
+    if((p.detectedLevel&&p.detectedLevel!==level)||(p.detectedSpec&&p.detectedSpec!==selected))
+      return '<p role="status">يختلف المستوى أو التخصص في الملف <b dir="ltr">'+h(p.detectedSpec+' '+p.detectedLevel)+'</b> عن اختيارك. حدّد وجهة التسجيل من القائمتين أعلاه وراجع المعاينة قبل الحفظ.</p>';
+    return '';
+  }
+  var sources=new Map(),oldLabels=new Set();
+  p.rows.forEach(function(x){
+    var sp=p.multiSpec?x.spec:selected;
+    if(!upperYearsOnly(sp)||!x.level)return;
+    var key=sp+'|'+x.level;
+    if(!sources.has(key))sources.set(key,{spec:sp,level:x.level,rows:[]});
+    sources.get(key).rows.push(x);
+    if(x.level==='L1')oldLabels.add(sp);
+  });
+  if(!sources.size)return '';
+  var html='<p>حدّد مستوى التسجيل الحالي لكل مجموعة. لا يتوفر L1 في DI وRT.</p>';
+  sources.forEach(function(g,key){
+    if(!p.targets.has(key))p.targets.set(key,oldLabels.has(g.spec)||!lvls(g.spec).includes(g.level)?'':g.level);
+    var target=p.targets.get(key);
+    html+='<label style="display:block;margin-block:8px">في الملف <b dir="ltr">'+h(g.spec+' · '+g.level)+'</b> ('+g.rows.length+') ← التسجيل في '+
+      '<select data-st-source="'+h(key)+'" onchange="stTargetChange(this)">'+
+      '<option value="" disabled'+(target?'':' selected')+'>اختر المستوى</option>'+lvlOpts(g.spec,target)+'</select></label>';
+  });
+  return html;
+}
+window.stTargetChange=function(select){
+  var p=st.parsed;
+  if(!p||p.busy)return;
+  p.targets.set(select.dataset.stSource,select.value);
+  previewParsed();
 };
 function groupRoster(p){
   var groups=new Map(),names=new Map(),dups=0;
   p.rows.forEach(function(x){
     var spec=p.multiSpec?x.spec:$('st-spec').value,level=p.multiLevel?x.level:$('st-level').value;
+    var source=spec+'|'+x.level;
+    if((p.multiLevel||p.multiSpec)&&upperYearsOnly(spec)&&x.level)level=p.targets.get(source);
+    if(upperYearsOnly(spec)&&!level)throw Error('اختر L2 أو L3 لكل مجموعة قبل الحفظ.');
     if(!SL[spec]||!(lvls(spec).includes(level)||level==='S'&&!p.multiSpec&&!p.multiLevel))
       throw Error('تأكد من توافق التخصص والمستوى في كل لائحة.');
     var reg=x.r.toUpperCase().replace(/[\s.-]/g,''),key=spec+'|'+level;
@@ -280,9 +335,9 @@ function groupRoster(p){
 function groupLabel(g){return SL[g.spec]+' · '+(g.level==='S'?'Sortants · Promo '+$('st-promo').value:g.level)+' ('+g.rows.length+')'}
 function previewParsed(){
   var p=st.parsed,box=$('st-prev');if(!p||!box)return;
-  var data;
-  try{data=groupRoster(p)}catch(e){box.textContent=e.message;return}
-  box.innerHTML='<div style="font-weight:800;overflow-wrap:anywhere">'+p.detail.map(h).join(' · ')+'</div>'+
+  var data,description='<div style="font-weight:800;overflow-wrap:anywhere">'+p.detail.map(h).join(' · ')+'</div>'+scopeReview(p);
+  try{data=groupRoster(p)}catch(e){box.innerHTML=description+'<p role="alert">'+h(e.message)+'</p>';return}
+  box.innerHTML=description+
    '<div style="margin:8px 0">عدد الطلاب في الملف '+data.students+' · في أكثر من مستوى داخل الملفات '+data.dual+' · تكرارات مطابقة مستبعدة '+data.duplicates+'</div>'+
    '<p><b>ستُضاف التسجيلات الجديدة فقط، وسيبقى جميع الطلاب المسجّلين سابقًا.</b></p>'+
    (data.groups.length>1?'<p>سيُحفظ كل مستوى في لائحته. راجع جميع اللوائح التالية قبل التأكيد.</p>':'<p>تأكد من التخصص والمستوى قبل الحفظ. يمكنك تصحيحهما من القائمتين أعلاه.</p>')+
@@ -349,11 +404,13 @@ function showRosterIssues(box,issues){
 }
 window.stSave=async function(){
   var p=st.parsed;if(!p||p.busy)return;
-  var data=groupRoster(p),res=$('st-res'),promo=$('st-level').value==='S'?parseInt($('st-promo').value,10):null;
+  var data;
+  try{data=groupRoster(p)}catch(e){previewParsed();return}
+  var res=$('st-res'),promo=$('st-level').value==='S'?parseInt($('st-promo').value,10):null;
   if(data.groups.some(g=>g.level==='S')&&!(promo>0)){alert('أدخل رقم الدفعة (Promo) للخريجين.');return}
   if(!confirm('ستُضاف التسجيلات الجديدة فقط دون حذف أي طالب أو تكرار تسجيل موجود. هل تريد المتابعة؟\n'+data.groups.map(groupLabel).join('\n')))return;
   p.busy=true;
-  var uploads=[],controls=['st-file','st-save','st-swap','st-spec','st-level','st-promo'].map($);
+  var uploads=[],controls=['st-file','st-save','st-swap','st-spec','st-level','st-promo'].map($).concat(Array.from(document.querySelectorAll('[data-st-source]')));
   controls.forEach(el=>el.disabled=true);
   try{
     for(var g of data.groups){
@@ -384,7 +441,7 @@ window.stSave=async function(){
         ' · مسجّلون سابقًا في اللائحة '+Number(x.existing_students||0)+
         (x.protected_students?' · احتُفظ بتسجيلهم السابق لاختلاف دفعة التخرج '+Number(x.protected_students):'')+
         ' · مستويات إضافية '+Number(x.extra_levels||0)+' · اعتماد تلقائي '+Number(x.auto_approved||0)).join('')+'</div>';
-    st.parsed=null;$('st-file').value='';loadStats();loadList();
+    st.parsed=null;st.manualSpec=st.manualLevel='';$('st-file').value='';loadStats();loadList();
   }catch(e){
     if(e.rosterIssues)showRosterIssues(res,e.rosterIssues);
     else res.innerHTML='<div class="status-msg error" style="display:block">❌ '+h(errMsg(e))+'</div>';

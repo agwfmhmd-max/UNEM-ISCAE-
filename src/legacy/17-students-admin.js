@@ -5,7 +5,8 @@ var SPECS=[['BA','BA'],['FC','FC'],['TCM','TCM'],['GRH','GRH'],['SAE','SAE'],['I
 var SL={};SPECS.forEach(function(s){SL[s[0]]=s[1]});
 var st={parsed:null,status:'',q:'',timer:null};
 function h(s){return typeof escapeHtml==='function'?escapeHtml(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function lvls(spec){return /^MASTER_/.test(spec)?['M1','M2']:['L1','L2','L3']}
+function upperYearsOnly(spec){return spec==='RT'||spec==='DI'}
+function lvls(spec){return upperYearsOnly(spec)?['L2','L3']:/^MASTER_/.test(spec)?['M1','M2']:['L1','L2','L3']}
 function specOpts(sel){return SPECS.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===sel?' selected':'')+'>'+h(s[1])+'</option>'}).join('')}
 function lvlOptsImport(spec,sel){return lvlOpts(spec,sel)+'<option value="S"'+(sel==='S'?' selected':'')+'>🎓 Sortants (خريجون)</option>'}
 function lvlOpts(spec,sel){var l=lvls(spec);return l.map(function(x){return '<option'+(x===sel?' selected':'')+'>'+x+'</option>'}).join('')}
@@ -27,7 +28,7 @@ window.renderStudentsAdmin=async function(){
   c.innerHTML=(canManage?'<div class="admin-page-box" id="st-import"><h3>📥 رفع لائحة الطلاب (Excel أو PDF)</h3>'+
   '<p>اختر التخصص والمستوى ثم ارفع ملف Excel أو PDF يحتوي على عمودين: <b>اسم الطالب</b> و<b>رقم التسجيل</b>. يمكنك رفع عدة ملفات PDF دفعة واحدة (مثل لوائح المجموعات الرسمية)، ويُحدَّد التخصص والمستوى تلقائياً إن ذُكرا في رأس الملف. السنة الدراسية تبدأ تلقائياً في 1 سبتمبر: يرتقي كل الطلاب مستوى واحداً مع كل سنة جديدة حتى يصبحوا خريجين في غرفة دفعتهم (UNEM ISCAE Sortants Promo N). لائحة السنة الجديدة هي المرجع: من تسجّله في مستوى أدنى (لم ينجح) يبقى فيه، ومن يتكرر في مستويين يظهر في غرفتيهما. لتسجيل الخريجين اختر «Sortants» ثم رقم الدفعة. الطالب الموجود في اللائحة يدخل مباشرة، وغير الموجود يظهر كحساب جديد للمراجعة.</p>'+
   '<div class="wa-admin-row" style="grid-template-columns:1fr"><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+
-  '<select id="st-spec" onchange="stSpecChange()">'+specOpts('BA')+'</select><select id="st-level" onchange="stLevelChange()">'+lvlOptsImport('BA','L1')+'</select><input id="st-promo" type="number" min="1" max="99" placeholder="رقم الدفعة Promo" style="display:none">'+
+  '<select id="st-spec" onchange="stSpecChange()">'+specOpts('BA')+'</select><select id="st-level" onchange="stLevelChange(true)">'+lvlOptsImport('BA','L1')+'</select><input id="st-promo" type="number" min="1" max="99" placeholder="رقم الدفعة Promo" style="display:none">'+
   '<input id="st-file" type="file" multiple accept=".xlsx,.xls,.csv,.pdf,application/pdf" onchange="stFile(this)"></div><div id="st-prev" style="margin-top:10px"></div></div></div>':'')+
   '<div class="admin-page-box" style="margin-top:14px"><h3>📷 فحص بطاقات الطلاب</h3><p style="color:#64748b;margin:0 0 10px">امسح رمز QR للبطاقة بالكاميرا أو أدخل رقمها (UNEM-ISCAE-2026-0001) أو رقم التسجيل للتأكد من أنها صحيحة وسارية.</p><a class="wa-save" href="/scan-card" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">📷 فتح صفحة الفحص</a></div>'+   '<div class="admin-page-box" style="margin-top:14px"><h3>📊 اللوائح وحالة التسجيل</h3><div id="st-stats">⏳ جاري التحميل...</div></div>'+
   (canManagePlatformSettings()?'<div class="admin-page-box" style="margin-top:14px"><h3>⚙️ إنشاء حسابات الطلاب</h3><label style="display:flex;align-items:center;gap:10px;font-weight:800"><input id="st-registration-toggle" type="checkbox" onchange="stToggleRegistration(this)"> السماح للطلاب بإنشاء حساب جديد عند عدم العثور على حساب</label><p style="color:#64748b;margin:8px 0 0">عند الإيقاف لن يظهر نموذج إنشاء الحساب، وستظهر للطالب رسالة التواصل مع المشرف.</p></div>':'')+
@@ -39,8 +40,16 @@ window.renderStudentsAdmin=async function(){
   '<div id="st-list">⏳ جاري التحميل...</div></div>';
   loadStats();loadList();loadSessions();loadDeviceReports();loadDeviceBans();loadRegistrationSetting();
 };
-window.stSpecChange=function(){var s=$('st-spec').value;$('st-level').innerHTML=lvlOptsImport(s,'');stLevelChange()};
-window.stLevelChange=function(){var l=$('st-level'),p=$('st-promo');if(!l||!p)return;var on=l.value==='S';p.style.display=on?'':'none';if(on&&!p.value)p.value=st.curPromo||17};
+window.stSpecChange=function(){
+  var s=$('st-spec').value,l=$('st-level'),previous=l.value;
+  l.innerHTML=lvlOptsImport(s,lvls(s).includes(previous)?previous:'');
+  st.manualSpec=s;
+  if(st.manualLevel!==l.value)st.manualLevel='';
+  stLevelChange();
+};
+window.stLevelChange=function(manual){
+  if(manual)st.manualLevel=$('st-level').value;
+  var l=$('st-level'),p=$('st-promo');if(!l||!p)return;var on=l.value==='S';p.style.display=on?'':'none';if(on&&!p.value)p.value=st.curPromo||17};
 window.stRowSpec=function(id){var s=$('sp-'+id).value,l=$('lv-'+id);var cur=l.value;l.innerHTML=lvlOpts(s,cur)};
 
 /* ---------- قراءة ملف Excel ---------- */
@@ -176,7 +185,10 @@ window.stFile=async function(inp){
     var uniq=scopes.filter(function(v,i,a){return a.indexOf(v)===i}),note='';
     if(uniq.length===1){
       var parts=uniq[0].split('|'),sp=$('st-spec'),lv=$('st-level');
-      if(sp&&lv&&SL[parts[0]]){sp.value=parts[0];lv.innerHTML=lvlOptsImport(parts[0],parts[1]);lv.value=parts[1];stLevelChange();note='✅ تم تحديد التخصص والمستوى تلقائياً من رأس الملف: <b>'+h(SL[parts[0]])+' · '+h(parts[1])+'</b> — تأكد منهما قبل الحفظ.'}
+      if(sp&&lv&&SL[parts[0]]&&upperYearsOnly(parts[0])&&(!lvls(parts[0]).includes(parts[1])||(st.manualLevel&&st.manualLevel!==parts[1]))){
+        note='تحقق من مستوى التسجيل قبل الحفظ. يتوفر في DI وRT المستويان L2 وL3 فقط.';
+        if(!st.manualSpec){sp.value=parts[0];lv.innerHTML=lvlOptsImport(sp.value,st.manualLevel)}
+      }else if(sp&&lv&&SL[parts[0]]){sp.value=parts[0];lv.innerHTML=lvlOptsImport(parts[0],parts[1]);lv.value=parts[1];stLevelChange();note='✅ تم تحديد التخصص والمستوى تلقائياً من رأس الملف: <b>'+h(SL[parts[0]])+' · '+h(parts[1])+'</b> — تأكد منهما قبل الحفظ.'}
     }else if(uniq.length>1){note='⚠️ الملفات تخص أكثر من تخصص/مستوى ('+h(uniq.join('، '))+'). ارفع كل تخصص ومستوى على حدة حتى لا تُحفظ في النطاق الخاطئ.'}
     else{note='ℹ️ لم يُحدَّد التخصص/المستوى تلقائياً؛ اختَرهما من القائمتين أعلاه قبل الحفظ.'}
     st.parsed={rows:all,file:names.length>1?names.length+' ملفات':names[0],detail:perFile,dup:dup,note:note};

@@ -44,8 +44,11 @@ export default async function run(){
     for(const track of ['RT','DI']){
       await pg.selectOption('#st-spec',track);
       s.eq('مستويات رفع اللائحة في '+track,await pg.locator('#st-level option').evaluateAll(
-        options=>options.map(o=>o.value).filter(v=>/^[LM]/.test(v))),['L1','L2','L3']);
+        options=>options.map(o=>o.value).filter(v=>/^[LM]/.test(v))),['L2','L3']);
     }
+    await pg.selectOption('#st-level','L3');
+    await pg.selectOption('#st-spec','RT');
+    s.eq('اختيار تخصص RT بعد المستوى يحفظ L3',await pg.inputValue('#st-level'),'L3');
     await pg.selectOption('#st-spec','BA');
     const choose=()=>pg.setInputFiles('#st-file',{name:'students.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('mock')});
     await choose();
@@ -99,13 +102,40 @@ export default async function run(){
     await pg.click('#st-save');
     await pg.waitForSelector('#st-res .error');
     s.eq('يتوقف الرفع قبل إرسال الصفوف إذا كانت القاعدة تستبدل اللائحة',await pg.evaluate(()=>window.captured.filter(r=>r.name==='student_roster_replace_admin').map(r=>r.action)),['begin','abort']);
+    await pg.evaluate(()=>{window.legacyServer=false;window.table=[['Nom','Matricule','Niveau','Filière'],['Student One','I93601','L2','DI']];window.captured=[]});
+    await pg.selectOption('#st-spec','DI');
+    await pg.selectOption('#st-level','L3');
+    await choose();
+    await pg.waitForSelector('#st-save:enabled');
+    s.eq('لا يعيد عنوان اللائحة اختيار المشرف من L3 إلى L2',await pg.inputValue('#st-level'),'L3');
+    s.check('المعاينة تبيّن تعارض الملف مع الاختيار',(await pg.innerText('#st-prev')).includes('يختلف'));
+    await pg.click('#st-save');
+    await pg.waitForSelector('#st-res .success');
+    s.eq('المستوى المعروض يطابق المرسل للحفظ',await pg.evaluate(()=>window.captured.filter(c=>c.action==='begin').map(c=>c.args.level)),['L3']);
+    await pg.evaluate(()=>{window.table=[['Nom','Matricule','Niveau','Filière'],['Student One','I93601','L1','DI'],['Student Two','I93602','L2','DI']];window.captured=[]});
+    await choose();
+    const target=(level)=>pg.locator('[data-st-source="DI|'+level+'"]');
+    await target('L1').waitFor();
+    s.check('يتوقف الحفظ حتى تحديد المستويات الحالية',!(await pg.locator('#st-save').count()));
+    await target('L1').selectOption('L2');
+    s.eq('تأكيد مستقل لكل مجموعة',await target('L2').inputValue(),'');
+    await target('L2').selectOption('L3');
+    await pg.click('#st-save');
+    await pg.waitForSelector('#st-res .success');
+    s.eq('تُحفظ المجموعتان في L2 وL3 كما حدد المشرف',await pg.evaluate(()=>window.captured.filter(c=>c.action==='chunk').map(c=>[c.args.upload_id,c.args.rows[0].r])),[['L2','I93601'],['L3','I93602']]);
     await pg.click('#st-owner-add');
     const pair=pg.locator('#st-owner .st-pair').first().locator('select');
     for(const track of ['RT','DI']){
       await pair.first().selectOption(track);
       s.eq('مستويات الإضافة اليدوية في '+track,await pair.nth(1).locator('option').evaluateAll(
-        options=>options.map(o=>o.value)),['L1','L2','L3']);
+        options=>options.map(o=>o.value)),['L2','L3']);
     }
+    await pair.nth(1).selectOption('L3');
+    await pair.first().selectOption('RT');
+    s.eq('الإضافة الفردية تحفظ المستوى الثالث',await pair.nth(1).inputValue(),'L3');
+    await pg.check('#st-owner input[type=checkbox]');
+    s.eq('التسجيل الثانوي يقترح المستوى الآخر',await pg.locator('#st-owner .st-pair').nth(1).locator('select').nth(1).inputValue(),'L2');
+    await pg.uncheck('#st-owner input[type=checkbox]');
     await pair.first().selectOption('BA');
     await pg.fill('#st-owner input[name=studentName]','Test Student');
     await pg.fill('#st-owner input[name=registration]','I93250');

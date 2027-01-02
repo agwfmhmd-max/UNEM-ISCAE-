@@ -519,7 +519,7 @@
       ["MASTER_IG", "Master IG"],
     ];
     var specValue = ls("unem_student_spec") || "BA",
-      levelList = /^MASTER_/.test(specValue) ? ["M1", "M2"] : ["L1", "L2", "L3"],
+      levelList = levelListForSpec(specValue),
       savedLevel = ls("unem_student_level"),
       levelValue =
         ls("unem_student_level_spec") === specValue && levelList.indexOf(savedLevel) >= 0
@@ -600,7 +600,7 @@
     if (creating) {
       document.getElementById("ug-spec").onchange = function () {
         var s = this.value,
-          lsv = /^MASTER_/.test(s) ? ["M1", "M2"] : ["L1", "L2", "L3"],
+          lsv = levelListForSpec(s),
           sel = document.getElementById("ug-level");
         sel.innerHTML =
           '<option value="" selected disabled>' +
@@ -776,6 +776,7 @@
   }
 
   function levelListForSpec(spec) {
+    if (spec === "RT" || spec === "DI") return ["L2", "L3"];
     return /^MASTER_/.test(spec || "") ? ["M1", "M2"] : ["L1", "L2", "L3"];
   }
 

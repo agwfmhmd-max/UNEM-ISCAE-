@@ -66,7 +66,7 @@ export default async function run() {
   for (const track of ['RT', 'DI']) {
     await pg.selectOption('#ug-spec', track);
     s.eq('مستويات إنشاء الحساب في ' + track, await pg.locator('#ug-level option').evaluateAll(
-      options => options.map(o => o.value).filter(Boolean)), ['L1', 'L2', 'L3']);
+      options => options.map(o => o.value).filter(Boolean)), ['L2', 'L3']);
   }
   await pg.selectOption('#ug-spec', 'FC');
   await pg.selectOption('#ug-level', 'L1');
