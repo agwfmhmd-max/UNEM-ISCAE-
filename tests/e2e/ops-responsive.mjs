@@ -22,7 +22,13 @@ try{
       await pg.click('.unem-ops form button',{timeout:2500});
       await pg.waitForSelector('.ops-grid',{timeout:2500});
       await pg.locator('.unem-ops .light').first().click({timeout:2000});
-      assert.equal(await pg.locator('.unem-ops input[type=checkbox]:checked').count(),25);
+      const keys = await pg.evaluate(() => ADMIN_PERMISSIONS.map(([key]) => key));
+      assert.equal(new Set(keys).size, 28);
+      assert.equal(keys.length, 28);
+      for (const key of ['manage_feedback','upload_memberships','view_memberships']) {
+        assert.ok(keys.includes(key), key);
+      }
+      assert.equal(await pg.locator('.unem-ops input[type=checkbox]:checked').count(), keys.length);
       if(process.env.CAPTURE&&width===390)await pg.screenshot({path:process.env.CAPTURE+'/rights-'+lang+'.png'});
     }
     const content=await pg.evaluate(()=>{const el=document.querySelector('.unem-ops');return [el.dir,el.scrollWidth,el.clientWidth,el.getBoundingClientRect().right,el.getBoundingClientRect().left]});
