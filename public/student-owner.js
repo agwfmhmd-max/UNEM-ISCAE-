@@ -102,7 +102,7 @@ export async function open(client, id, saved, specs) {
     spec.value = value?.spec || specs[0][0];
     function levels() {
       const previous = level.value || value?.level;
-      const options = ["DI", "RT"].includes(spec.value) ? ["L2", "L3"]
+      const options = spec.value === "RT" ? ["L2", "L3"]
         : spec.value.startsWith("MASTER_") ? ["M1", "M2"] : ["L1", "L2", "L3"];
       level.replaceChildren(...options.map((v) => new Option(v, v)));
       if (options.includes(previous)) level.value = previous;

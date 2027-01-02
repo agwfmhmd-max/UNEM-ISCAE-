@@ -5,8 +5,8 @@ var SPECS=[['BA','BA'],['FC','FC'],['TCM','TCM'],['GRH','GRH'],['SAE','SAE'],['I
 var SL={};SPECS.forEach(function(s){SL[s[0]]=s[1]});
 var st={parsed:null,status:'',q:'',timer:null};
 function h(s){return typeof escapeHtml==='function'?escapeHtml(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function upperYearsOnly(spec){return spec==='RT'||spec==='DI'}
-function lvls(spec){return upperYearsOnly(spec)?['L2','L3']:/^MASTER_/.test(spec)?['M1','M2']:['L1','L2','L3']}
+function reviewTrack(spec){return spec==='RT'||spec==='DI'}
+function lvls(spec){return spec==='RT'?['L2','L3']:/^MASTER_/.test(spec)?['M1','M2']:['L1','L2','L3']}
 function specOpts(sel){return SPECS.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===sel?' selected':'')+'>'+h(s[1])+'</option>'}).join('')}
 function lvlOptsImport(spec,sel){return lvlOpts(spec,sel)+'<option value="S"'+(sel==='S'?' selected':'')+'>🎓 Sortants (خريجون)</option>'}
 function lvlOpts(spec,sel){var l=lvls(spec);return l.map(function(x){return '<option'+(x===sel?' selected':'')+'>'+x+'</option>'}).join('')}
@@ -185,8 +185,8 @@ window.stFile=async function(inp){
     var uniq=scopes.filter(function(v,i,a){return a.indexOf(v)===i}),note='';
     if(uniq.length===1){
       var parts=uniq[0].split('|'),sp=$('st-spec'),lv=$('st-level');
-      if(sp&&lv&&SL[parts[0]]&&upperYearsOnly(parts[0])&&(!lvls(parts[0]).includes(parts[1])||(st.manualLevel&&st.manualLevel!==parts[1]))){
-        note='تحقق من مستوى التسجيل قبل الحفظ. يتوفر في DI وRT المستويان L2 وL3 فقط.';
+      if(sp&&lv&&SL[parts[0]]&&reviewTrack(parts[0])&&(!lvls(parts[0]).includes(parts[1])||(st.manualLevel&&st.manualLevel!==parts[1]))){
+        note='تحقق من مستوى التسجيل قبل الحفظ. تتوفر في DI المستويات L1 وL2 وL3، وفي RT المستويان L2 وL3 فقط.';
         if(!st.manualSpec){sp.value=parts[0];lv.innerHTML=lvlOptsImport(sp.value,st.manualLevel)}
       }else if(sp&&lv&&SL[parts[0]]){sp.value=parts[0];lv.innerHTML=lvlOptsImport(parts[0],parts[1]);lv.value=parts[1];stLevelChange();note='✅ تم تحديد التخصص والمستوى تلقائياً من رأس الملف: <b>'+h(SL[parts[0]])+' · '+h(parts[1])+'</b> — تأكد منهما قبل الحفظ.'}
     }else if(uniq.length>1){note='⚠️ الملفات تخص أكثر من تخصص/مستوى ('+h(uniq.join('، '))+'). ارفع كل تخصص ومستوى على حدة حتى لا تُحفظ في النطاق الخاطئ.'}

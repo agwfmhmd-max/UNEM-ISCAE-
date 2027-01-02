@@ -5,8 +5,8 @@ var SPECS=[['BA','BA'],['FC','FC'],['TCM','TCM'],['GRH','GRH'],['SAE','SAE'],['I
 var SL={};SPECS.forEach(function(s){SL[s[0]]=s[1]});
 var st={parsed:null,status:'',q:'',timer:null};
 function h(s){return typeof escapeHtml==='function'?escapeHtml(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function upperYearsOnly(spec){return spec==='RT'||spec==='DI'}
-function lvls(spec){return upperYearsOnly(spec)?['L2','L3']:/^MASTER_/.test(spec)?['M1','M2']:['L1','L2','L3']}
+function reviewTrack(spec){return spec==='RT'||spec==='DI'}
+function lvls(spec){return spec==='RT'?['L2','L3']:/^MASTER_/.test(spec)?['M1','M2']:['L1','L2','L3']}
 function specOpts(sel){return SPECS.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===sel?' selected':'')+'>'+h(s[1])+'</option>'}).join('')}
 function lvlOptsImport(spec,sel){return lvlOpts(spec,sel)+'<option value="S"'+(sel==='S'?' selected':'')+'>🎓 Sortants (خريجون)</option>'}
 function lvlOpts(spec,sel){var l=lvls(spec);return l.map(function(x){return '<option'+(x===sel?' selected':'')+'>'+x+'</option>'}).join('')}
@@ -14,7 +14,7 @@ function rpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline
 function rosterUploadRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_roster_replace_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
 function sessionRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_session_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
 function deviceRpc(a,args){if(!supabaseClient)return Promise.reject(new Error('offline'));return supabaseClient.rpc('student_device_admin',{p_action:a,p_args:args||{}}).then(function(r){if(r.error)throw r.error;return r.data})}
-function errMsg(e){var m=String((e&&e.message)||e);if(/bad_level|rt_di_student_levels/.test(m))return 'تحقق من المستوى. يتوفر في DI وRT المستويان L2 وL3 فقط.';if(/roster_identity_conflict|duplicate_name_conflict/.test(m))return 'يوجد رقم تسجيل مرتبط باسمين مختلفين. راجع اللوائح ثم أعد المحاولة. لم تُحفظ أي تغييرات.';if(/roster_level_conflict/.test(m))return 'لا يمكن تسجيل الطالب في تخصصين في المستوى نفسه.';if(/expired_academic_year|incomplete_upload/.test(m))return 'لم يكتمل رفع اللوائح للسنة الحالية. أعد رفعها.';if(/student_admin|student_roster_replace_admin|student_session_admin|schema cache|PGRST202/.test(m))return 'يلزم تحديث دوال تسجيل الطلاب في Supabase قبل المتابعة.';if(/forbidden/.test(m))return 'ليست لديك الصلاحية الممنوحة لهذه العملية.';if(/bad_reg_format/.test(m))return 'يوجد رقم تسجيل غير صالح في اللائحة؛ يجب أن يكون بالشكل Ixxxxx (حرف I وخمسة أرقام).';return m}
+function errMsg(e){var m=String((e&&e.message)||e);if(/bad_level|rt_di_student_levels/.test(m))return 'تحقق من المستوى. تتوفر في DI المستويات L1 وL2 وL3، وفي RT المستويان L2 وL3 فقط.';if(/roster_identity_conflict|duplicate_name_conflict/.test(m))return 'يوجد رقم تسجيل مرتبط باسمين مختلفين. راجع اللوائح ثم أعد المحاولة. لم تُحفظ أي تغييرات.';if(/roster_level_conflict/.test(m))return 'لا يمكن تسجيل الطالب في تخصصين في المستوى نفسه.';if(/expired_academic_year|incomplete_upload/.test(m))return 'لم يكتمل رفع اللوائح للسنة الحالية. أعد رفعها.';if(/student_admin|student_roster_replace_admin|student_session_admin|schema cache|PGRST202/.test(m))return 'يلزم تحديث دوال تسجيل الطلاب في Supabase قبل المتابعة.';if(/forbidden/.test(m))return 'ليست لديك الصلاحية الممنوحة لهذه العملية.';if(/bad_reg_format/.test(m))return 'يوجد رقم تسجيل غير صالح في اللائحة؛ يجب أن يكون بالشكل Ixxxxx (حرف I وخمسة أرقام).';return m}
 function $(id){return document.getElementById(id)}
 function fmt(d){try{return new Date(d).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'})}catch(e){return ''}}
 function canManageStudentRecords(){return typeof hasPermission==='function'&&hasPermission('manage_students')}
@@ -59,7 +59,7 @@ window.renderStudentsAdmin=async function(){
 window.stOwnerOpen=async function(id){
   if(typeof isAdmin!=='function'||!isAdmin())return;
   try{
-    var editor=await import('/student-owner.js?v=2027-3');
+    var editor=await import('/student-owner.js?v=2027-4');
     if(isAdmin())editor.open(supabaseClient,id,function(result){
       if(result?.merged_level){
         var note=$('st-merge-info')||document.createElement('p');note.id='st-merge-info';note.setAttribute('role','status');
@@ -261,11 +261,11 @@ window.stFile=async function(inp){
     var p={rows:all,detail:details,multiLevel:levels.size>1,multiSpec:specs.size>1,
       detectedSpec:detectedSpec,detectedLevel:detectedLevel,targets:new Map()};
     if(level.value!=='S'){
-      var keepSpec=upperYearsOnly(st.manualSpec)&&!p.multiSpec;
+      var keepSpec=reviewTrack(st.manualSpec)&&!p.multiSpec;
       if(detectedSpec&&!keepSpec){spec.value=detectedSpec;level.innerHTML=lvlOptsImport(spec.value,level.value)}
-      var keepLevel=upperYearsOnly(spec.value)&&lvls(spec.value).includes(st.manualLevel);
+      var keepLevel=reviewTrack(spec.value)&&lvls(spec.value).includes(st.manualLevel);
       if(keepLevel)level.value=st.manualLevel;
-      else if(!p.multiSpec&&upperYearsOnly(spec.value)&&detectedLevel==='L1'){
+      else if(!p.multiSpec&&spec.value==='RT'&&detectedLevel==='L1'){
         level.insertBefore(new Option('اختر مستوى التسجيل','',true,true),level.firstChild);
         level.value='';
       }else if(detectedLevel&&lvls(spec.value).includes(detectedLevel))level.value=detectedLevel;
@@ -280,7 +280,7 @@ window.stFile=async function(inp){
 function scopeReview(p){
   var selected=$('st-spec').value,level=$('st-level').value;
   if(!p.multiLevel&&!p.multiSpec){
-    if(level==='S'||!upperYearsOnly(selected))return '';
+    if(level==='S'||!reviewTrack(selected))return '';
     if((p.detectedLevel&&p.detectedLevel!==level)||(p.detectedSpec&&p.detectedSpec!==selected))
       return '<p role="status">يختلف المستوى أو التخصص في الملف <b dir="ltr">'+h(p.detectedSpec+' '+p.detectedLevel)+'</b> عن اختيارك. حدّد وجهة التسجيل من القائمتين أعلاه وراجع المعاينة قبل الحفظ.</p>';
     return '';
@@ -288,14 +288,14 @@ function scopeReview(p){
   var sources=new Map(),oldLabels=new Set();
   p.rows.forEach(function(x){
     var sp=p.multiSpec?x.spec:selected;
-    if(!upperYearsOnly(sp)||!x.level)return;
+    if(!reviewTrack(sp)||!x.level)return;
     var key=sp+'|'+x.level;
     if(!sources.has(key))sources.set(key,{spec:sp,level:x.level,rows:[]});
     sources.get(key).rows.push(x);
-    if(x.level==='L1')oldLabels.add(sp);
+    if(sp==='RT'&&x.level==='L1')oldLabels.add(sp);
   });
   if(!sources.size)return '';
-  var html='<p>حدّد مستوى التسجيل الحالي لكل مجموعة. لا يتوفر L1 في DI وRT.</p>';
+  var html='<p>راجع مستوى التسجيل لكل مجموعة قبل الحفظ. يتوفر L1 في DI، ويبدأ RT من L2.</p>';
   sources.forEach(function(g,key){
     if(!p.targets.has(key))p.targets.set(key,oldLabels.has(g.spec)||!lvls(g.spec).includes(g.level)?'':g.level);
     var target=p.targets.get(key);
@@ -316,8 +316,8 @@ function groupRoster(p){
   p.rows.forEach(function(x){
     var spec=p.multiSpec?x.spec:$('st-spec').value,level=p.multiLevel?x.level:$('st-level').value;
     var source=spec+'|'+x.level;
-    if((p.multiLevel||p.multiSpec)&&upperYearsOnly(spec)&&x.level)level=p.targets.get(source);
-    if(upperYearsOnly(spec)&&!level)throw Error('اختر L2 أو L3 لكل مجموعة قبل الحفظ.');
+    if((p.multiLevel||p.multiSpec)&&reviewTrack(spec)&&x.level)level=p.targets.get(source);
+    if(reviewTrack(spec)&&!level)throw Error('اختر مستوى التسجيل لكل مجموعة قبل الحفظ.');
     if(!SL[spec]||!(lvls(spec).includes(level)||level==='S'&&!p.multiSpec&&!p.multiLevel))
       throw Error('تأكد من توافق التخصص والمستوى في كل لائحة.');
     var reg=x.r.toUpperCase().replace(/[\s.-]/g,''),key=spec+'|'+level;

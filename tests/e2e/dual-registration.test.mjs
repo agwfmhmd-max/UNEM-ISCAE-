@@ -44,7 +44,7 @@ export default async function run(){
     for(const track of ['RT','DI']){
       await pg.selectOption('#st-spec',track);
       s.eq('مستويات رفع اللائحة في '+track,await pg.locator('#st-level option').evaluateAll(
-        options=>options.map(o=>o.value).filter(v=>/^[LM]/.test(v))),['L2','L3']);
+        options=>options.map(o=>o.value).filter(v=>/^[LM]/.test(v))),track==='DI'?['L1','L2','L3']:['L2','L3']);
     }
     await pg.selectOption('#st-level','L3');
     await pg.selectOption('#st-spec','RT');
@@ -114,7 +114,20 @@ export default async function run(){
     s.eq('المستوى المعروض يطابق المرسل للحفظ',await pg.evaluate(()=>window.captured.filter(c=>c.action==='begin').map(c=>c.args.level)),['L3']);
     await pg.evaluate(()=>{window.table=[['Nom','Matricule','Niveau','Filière'],['Student One','I93601','L1','DI'],['Student Two','I93602','L2','DI']];window.captured=[]});
     await choose();
-    const target=(level)=>pg.locator('[data-st-source="DI|'+level+'"]');
+    const diTarget=(level)=>pg.locator('[data-st-source="DI|'+level+'"]');
+    await diTarget('L1').waitFor();
+    s.eq('تحفظ المعاينة مستوى DI L1 دون نقله',await diTarget('L1').inputValue(),'L1');
+    s.eq('تحفظ المعاينة مستوى DI L2 دون نقله',await diTarget('L2').inputValue(),'L2');
+    await pg.click('#st-save');
+    await pg.waitForSelector('#st-res .success');
+    s.eq('يحفظ الرفع مستويات DI الأصلية',await pg.evaluate(()=>window.captured.filter(c=>c.action==='chunk').map(c=>[c.args.upload_id,c.args.rows[0].r])),[['L1','I93601'],['L2','I93602']]);
+    await pg.evaluate(()=>{window.table=[['Nom','Matricule','Niveau','Filière'],['Student One','I93601','L1','DI']];window.captured=[]});
+    await choose();
+    await pg.waitForSelector('#st-save:enabled');
+    s.eq('لائحة DI L1 منفردة',await pg.inputValue('#st-level'),'L1');
+    await pg.evaluate(()=>{window.table=[['Nom','Matricule','Niveau','Filière'],['Student One','I93601','L1','RT'],['Student Two','I93602','L2','RT']];window.captured=[]});
+    await choose();
+    const target=(level)=>pg.locator('[data-st-source="RT|'+level+'"]');
     await target('L1').waitFor();
     s.check('يتوقف الحفظ حتى تحديد المستويات الحالية',!(await pg.locator('#st-save').count()));
     await target('L1').selectOption('L2');
@@ -128,7 +141,7 @@ export default async function run(){
     for(const track of ['RT','DI']){
       await pair.first().selectOption(track);
       s.eq('مستويات الإضافة اليدوية في '+track,await pair.nth(1).locator('option').evaluateAll(
-        options=>options.map(o=>o.value)),['L2','L3']);
+        options=>options.map(o=>o.value)),track==='DI'?['L1','L2','L3']:['L2','L3']);
     }
     await pair.nth(1).selectOption('L3');
     await pair.first().selectOption('RT');

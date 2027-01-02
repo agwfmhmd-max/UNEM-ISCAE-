@@ -776,7 +776,7 @@
   }
 
   function levelListForSpec(spec) {
-    if (spec === "RT" || spec === "DI") return ["L2", "L3"];
+    if (spec === "RT") return ["L2", "L3"];
     return /^MASTER_/.test(spec || "") ? ["M1", "M2"] : ["L1", "L2", "L3"];
   }
 

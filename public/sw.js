@@ -1,7 +1,7 @@
 // UNEM ISCAE Service Worker
 // ملاحظة: التطبيق يقرأ رقم الإصدار من CACHE_NAME لعرض رسالة التحديث المناسبة.
-const CACHE_NAME = "unem-iscae-v67";
-const PRECACHE = ["/", "/login", "/unem-gate.js?v=67", "/student.css?v=54", "/login-support.js?v=2027", "/manifest.json", "/icon-192.png"];
+const CACHE_NAME = "unem-iscae-v68";
+const PRECACHE = ["/", "/login", "/unem-gate.js?v=68", "/student.css?v=54", "/login-support.js?v=2027", "/manifest.json", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   // التخزين المسبق لا يجوز أن يؤخر تفعيل الـ Service Worker: على الشبكات البطيئة (iPhone/Samsung)
